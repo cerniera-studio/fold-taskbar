@@ -25,7 +25,7 @@ enum class Lamp(val label: String, val detail: String, val colour: Int) {
     PERSON("People", "One rosso lamp for each person you name", 0xFFD7262E.toInt()),
     WORK("Work", "One amber lamp for work apps", 0xFFE39A3B.toInt()),
     ARRIVING("Arriving", "One green lamp for something on its way: a ride, a delivery", 0xFF8FB79E.toInt()),
-    FAMILY("Cerniera", "One champagne lamp for the Cerniera apps: a Nodo knot falling due, Curva's kick-off", 0xFFD9BB86.toInt()),
+    FAMILY("Cerniera", "One champagne lamp for the Cerniera apps: a Nodo knot falling due, Riserva's reserve notice", 0xFFD9BB86.toInt()),
 }
 
 /** One lit lamp: who or what it is for, the latest line, and the notifications behind it. */
