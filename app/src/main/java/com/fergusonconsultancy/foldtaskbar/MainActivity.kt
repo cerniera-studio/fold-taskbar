@@ -94,6 +94,7 @@ class MainActivity : Activity() {
         steps.row(Row(this, "2  If it says restricted", "App info, the menu in the corner, Allow restricted settings. Then step 1 again.", endValue("Open  ›", Kit.CHAMPAGNE)) {
             startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName")))
         })
+        screen.order.at("Switch it on", Tier.ACCESS)
         setup.addView(eyebrow("Switch it on"))
         setupNote = text("", 13.5f, Kit.MUTED).apply { setPadding(px(4), 0, 0, px(10)) }
         setup.addView(setupNote)
@@ -102,7 +103,7 @@ class MainActivity : Activity() {
 
         // ---- How the bar rests. One choice for apps, the same words as the bar's own menu
         // (1 Nov 2026), then the home screen's exception beneath it
-        screen.section("Showing the bar")
+        screen.section("Showing the bar", Tier.APP)
         screen.add(text("In apps", 14f, Kit.MUTED, 450).apply { setPadding(px(4), 0, 0, px(8)) })
         val presences = Presence.entries
         presenceDetail = text("", 13.5f, Kit.MUTED).apply { tag = SECONDARY; setPadding(px(4), px(10), 0, 0) }
@@ -157,33 +158,8 @@ class MainActivity : Activity() {
         }, px(0))
         paintPresence()
 
-        // ---- Look
-        screen.section("Look")
-        screen.add(labelled("Shape", Segmented(this, Shape.entries.map { it.label }, Shape.entries.indexOf(Prefs.shape(this))) {
-            Prefs.setShape(this, Shape.entries[it])
-        }))
-        screen.add(labelled("Profile", Segmented(this, Profile.entries.map { it.label }, Profile.entries.indexOf(Prefs.profile(this))) {
-            Prefs.setProfile(this, Profile.entries[it])
-        }), px(18))
-        screen.add(finishPicker(), px(18))
-        val sizes = Prefs.ICON_SIZES
-        screen.add(labelled("Icon size", Segmented(this, listOf("Small", "Medium", "Large").take(sizes.size), sizes.indexOf(Prefs.iconDp(this)).coerceAtLeast(0)) {
-            Prefs.setIconDp(this, sizes[it])
-        }), px(18))
-        val counts = Prefs.RECENT_COUNTS
-        screen.add(labelled("Recent apps", Segmented(this, counts.map { "$it" }, counts.indexOf(Prefs.recentCount(this)).coerceAtLeast(0)) {
-            Prefs.setRecentCount(this, counts[it])
-        }), px(18))
-        iconsRow = Row(this, "Icons", "", endValue("Change  ›", Kit.CHAMPAGNE)) {
-            val options = listOf<String?>(null) + IconPack.installed(this).map { it.first }
-            val now = options.indexOf(Prefs.iconPack(this)).coerceAtLeast(0)
-            Prefs.setIconPack(this, options[(now + 1) % options.size])
-            refresh()
-        }
-        screen.add(Card(this).apply { row(iconsRow) }, px(18))
-
         // ---- Live (3 Nov 2026): two ideas from the iPhone Duo's status column, where a need puts them
-        screen.section("Live")
+        screen.section("Live", Tier.APP)
         accessEnd = endValue("")
         accessRow = Row(this, "Notification access", "", accessEnd) {
             if (!MediaListener.granted(this)) MediaListener.ask(this)
@@ -202,15 +178,43 @@ class MainActivity : Activity() {
         }, styles.indexOf(Prefs.batteryStyle(this))) { Prefs.setBatteryStyle(this, styles[it]) })
         screen.add(batteryOptions, px(18))
 
+        // ---- Calling it back (29 Oct 2026)
+        screen.section("Calling the bar back", Tier.APP)
+        screen.add(Card(this).apply {
+            row(Row(this@MainActivity, "Quick Settings tile", "Lit when the bar is running. Tap it and the bar comes back from its tab, from Hide or from receding; dim, it takes you to switch the bar back on", endValue("Add  ›", Kit.CHAMPAGNE)) {
+                addTile()
+            })
+            row(Row(this@MainActivity, "Accessibility button", "Assign Android's accessibility button or gesture to Fold Taskbar and it calls the bar back from anywhere", endValue("Set up  ›", Kit.CHAMPAGNE)) {
+                startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+            })
+        })
+
+        // ---- Behaviour
+        screen.section("Behaviour", Tier.APP)
+        screen.add(Card(this).apply {
+            row(Row(this@MainActivity, "Membrane", "Lift an app out and its neighbours yield towards the gap",
+                Toggle(this@MainActivity, Prefs.membrane(this@MainActivity)) { Prefs.setMembrane(this@MainActivity, it) }))
+            row(Row(this@MainActivity, "Concentrato", "The faster you drag or fling, the more everything else falls away",
+                Toggle(this@MainActivity, Prefs.concentrato(this@MainActivity)) { Prefs.setConcentrato(this@MainActivity, it) }))
+            row(Row(this@MainActivity, "One UI split screen", "Dragging an app hands it to One UI's own drop zones",
+                Toggle(this@MainActivity, Prefs.systemDrag(this@MainActivity)) { Prefs.setSystemDrag(this@MainActivity, it) }))
+            row(Row(this@MainActivity, "Advanced tuning", "The bar's show and hide animation, and the spring it settles on", endValue("Open  ›", Kit.CHAMPAGNE)) {
+                startActivity(Intent(this@MainActivity, TuningActivity::class.java))
+            })
+            row(Row(this@MainActivity, "Put the bar back at the bottom", null, endValue("Reset", Kit.CHAMPAGNE)) {
+                Prefs.resetSpots(this@MainActivity); refresh()
+            })
+        })
+
         // ---- Dittico (18 Nov 2026): a slow unfold offers the other half of a saved pair
-        screen.section("Dittico")
+        screen.section("Dittico", Tier.FAMILY)
         screen.add(Card(this).apply {
             row(Row(this@MainActivity, "Dittico", "Unfold slowly while in an app you have paired, and its partner opens out of the crease and waits six seconds, its lamps counting down (a finger on it holds them). Tap it to split the screen; leave it and it sinks back. A fast unfold offers nothing. To save a pair, split the screen between two apps and hold the grid button",
                 Toggle(this@MainActivity, Prefs.dittico(this@MainActivity)) { Prefs.setDittico(this@MainActivity, it) }))
         })
 
         // ---- Spia (16 Nov 2026): a car's tell-tale lamps in the bar's trim
-        screen.section("Spia")
+        screen.section("Spia", Tier.FAMILY)
         peopleRow = Row(this, "People", "", endValue("Edit  ›", Kit.CHAMPAGNE)) { editPeople() }
         workRow = Row(this, "Work apps", "", endValue("Choose  ›", Kit.CHAMPAGNE)) { chooseApps(Lamp.WORK) }
         arrivingRow = Row(this, "Arriving apps", "", endValue("Choose  ›", Kit.CHAMPAGNE)) { chooseApps(Lamp.ARRIVING) }
@@ -224,7 +228,7 @@ class MainActivity : Activity() {
         })
 
         // ---- Fluido (18 Nov 2026): Lume, the light in the trim that offers what the moment calls for
-        screen.section("Fluido")
+        screen.section("Fluido", Tier.FAMILY)
         calendarEnd = endValue("")
         listenEnd = endValue("")
         val leavingRow = Row(this, "Leaving soon", "Your next event with a place, from 45 minutes before Partenza's leave-by: the drive in today's traffic, worked out in Fold Widgets (Settings → Partenza). Without an estimate, 45 minutes before the event. Tap Lume to open it in your calendar. Calls and links are left out", calendarEnd) {
@@ -255,8 +259,33 @@ class MainActivity : Activity() {
         }
         screen.add(riservaSection, px(18))
 
+        // ---- Look
+        screen.section("Look", Tier.LOOK)
+        screen.add(labelled("Shape", Segmented(this, Shape.entries.map { it.label }, Shape.entries.indexOf(Prefs.shape(this))) {
+            Prefs.setShape(this, Shape.entries[it])
+        }))
+        screen.add(labelled("Profile", Segmented(this, Profile.entries.map { it.label }, Profile.entries.indexOf(Prefs.profile(this))) {
+            Prefs.setProfile(this, Profile.entries[it])
+        }), px(18))
+        screen.add(finishPicker(), px(18))
+        val sizes = Prefs.ICON_SIZES
+        screen.add(labelled("Icon size", Segmented(this, listOf("Small", "Medium", "Large").take(sizes.size), sizes.indexOf(Prefs.iconDp(this)).coerceAtLeast(0)) {
+            Prefs.setIconDp(this, sizes[it])
+        }), px(18))
+        val counts = Prefs.RECENT_COUNTS
+        screen.add(labelled("Recent apps", Segmented(this, counts.map { "$it" }, counts.indexOf(Prefs.recentCount(this)).coerceAtLeast(0)) {
+            Prefs.setRecentCount(this, counts[it])
+        }), px(18))
+        iconsRow = Row(this, "Icons", "", endValue("Change  ›", Kit.CHAMPAGNE)) {
+            val options = listOf<String?>(null) + IconPack.installed(this).map { it.first }
+            val now = options.indexOf(Prefs.iconPack(this)).coerceAtLeast(0)
+            Prefs.setIconPack(this, options[(now + 1) % options.size])
+            refresh()
+        }
+        screen.add(Card(this).apply { row(iconsRow) }, px(18))
+
         // ---- Motion
-        screen.section("App switching")
+        screen.section("App switching", Tier.LOOK)
         val motions = Motion.entries
         screen.add(ChoiceList(this, motions.map { m ->
             val name = m.label.substringBefore(":")
@@ -264,42 +293,8 @@ class MainActivity : Activity() {
             Triple(name, detail, motionSwatch(m))
         }, motions.indexOf(Prefs.motion(this))) { Prefs.setMotion(this, motions[it]); refresh() })
 
-        // ---- Calling it back (29 Oct 2026)
-        screen.section("Calling the bar back")
-        screen.add(Card(this).apply {
-            row(Row(this@MainActivity, "Quick Settings tile", "Lit when the bar is running. Tap it and the bar comes back from its tab, from Hide or from receding; dim, it takes you to switch the bar back on", endValue("Add  ›", Kit.CHAMPAGNE)) {
-                addTile()
-            })
-            row(Row(this@MainActivity, "Accessibility button", "Assign Android's accessibility button or gesture to Fold Taskbar and it calls the bar back from anywhere", endValue("Set up  ›", Kit.CHAMPAGNE)) {
-                startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
-            })
-        })
-
-        // ---- Behaviour
-        screen.section("Behaviour")
-        screen.add(Card(this).apply {
-            row(Row(this@MainActivity, "Membrane", "Lift an app out and its neighbours yield towards the gap",
-                Toggle(this@MainActivity, Prefs.membrane(this@MainActivity)) { Prefs.setMembrane(this@MainActivity, it) }))
-            row(Row(this@MainActivity, "Concentrato", "The faster you drag or fling, the more everything else falls away",
-                Toggle(this@MainActivity, Prefs.concentrato(this@MainActivity)) { Prefs.setConcentrato(this@MainActivity, it) }))
-            row(Row(this@MainActivity, "One UI split screen", "Dragging an app hands it to One UI's own drop zones",
-                Toggle(this@MainActivity, Prefs.systemDrag(this@MainActivity)) { Prefs.setSystemDrag(this@MainActivity, it) }))
-            row(Row(this@MainActivity, "Advanced tuning", "The bar's show and hide animation, and the spring it settles on", endValue("Open  ›", Kit.CHAMPAGNE)) {
-                startActivity(Intent(this@MainActivity, TuningActivity::class.java))
-            })
-            row(Row(this@MainActivity, "Put the bar back at the bottom", null, endValue("Reset", Kit.CHAMPAGNE)) {
-                Prefs.resetSpots(this@MainActivity); refresh()
-            })
-        })
-
-        // ---- Doctrine, notes, guide, log
-        screen.section("Doctrine")
-        screen.add(doctrineCard(DOCTRINE_NOTES))
-        screen.add(notesCard("Design notes", "Finishes, switching and the bar's behaviour", DESIGN_NOTES), px(12))
-
-        screen.section("Guide")
-        screen.add(notesCard("Using the bar", "Taps, drags, handles and docking", GUIDE))
-
+        // ---- Diagnostics: technical, so it sits above the notes (29 Nov 2026)
+        screen.section("Diagnostics", Tier.TECHNICAL)
         val diag = Fold(this, "Event log", "For Claude when something misbehaves")
         versionText = text("", 12.5f, Kit.MUTED).apply { typeface = Typeface.MONOSPACE }
         logText = text("", 12f, Kit.MUTED).apply { typeface = Typeface.MONOSPACE; setTextIsSelectable(true) }
@@ -312,7 +307,16 @@ class MainActivity : Activity() {
             if (svc == null) { EventLog.add(this, "Split test: switch the taskbar on first"); refresh() } else svc.runSplitTest()
         }, LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = px(10) })
         diag.body.addView(buttons, LinearLayout.LayoutParams(-1, -2).apply { topMargin = px(16) })
-        screen.add(diag, px(12))
+        screen.add(diag)
+
+
+        // ---- Doctrine, notes, guide, log
+        screen.section("Doctrine", Tier.NOTES)
+        screen.add(doctrineCard(DOCTRINE_NOTES))
+        screen.add(notesCard("Design notes", "Finishes, switching and the bar's behaviour", DESIGN_NOTES), px(12))
+
+        screen.section("Guide", Tier.NOTES)
+        screen.add(notesCard("Using the bar", "Taps, drags, handles and docking", GUIDE))
 
         setContentView(screen.root)
         record()
