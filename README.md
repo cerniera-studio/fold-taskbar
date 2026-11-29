@@ -34,7 +34,7 @@ A car's tell-tale lamps in the bar's trim, at its outer end beside now playing. 
 - **Rosso:** one lamp for each person you name, matched on message senders, the people a notification lists, or failing that its title.
 - **Amber:** work apps (Teams, Outlook, Slack and Gmail to start; choose in Settings).
 - **Green:** something arriving: rides and deliveries (Uber, Uber Eats, Deliveroo, Just Eat, Amazon, Royal Mail, DPD and Evri to start). Their ongoing trip notifications count.
-- **Champagne:** the Cerniera apps (a Nodo knot falling due, Curva's kick-off).
+- **Champagne:** the Cerniera apps (a Nodo knot falling due, Riserva's reserve notice).
 
 Tap or hold the lamps for one line each: tap a line to open it, or clear a lamp. While an app has the whole screen the lamps fold down to one pip. Spia uses the same notification access as now playing; the lamps are worked out in memory from the notifications showing, and nothing is kept or sent.
 
