@@ -399,6 +399,16 @@ class MainActivity : Activity() {
         }
     }
 
+    /**
+     * Folding, unfolding or turning the phone re-lays the page out in place (the manifest keeps the
+     * activity), so your place on the page stays. 30 Nov 2026: rebuilding on every size change let
+     * a system taskbar that resizes the window and this page set each other off, on the emulator.
+     */
+    override fun onConfigurationChanged(newConfig: android.content.res.Configuration) {
+        super.onConfigurationChanged(newConfig)
+        if (::screen.isInitialized) refresh()
+    }
+
     override fun onResume() {
         super.onResume()
         if (!::screen.isInitialized) return
