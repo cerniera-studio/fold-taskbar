@@ -74,6 +74,10 @@ adb shell am start -W --activity-clear-top -n $PKG/.MainActivity --es open fluid
 adb shell am start -W --activity-clear-top -n $PKG/.MainActivity --es open senso >/dev/null; sleep 6; shot "11a2-settings-senso"
 adb shell input swipe 400 1200 400 400 400; sleep 1.5; shot "11b-settings-senso-moments"
 adb shell input swipe 400 1200 400 400 400; sleep 1.5; shot "11c-settings-senso-signals"
+# The settings page's own state at this point (30 Nov 2026: it stayed at the top reading "Off")
+adb logcat -d -t 600 > shots/logcat-settings.txt 2>/dev/null
+adb shell dumpsys activity activities | grep -E "ResumedActivity|mFocusedApp|foldtaskbar" | head -20 > shots/activities.txt
+adb shell settings get secure enabled_accessibility_services >> shots/activities.txt
 # Dittico's leaf over Settings, upright then turned: being born, at rest, part-way through the wait
 leaf() {
   adb shell input keyevent KEYCODE_WAKEUP; adb shell wm dismiss-keyguard
