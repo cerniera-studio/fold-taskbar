@@ -163,7 +163,7 @@ class NowPlaying(private val c: Context, private val changed: () -> Unit) {
  * Now playing on the bar (revised 3 Nov 2026). The first version was a square of artwork with
  * a waveform printed over it, a little lower than the icons and a different shape from them:
  * an afterthought. Now it is built exactly like an app icon:
- *  - the same frame (icon above, the 6dp strip for its light below), so it sits in line;
+ *  - the same frame (icon above, the strip for its light below), so it sits in line;
  *  - the artwork cut to the icon pack's own silhouette and overlay, so it is one of the family;
  *  - the waveform is the tile's light, in the strip where every app keeps its pill, in the
  *    zone's own glow. Playing, the pill becomes five bars that move; paused, they settle back
@@ -174,7 +174,7 @@ class LiveView(context: Context, private val apps: Apps, private val sizePx: Int
     private val artPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
     private val plate = Paint(Paint.ANTI_ALIAS_FLAG)
     private val wave = Paint(Paint.ANTI_ALIAS_FLAG).apply { strokeCap = Paint.Cap.ROUND }
-    private val strip = context.dp(6)
+    private val strip = context.dp(LIGHT_STRIP_DP)
     private var glow = Kit.CHAMPAGNE
     private var source: Bitmap? = null
     private var dressed: Bitmap? = null
@@ -228,7 +228,7 @@ class LiveView(context: Context, private val apps: Apps, private val sizePx: Int
         val bars = 5
         val bw = context.dp(2.2f).toFloat()
         val span = s * 0.34f
-        val mid = s + strip * 0.55f
+        val mid = s + strip / 2f
         wave.strokeWidth = bw
         wave.color = glow
         if (level < 0.02f) {
@@ -241,7 +241,7 @@ class LiveView(context: Context, private val apps: Apps, private val sizePx: Int
         for (i in 0 until bars) {
             val x = s / 2 - span / 2 + bw / 2 + gapW * i
             val phase = sin(t * (6.3f + i * 1.9f) + i * 1.7f) * 0.5f + 0.5f
-            val half = (bw / 2 + (strip * 0.9f) * level * (0.25f + 0.75f * phase)) / 2
+            val half = (bw / 2 + context.dp(5.4f) * level * (0.25f + 0.75f * phase)) / 2
             canvas.drawLine(x, mid - half + bw / 2, x, mid + half - bw / 2, wave)
         }
         if (playing || level > 0.02f) postInvalidateDelayed(33)
@@ -373,7 +373,7 @@ class StatusView(context: Context, private val sizePx: Int) : View(context) {
     private val timePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         typeface = Kit.sans(context, 600); textAlign = Paint.Align.CENTER
     }
-    private val strip = context.dp(6)
+    private val strip = context.dp(LIGHT_STRIP_DP)
     private var ink = Kit.INK
     private var level = -1
     private var charging = false
@@ -425,7 +425,7 @@ class StatusView(context: Context, private val sizePx: Int) : View(context) {
         if (level < 0) return
         val style = Prefs.batteryStyle(context)
         val d = s * 0.5f
-        Battery.draw(canvas, style, s / 2, s * 0.44f + d / 2 + strip * 0.3f, d, level, charging, ink,
+        Battery.draw(canvas, style, s / 2, s * 0.44f + d / 2 + context.dp(1.8f), d, level, charging, ink,
             (SystemClock.uptimeMillis() - startedAt) / 1000f)
         if (charging && Battery.moves(style)) postInvalidateDelayed(50)
     }

@@ -20,7 +20,7 @@ import android.widget.TextView
 /**
  * Fold Taskbar's settings, rebuilt to Bellezza Necessaria (23 Oct 2026). Setup appears only
  * while the taskbar is off. Then how the bar rests and looks, how apps arrive, how it behaves,
- * and the doctrine, design notes, guide and log folded away at the foot.
+ * with how to use it, folded, right under the title; the doctrine and design notes at the foot.
  */
 class MainActivity : Activity() {
 
@@ -102,6 +102,12 @@ class MainActivity : Activity() {
         setup.addView(setupNote)
         setup.addView(steps)
         screen.add(setup)
+
+        // ---- The guide, up front (30 Nov 2026): it was the last thing on the page, below the
+        // diagnostics, so the bar's gestures were never found. Now a single folded row under the
+        // title, before Look. It has no heading of its own, so it adds no length and keeps the
+        // settings order (Look still leads every section).
+        screen.add(notesCard("Using the bar", "Taps, drags, handles and docking", GUIDE), px(4))
 
         // ---- Look leads (30 Nov 2026): how the bar looks and moves is what most people come to change
         screen.section("Look", Tier.LOOK)
@@ -315,13 +321,10 @@ class MainActivity : Activity() {
         screen.add(sensoFold, px(12))
 
 
-        // ---- Doctrine, notes, guide, log
+        // ---- Doctrine and design notes (the guide moved to the top, 30 Nov 2026)
         screen.section("Doctrine", Tier.NOTES)
         screen.add(doctrineCard(DOCTRINE_NOTES))
         screen.add(notesCard("Design notes", "Finishes, switching and the bar's behaviour", DESIGN_NOTES), px(12))
-
-        screen.section("Guide", Tier.NOTES)
-        screen.add(notesCard("Using the bar", "Taps, drags, handles and docking", GUIDE))
 
         setContentView(screen.root)
         record()
@@ -738,16 +741,16 @@ class MainActivity : Activity() {
             "No colour blocks" to "Until the bar has a picture of an app, its motion is carried by light over the bar's own dark glass, never a block of the app's colour. Pictures are kept privately in the app's own storage, so they survive a restart; secure screens such as banking apps are never kept.",
             "Reveal and Grow" to "Drawn by the bar, because One UI ignores Android's classic launch animations and plays its own task switch. Reveal: nothing scales; a window widens from the icon and uncovers the app in place. Grow: the whole app at its true proportions scales up out of the icon.",
             "No friction" to "Every motion but System launches the app with Android's own animation switched off. The instant you tap, the screen you are leaving is pictured and held still under the motion, so the new app is never glimpsed before its moment, and the hand-over waits until the app has drawn its real screen, never its splash.",
-            "The active-app pill" to "Adaptive. It reads the glass beneath it, zone by zone, and takes whichever tone stands out: light champagne with a soft glow and a dark ring over dark glass, deep bronze with a light ring over light glass. It is a little longer and thicker than before, and it still travels between apps as a liquid.",
+            "The active-app pill" to "Adaptive. It reads the glass beneath it, zone by zone, and takes whichever tone stands out: light champagne with a soft glow and a dark ring over dark glass, deep bronze with a light ring over light glass. It is a little longer and thicker than before, and it still travels between apps as a liquid. It lives in its own strip beneath the icon, with its ring and glow kept inside it, so it never touches the icon or the bar's rim, flat or upright.",
             "Two handles" to "With the hinge pair, each half has its own handle: the grid button and a grip of six dots. Hold either and slide to move that half alone.",
         )
         val GUIDE = listOf(
-            "Lume" to "Tap the ring to act: Cielo for rain, your calendar for the next event, the player for music. Tap a lit point to see what it holds. Hold it for why. Swipe it up or down off the bar and it says nothing more about that today.",
             "Switching" to "Tap an app to switch to it. Hold an app for its menu: pin, pair and more.",
-            "Split screen and pop-ups" to "Press an app and slide it out of the bar for a split screen, or to the centre for a pop-up. In the grid, hold, then slide.",
             "Moving the bar" to "Hold the grid button or the grip and slide. Let go near an edge and it docks, upright on the sides. Near the crease it centres on it. Throw it mostly off the screen to collapse it to a tab.",
+            "Split screen and pop-ups" to "Press an app and slide it out of the bar for a split screen, or to the centre for a pop-up. In the grid, hold, then slide.",
             "Dittico" to "Split the screen between two apps, hold the grid button and save them as a pair. Then unfold slowly while either is in front, and tap its partner on the empty half to split the screen.",
             "Spia" to "Tap or hold the lamps for their lines, the person or app first. Tap a line to open it as its notification would; Clear puts a lamp out by clearing its notifications.",
+            "Lume" to "Tap the ring to act: Cielo for rain, your calendar for the next event, the player for music. Tap a lit point to see what it holds. Hold it for why. Swipe it up or down off the bar and it says nothing more about that today.",
             "Icon packs" to "Icon Pack Studio packs need exporting with the free Icon Pack Studio Exporter before any app other than Smart Launcher can read them.",
         )
     }

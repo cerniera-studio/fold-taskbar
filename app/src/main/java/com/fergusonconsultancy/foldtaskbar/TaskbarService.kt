@@ -1399,7 +1399,7 @@ class TaskbarService : AccessibilityService(), CapsuleActions, DragListener, Gri
     /** The resting place along the bottom, just above the gesture area: the default. */
     private fun defaultSpot(shape: Shape, i: Int): Prefs.Spot {
         val s = screen()
-        val hostH = dp(Prefs.iconDp(this) + 6 + 16 + 20)
+        val hostH = dp(Prefs.iconDp(this) + LIGHT_STRIP_DP + 16 + 20)
         val cy = s.height() - navInset() - dp(6) + dp(10) - hostH / 2f
         val fx = if (shape == Shape.PAIR) (if (i == 0) 0.25f else 0.75f) else 0.5f
         return Prefs.Spot(fx, cy / s.height(), false)

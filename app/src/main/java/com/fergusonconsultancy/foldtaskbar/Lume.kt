@@ -122,7 +122,7 @@ class LumeView(context: Context, private val sizePx: Int, private val vertical: 
 
     override fun onMeasure(w: Int, h: Int) {
         val along = (restLong + (sizePx - restLong) * swell).toInt()
-        if (vertical) setMeasuredDimension(sizePx, along) else setMeasuredDimension(along, sizePx + context.dp(6))
+        if (vertical) setMeasuredDimension(sizePx, along) else setMeasuredDimension(along, sizePx + context.dp(LIGHT_STRIP_DP))
     }
 
     override fun onDraw(canvas: Canvas) {
