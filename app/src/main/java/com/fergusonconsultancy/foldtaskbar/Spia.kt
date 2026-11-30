@@ -161,6 +161,15 @@ object Spia {
     }
 
     fun clearAll() = lamps.forEach { clear(it, quiet = true) }
+
+    /** Tests, debug builds only: one lamp of each kind, lit without notifications ("spia=preview"). */
+    fun preview(c: Context, on: Boolean) {
+        if ((c.applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) == 0) return
+        lamps = if (!on) emptyList() else Lamp.entries.map {
+            Lit("preview-${it.name}", it, it.label, "Preview", emptyList(), c.packageName, null, false, System.currentTimeMillis())
+        }
+        main.post { watchers.forEach { runCatching { it() } } }
+    }
 }
 
 /**

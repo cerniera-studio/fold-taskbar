@@ -32,6 +32,11 @@ for s in "5-main-portrait-bar 1503x1568 280" "6-main-landscape-bar 1568x1503 280
   adb shell input keyevent KEYCODE_HOME; sleep 5; shot "$1-home"
   adb shell am start -W -a android.settings.SETTINGS >/dev/null; sleep 5; shot "$1-over-app"
 done
+# Spia's lamps (redrawn 30 Nov 2026): one of each kind from a debug-only preview, over home and an app
+adb shell am start -W --activity-clear-top -n $PKG/.MainActivity --es spia preview >/dev/null; sleep 2
+adb shell input keyevent KEYCODE_HOME; sleep 0.5; shot "6s-spia-blooming"; sleep 4; shot "6s-spia-home"
+adb shell am start -W -a android.settings.SETTINGS >/dev/null; sleep 5; shot "6s-spia-over-app"
+adb shell am start -W --activity-clear-top -n $PKG/.MainActivity --es spia off >/dev/null; sleep 2
 # Lume (Fluido phase 1, 18 Nov 2026): signals injected into the bar's Senso, Lume photographed as it
 # offers each moment and recedes, and what Senso decided read back from files/senso.json
 fails=0

@@ -81,6 +81,8 @@ class MainActivity : Activity() {
         intent?.getStringExtra("lume")?.let { Prefs.setFluido(this, it == "on") }
         // Tests: "music=off" takes now playing off the bar, so Lume may offer listening (26 Nov 2026)
         intent?.getStringExtra("music")?.let { Prefs.setLiveMusic(this, it == "on") }
+        // Tests: "spia=preview" lights one lamp of each kind (debug builds only), "spia=off" puts them out
+        intent?.getStringExtra("spia")?.let { Spia.preview(this, it == "preview") }
         window.statusBarColor = Kit.GROUND
         window.navigationBarColor = Kit.GROUND
         screen = Screen(this, "Fold Taskbar", "Galaxy Z Fold 8 Ultra", lead = Tier.LOOK)
@@ -345,6 +347,7 @@ class MainActivity : Activity() {
         // Dittico's preview (tests) or Fluido's settings (Lume's menu)
         intent.getStringExtra("lume")?.let { Prefs.setFluido(this, it == "on"); refresh() }
         intent.getStringExtra("music")?.let { Prefs.setLiveMusic(this, it == "on"); refresh() }
+        intent.getStringExtra("spia")?.let { Spia.preview(this, it == "preview") }
         if (!previewDittico(intent)) openFrom(intent)
     }
 
@@ -710,7 +713,7 @@ class MainActivity : Activity() {
             "Rosso lacquer" to "Alfa red that keeps its contrast: oxblood over bright screens, a brighter rosso over dark ones. Ivory ink and a champagne light throughout.",
             "Avorio, Carbonio, Ceramica" to "Three more adaptive finishes. Avorio is the Giulietta's ivory leather, always the light one, deepening to warm stone over bright screens, with rosso marking the app in use. Carbonio is Bauhaus restraint, always the dark one, lifting to charcoal with a brighter edge over dark screens so its outline holds. Ceramica is Gaudí's glazed tile: each stretch of the bar fires the hue beneath it as glaze, pale over dark screens and deep over bright.",
             "One finish, everywhere" to "The app grid wears whatever the bar is wearing, adapted the same way to the screen it opens over. Over a dark screen smoked glass turns to light glass with dark ink in the grid exactly as it does on the bar.",
-            "Spia" to "The tell-tale lamps of an Alfa binnacle: no labels, colour alone. Rosso for the people you name, amber for work, green for something arriving, champagne for the Cerniera apps. They stand in columns of up to three and grow into the bar, so the icons beside them ease apart instead of jumping. Each stays lit until its notification is dealt with, here, in the shade or in its app. While an app has the whole screen they fold down to one pip in the colour of the most urgent lamp.",
+            "Spia" to "The tell-tale lamps of an Alfa binnacle: no labels, colour alone. Rosso for the people you name, amber for work, green for something arriving, champagne for the Cerniera apps. Each is a lit bead set in a dark housing, so it reads over any finish. They stand in columns of two and grow into the bar, so the icons beside them ease apart instead of jumping. Each stays lit until its notification is dealt with, here, in the shade or in its app. While an app has the whole screen they fold down to one bead in the colour of the most urgent lamp.",
             "Dittico" to "A diptych: two panels joined by a hinge. The unfold is when you decide to work properly, so the app you are in is offered its usual partner then, from where you already are, with no trip to an Edge panel. The partner is the second leaf of the diptych: a champagne seam lights on the crease and the leaf swells out of it, bowed like a meniscus, overshooting a touch before it snaps taut, with the icon, then the eyebrow, then the name (in Italiana) following it out. Tight corners at the hinge, generous ones at the far edge, and light pooling from the hinge. Along the hinge edge runs a line of rosso beads, the Giulietta’s tail light: they go out one by one over six seconds, so the wait is always visible. A finger on the leaf pauses them and the leaf leans towards it; lifting on it splits the screen with a champagne sweep through the beads. Left alone, the words go first, the leaf is drawn back into the crease, and the last point of light dips into the hinge. A fast unfold is Concentrato: you want this one app big, so nothing is offered.",
             "Profile" to "Round is the capsule, its ends fully rounded. Slim is a lower, flatter slab with tighter corners: Bauhaus in its restraint, giving the screen back a few points.",
             "Live" to "Two ideas from the iPhone Duo's status column, taken only where a need puts them. Now playing gives the bar a new ability: the music that is playing, at the bar's outer end. The time and battery appear only when an app has hidden the status bar, because Samsung's own status bar cannot be moved, and a second clock beside it would be ornament no need put there. The waveform moves with the playing state, not the sound: the bar cannot hear the audio.",
