@@ -185,7 +185,7 @@ object Spia {
  */
 @SuppressLint("ViewConstructor")
 class SpiaView(context: Context, private val sizePx: Int, private val vertical: Boolean) : View(context) {
-    private val strip = context.dp(6)
+    private val strip = context.dp(LIGHT_STRIP_DP)
     private val gapPx = context.dp(3).toFloat()
     private val housingPx = context.dp(1.5f).toFloat()
     // The bead: 9 dp, or smaller if two rows would not fit across the bar

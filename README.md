@@ -24,7 +24,7 @@ A taskbar for the Galaxy Z Fold 8 Ultra's main screen that works with any launch
 - **Finishes:** Smoked glass, Membrane and Rosso lacquer adapt zone by zone to what is behind them; Visconti and Paper are fixed.
 - **Membrane:** lift an app out and its neighbours yield towards the gap. **Concentrato:** while dragging, everything else steps back; fast drags strip the drop guide to the app and its landing place; flinging the grid fades its labels.
 - **Depth switches (24 Oct 2026):** Fuoco (a focus pull), Cascata (a trencadís mosaic arcing out of the icon) and Onda (a ripple welling up from the icon). The app you are leaving falls out of focus behind the arriving one, using Android's cross-window blur where One UI allows it (dimming only where it does not). Switching again within 700ms is cycling, and each switch gets quicker and shallower.
-- **Adaptive pill:** the active-app light reads the glass beneath it and takes the tone that stands out, ringed in the opposite tone.
+- **Adaptive pill:** the active-app light reads the glass beneath it and takes the tone that stands out, ringed in the opposite tone. It sits centred in its own 9dp strip beneath the icon, ring and glow included, so it clears the icon and the bar's rim whether the bar lies flat or stands upright.
 - **Membrana switching:** the app arrives as a membrane whose edges bow against their own speed and snap taut.
 
 ## Spia (16 Nov 2026)
@@ -44,7 +44,7 @@ When the Riserva app is installed, the bar notes which screen is on (main, cover
 
 ## Settings
 
-One screen in the apps' own palette and type (Italiana and Jost, bundled under the Open Font Licence): tiles for choices you compare, segmented controls for degrees, switches for on and off, and the guide and event log folded away at the foot.
+One screen in the apps' own palette and type (Italiana and Jost, bundled under the Open Font Licence): tiles for choices you compare, segmented controls for degrees, switches for on and off, the guide folded right under the title, and the event log and notes folded away at the foot.
 
 ## Get the APK
 

@@ -561,12 +561,14 @@ class Capsule(
         if (lights.isEmpty()) return
         val restLen = context.dp(iconDp * 0.42f).toFloat()
         val restThick = context.dp(4).toFloat()
+        val stripPx = context.dp(LIGHT_STRIP_DP).toFloat()
         for (l in lights) {
             val r = l.now
             val len = if (vertical && l.travel) r.height() else r.width()
             if (len <= 0.5f) continue
             // Volume is kept: a longer light is a thinner one
             val thick = (restThick * (restLen / len).coerceIn(0.35f, 1.4f)).coerceAtLeast(context.dp(1).toFloat())
+                .coerceAtMost(stripPx - context.dp(5).toFloat())
             val cx = r.centerX(); val cy = r.centerY()
             val draw = if (vertical && l.travel) RectF(cx - thick / 2, r.top, cx + thick / 2, r.bottom)
             else RectF(r.left, cy - thick / 2, r.right, cy + thick / 2)
@@ -577,10 +579,15 @@ class Capsule(
             val darkGlass = luminance(fills[z]) < 0.5f
             val colour = if (darkGlass) PILL_LIGHT else PILL_DARK
             val ring = if (darkGlass) 0x8C000000.toInt() else 0x99FFFFFF.toInt()
-            val halo = RectF(draw).apply { inset(-context.dp(1.5f).toFloat(), -context.dp(1.5f).toFloat()) }
+            // Ring and glow stay inside the light's strip (30 Nov 2026): across the strip they
+            // stop short of its edges, so nothing spills onto an icon or the capsule's rim
+            val ringW = context.dp(1).toFloat()
+            val halo = RectF(draw).apply { inset(-ringW, -ringW) }
             // A soft glow of its own tone, only over dark glass, where light can glow
             if (darkGlass) {
-                val glowR = RectF(draw).apply { inset(-thick * 1.1f, -thick * 1.1f) }
+                val across = ((stripPx - thick) / 2f).coerceIn(0f, thick * 1.1f)
+                val glowR = if (vertical && l.travel) RectF(draw).apply { inset(-across, -thick * 1.1f) }
+                    else RectF(draw).apply { inset(-thick * 1.1f, -across) }
                 lightGlow.color = (colour and 0x00FFFFFF) or ((0x38 * lightAlpha * (1f - rest)).toInt() shl 24)
                 canvas.drawRoundRect(glowR, glowR.height().coerceAtMost(glowR.width()) / 2, glowR.height().coerceAtMost(glowR.width()) / 2, lightGlow)
             }
@@ -654,7 +661,7 @@ class Capsule(
                     live = v
                     liveTrack?.let { v.setTrack(it, liveIcon) }
                     // The same frame as an app icon, so it sits exactly in line with them
-                    v.layoutParams = LayoutParams(context.dp(iconDp), context.dp(iconDp) + context.dp(6))
+                    v.layoutParams = LayoutParams(context.dp(iconDp), context.dp(iconDp) + context.dp(LIGHT_STRIP_DP))
                     v.isClickable = true
                     pressable(v)
                     v.setOnClickListener { it.tick(); ripple(it); actions.onLive(it) }
@@ -662,7 +669,7 @@ class Capsule(
                 }
                 Slot.Status -> StatusView(context, context.dp(iconDp)).also { v ->
                     status = v
-                    v.layoutParams = LayoutParams(context.dp(iconDp), context.dp(iconDp) + context.dp(6))
+                    v.layoutParams = LayoutParams(context.dp(iconDp), context.dp(iconDp) + context.dp(LIGHT_STRIP_DP))
                 }
                 Slot.Spia -> SpiaView(context, context.dp(iconDp), vertical).also { v ->
                     spia = v
@@ -699,7 +706,7 @@ class Capsule(
         val size = context.dp(iconDp)
         val small = (size * 0.68f).toInt()
         val frame = FrameLayout(context).apply {
-            layoutParams = LayoutParams(size, size + context.dp(6))
+            layoutParams = LayoutParams(size, size + context.dp(LIGHT_STRIP_DP))
             contentDescription = "${apps.entry(slot.left)?.label} and ${apps.entry(slot.right)?.label}"
         }
         frame.addView(ImageView(context).apply {
@@ -726,13 +733,13 @@ class Capsule(
             setColor(finish.indicator); cornerRadius = context.dp(2).toFloat()
         }
         visibility = INVISIBLE
-        layoutParams = FrameLayout.LayoutParams(context.dp(iconDp * 0.34f), context.dp(3), Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL)
+        layoutParams = FrameLayout.LayoutParams(context.dp(iconDp * 0.34f), context.dp(LIGHT_STRIP_DP), Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL)
     }
 
     private fun appIcon(slot: Slot.App): View {
         val size = context.dp(iconDp)
         val frame = FrameLayout(context).apply {
-            layoutParams = LayoutParams(size, size + context.dp(6))
+            layoutParams = LayoutParams(size, size + context.dp(LIGHT_STRIP_DP))
             contentDescription = apps.entry(slot.pkg)?.label
         }
         frame.addView(ImageView(context).apply {
@@ -744,7 +751,7 @@ class Capsule(
                 setColor(finish.indicator); cornerRadius = context.dp(2).toFloat()
             }
             visibility = INVISIBLE
-            layoutParams = FrameLayout.LayoutParams(context.dp(iconDp * 0.34f), context.dp(3), Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL)
+            layoutParams = FrameLayout.LayoutParams(context.dp(iconDp * 0.34f), context.dp(LIGHT_STRIP_DP), Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL)
         }.also { indicators[slot.pkg] = it })
         appViews[frame] = slot.pkg
         pressable(frame)
@@ -860,6 +867,14 @@ class GlyphView(context: Context, private val kind: Glyph, ink: Int) : View(cont
         }
     }
 }
+
+/**
+ * The strip beneath every icon that holds its light (30 Nov 2026: 6dp to 9dp). The pill, its
+ * ring and its glow are all drawn inside it, centred, with clear space above and below, so
+ * the light never touches the icon above it, the icon below it on an upright bar, or the
+ * capsule's own rim.
+ */
+const val LIGHT_STRIP_DP = 9
 
 /** The active-app pill's two faces: light champagne over dark glass, deep bronze over light. */
 private const val PILL_LIGHT = 0xFFF6E4BC.toInt()
