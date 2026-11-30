@@ -66,6 +66,7 @@ inject "--es event_in 15 --es event_title Dentist --es event_where 'Park Square'
 size 1503x1568 280
 inject "--ez clear true --es at 14:00 --es rain_in 40 --es rain_chance 80 --es event_in 70 --es event_title Dentist --es event_where 'Park Square'"; sleep 2
 adb shell am start -W --activity-clear-top -n $PKG/.MainActivity --es open fluido >/dev/null; sleep 6; shot "11a-settings-fluido"
+adb shell am start -W --activity-clear-top -n $PKG/.MainActivity --es open senso >/dev/null; sleep 6; shot "11a2-settings-senso"
 adb shell input swipe 400 1200 400 400 400; sleep 1.5; shot "11b-settings-senso-moments"
 adb shell input swipe 400 1200 400 400 400; sleep 1.5; shot "11c-settings-senso-signals"
 # Dittico's leaf over Settings, upright then turned: being born, at rest, part-way through the wait

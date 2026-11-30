@@ -83,7 +83,7 @@ class MainActivity : Activity() {
         intent?.getStringExtra("music")?.let { Prefs.setLiveMusic(this, it == "on") }
         window.statusBarColor = Kit.GROUND
         window.navigationBarColor = Kit.GROUND
-        screen = Screen(this, "Fold Taskbar", "Galaxy Z Fold 8 Ultra")
+        screen = Screen(this, "Fold Taskbar", "Galaxy Z Fold 8 Ultra", lead = Tier.LOOK)
 
         // ---- Setup, only while the taskbar is off
         setup = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
@@ -100,6 +100,41 @@ class MainActivity : Activity() {
         setup.addView(setupNote)
         setup.addView(steps)
         screen.add(setup)
+
+        // ---- Look leads (30 Nov 2026): how the bar looks and moves is what most people come to change
+        screen.section("Look", Tier.LOOK)
+        screen.add(labelled("Shape", Segmented(this, Shape.entries.map { it.label }, Shape.entries.indexOf(Prefs.shape(this))) {
+            Prefs.setShape(this, Shape.entries[it])
+        }))
+        screen.add(labelled("Profile", Segmented(this, Profile.entries.map { it.label }, Profile.entries.indexOf(Prefs.profile(this))) {
+            Prefs.setProfile(this, Profile.entries[it])
+        }), px(18))
+        screen.add(finishPicker(), px(18))
+        val sizes = Prefs.ICON_SIZES
+        screen.add(labelled("Icon size", Segmented(this, listOf("Small", "Medium", "Large").take(sizes.size), sizes.indexOf(Prefs.iconDp(this)).coerceAtLeast(0)) {
+            Prefs.setIconDp(this, sizes[it])
+        }), px(18))
+        val counts = Prefs.RECENT_COUNTS
+        screen.add(labelled("Recent apps", Segmented(this, counts.map { "$it" }, counts.indexOf(Prefs.recentCount(this)).coerceAtLeast(0)) {
+            Prefs.setRecentCount(this, counts[it])
+        }), px(18))
+        iconsRow = Row(this, "Icons", "", endValue("Change  ›", Kit.CHAMPAGNE)) {
+            val options = listOf<String?>(null) + IconPack.installed(this).map { it.first }
+            val now = options.indexOf(Prefs.iconPack(this)).coerceAtLeast(0)
+            Prefs.setIconPack(this, options[(now + 1) % options.size])
+            refresh()
+        }
+        screen.add(Card(this).apply { row(iconsRow) }, px(18))
+
+        // ---- Motion
+        screen.section("App switching", Tier.LOOK)
+        val motions = Motion.entries
+        screen.add(ChoiceList(this, motions.map { m ->
+            val name = m.label.substringBefore(":")
+            val detail = m.label.substringAfter(": ", "").replaceFirstChar { it.uppercase() }.ifBlank { "Android's own animation" }
+            Triple(name, detail, motionSwatch(m))
+        }, motions.indexOf(Prefs.motion(this))) { Prefs.setMotion(this, motions[it]); refresh() })
+
 
         // ---- How the bar rests. One choice for apps, the same words as the bar's own menu
         // (1 Nov 2026), then the home screen's exception beneath it
@@ -245,8 +280,6 @@ class MainActivity : Activity() {
             fluidoRows.forEach { row(it) }
         }
         screen.add(fluidoCard)
-        sensoFold = Fold(this, "What Senso sees", "The moments, their confidence and every signal, live")
-        screen.add(sensoFold, px(12))
 
         // ---- Riserva (16 Nov 2026): only once the Riserva app is installed
         riservaSection = LinearLayout(this).apply {
@@ -258,40 +291,6 @@ class MainActivity : Activity() {
             })
         }
         screen.add(riservaSection, px(18))
-
-        // ---- Look
-        screen.section("Look", Tier.LOOK)
-        screen.add(labelled("Shape", Segmented(this, Shape.entries.map { it.label }, Shape.entries.indexOf(Prefs.shape(this))) {
-            Prefs.setShape(this, Shape.entries[it])
-        }))
-        screen.add(labelled("Profile", Segmented(this, Profile.entries.map { it.label }, Profile.entries.indexOf(Prefs.profile(this))) {
-            Prefs.setProfile(this, Profile.entries[it])
-        }), px(18))
-        screen.add(finishPicker(), px(18))
-        val sizes = Prefs.ICON_SIZES
-        screen.add(labelled("Icon size", Segmented(this, listOf("Small", "Medium", "Large").take(sizes.size), sizes.indexOf(Prefs.iconDp(this)).coerceAtLeast(0)) {
-            Prefs.setIconDp(this, sizes[it])
-        }), px(18))
-        val counts = Prefs.RECENT_COUNTS
-        screen.add(labelled("Recent apps", Segmented(this, counts.map { "$it" }, counts.indexOf(Prefs.recentCount(this)).coerceAtLeast(0)) {
-            Prefs.setRecentCount(this, counts[it])
-        }), px(18))
-        iconsRow = Row(this, "Icons", "", endValue("Change  ›", Kit.CHAMPAGNE)) {
-            val options = listOf<String?>(null) + IconPack.installed(this).map { it.first }
-            val now = options.indexOf(Prefs.iconPack(this)).coerceAtLeast(0)
-            Prefs.setIconPack(this, options[(now + 1) % options.size])
-            refresh()
-        }
-        screen.add(Card(this).apply { row(iconsRow) }, px(18))
-
-        // ---- Motion
-        screen.section("App switching", Tier.LOOK)
-        val motions = Motion.entries
-        screen.add(ChoiceList(this, motions.map { m ->
-            val name = m.label.substringBefore(":")
-            val detail = m.label.substringAfter(": ", "").replaceFirstChar { it.uppercase() }.ifBlank { "Android's own animation" }
-            Triple(name, detail, motionSwatch(m))
-        }, motions.indexOf(Prefs.motion(this))) { Prefs.setMotion(this, motions[it]); refresh() })
 
         // ---- Diagnostics: technical, so it sits above the notes (29 Nov 2026)
         screen.section("Diagnostics", Tier.TECHNICAL)
@@ -308,6 +307,10 @@ class MainActivity : Activity() {
         }, LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = px(10) })
         diag.body.addView(buttons, LinearLayout.LayoutParams(-1, -2).apply { topMargin = px(16) })
         screen.add(diag)
+        // What Senso sees: a live readout from building Lume, nothing to change, so it lives
+        // here rather than under Fluido (30 Nov 2026)
+        sensoFold = Fold(this, "What Senso sees", "The moments, their confidence and every signal, live")
+        screen.add(sensoFold, px(12))
 
 
         // ---- Doctrine, notes, guide, log
@@ -345,13 +348,18 @@ class MainActivity : Activity() {
         if (!previewDittico(intent)) openFrom(intent)
     }
 
-    /** "open=fluido" (from Lume's menu, or a test): scrolls to Fluido with what Senso sees unfolded. */
+    /**
+     * "open=fluido" (from Lume's menu, or a test): scrolls to Fluido. "open=senso" (tests): unfolds
+     * what Senso sees, which lives under Diagnostics since 30 Nov 2026, and scrolls to it.
+     */
     private fun openFrom(i: Intent?) {
-        if (i?.getStringExtra("open") != "fluido" || !::sensoFold.isInitialized) return
+        val open = i?.getStringExtra("open")
+        if ((open != "fluido" && open != "senso") || !::sensoFold.isInitialized) return
         refresh()
         screen.root.post {
-            if (sensoFold.body.visibility != View.VISIBLE) sensoFold.getChildAt(0).performClick()
-            screen.root.postDelayed({ screen.root.smoothScrollTo(0, (fluidoCard.top - px(56)).coerceAtLeast(0)) }, 300)
+            if (open == "senso" && sensoFold.body.visibility != View.VISIBLE) sensoFold.getChildAt(0).performClick()
+            val target = if (open == "senso") sensoFold else fluidoCard
+            screen.root.postDelayed({ screen.root.smoothScrollTo(0, (target.top - px(56)).coerceAtLeast(0)) }, 300)
         }
     }
 
@@ -429,7 +437,8 @@ class MainActivity : Activity() {
         setupNote.text = if (stopped) "Android has stopped the bar (force stopping the app does this). Open Accessibility, switch Fold Taskbar off, then on again." else "Fold Taskbar runs as an accessibility service, so Android asks you to switch it on once."
         // Permissions show their state and only ask when something is missing
         val access = MediaListener.granted(this)
-        accessRow.visibility = if (Prefs.liveMusic(this) || Prefs.spia(this)) View.VISIBLE else View.GONE
+        // Shown only while it is missing (the settings order's Access rule): granted, there is nothing to do
+        accessRow.visibility = if ((Prefs.liveMusic(this) || Prefs.spia(this)) && !access) View.VISIBLE else View.GONE
         batteryOptions.visibility = if (Prefs.fullScreenStatus(this)) View.VISIBLE else View.GONE
         accessRow.setSub(if (access) "Android lets the bar see which music is playing and light Spia's lamps. Lamps are worked out in memory; nothing is kept or sent" else "Now playing and Spia need Android's notification access. Lamps are worked out in memory; nothing is kept or sent")
         spiaRows.forEach { it.visibility = if (Prefs.spia(this)) View.VISIBLE else View.GONE }
@@ -489,7 +498,7 @@ class MainActivity : Activity() {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = android.view.Gravity.CENTER_VERTICAL
                 setPadding(0, px(4), 0, px(4))
-                addView(View(this@MainActivity).apply { background = rounded(lamp.colour, px(4).toFloat()) }, LinearLayout.LayoutParams(px(16), px(9)).apply { marginEnd = px(14) })
+                addView(View(this@MainActivity).apply { background = rounded(lamp.colour, px(5).toFloat()) }, LinearLayout.LayoutParams(px(10), px(10)).apply { marginStart = px(3); marginEnd = px(17) })
                 addView(text(lamp.label, 14.5f, Kit.INK, 500), LinearLayout.LayoutParams(px(84), -2))
                 addView(text(lamp.detail, 13f, Kit.MUTED), LinearLayout.LayoutParams(0, -2, 1f))
             })
