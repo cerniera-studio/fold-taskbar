@@ -20,7 +20,7 @@ import android.widget.TextView
 /**
  * Fold Taskbar's settings, rebuilt to Bellezza Necessaria (23 Oct 2026). Setup appears only
  * while the taskbar is off. Then how the bar rests and looks, how apps arrive, how it behaves,
- * with how to use it, folded, right under the title; the doctrine and design notes at the foot.
+ * with how to use it, folded, right under the title, with the design notes inside it.
  */
 class MainActivity : Activity() {
 
@@ -107,7 +107,9 @@ class MainActivity : Activity() {
         // diagnostics, so the bar's gestures were never found. Now a single folded row under the
         // title, before Look. It has no heading of its own, so it adds no length and keeps the
         // settings order (Look still leads every section).
-        screen.add(notesCard("Using the bar", "Taps, drags, handles and docking", GUIDE), px(4))
+        // 30 Nov 2026, later: the design notes and the bar's own notes from the doctrine card join the
+        // guide, after its basics, in this one row. The doctrine itself now lives on the site only.
+        screen.add(notesCard("Using the bar", "Taps, drags, handles, docking, and how it behaves", GUIDE + DESIGN_NOTES + DOCTRINE_NOTES), px(4))
 
         // ---- Look leads (30 Nov 2026): how the bar looks and moves is what most people come to change
         screen.section("Look", Tier.LOOK)
@@ -321,10 +323,6 @@ class MainActivity : Activity() {
         screen.add(sensoFold, px(12))
 
 
-        // ---- Doctrine and design notes (the guide moved to the top, 30 Nov 2026)
-        screen.section("Doctrine", Tier.NOTES)
-        screen.add(doctrineCard(DOCTRINE_NOTES))
-        screen.add(notesCard("Design notes", "Finishes, switching and the bar's behaviour", DESIGN_NOTES), px(12))
 
         setContentView(screen.root)
         record()
@@ -715,9 +713,9 @@ class MainActivity : Activity() {
     companion object {
         const val CALENDAR_REQUEST = 41
         val DOCTRINE_NOTES = listOf(
-            "Membrane" to "The bar is one surface. Lift an app out and its neighbours are drawn towards the gap, nearest most, while the glass swells where it left, then springs back. A tap still ripples outwards. Membrana switching treats the arriving app as a skin whose edges bow against their own speed.",
-            "Concentrato" to "While an app is carried out of the bar, everything else on the bar steps back. Drag fast and the drop guide sheds its outline, crease line and words, leaving the app and the place it will land. Fling the grid and its labels fall away, returning as it slows.",
-            "The Giulietta principle" to "In apps, Trim lets the bar rest as a fine line of trim. It wakes under your finger, the icons rising outwards from where you touched, and swelling as your finger slides past them. Lift on one to open it. The first touch only ever wakes it, so nothing opens by accident.",
+            "One surface" to "The bar is one surface. Lift an app out and its neighbours are drawn towards the gap, nearest most, while the glass swells where it left, then springs back. A tap still ripples outwards. Membrana switching treats the arriving app as a skin whose edges bow against their own speed.",
+            "While you drag" to "While an app is carried out of the bar, everything else on the bar steps back. Drag fast and the drop guide sheds its outline, crease line and words, leaving the app and the place it will land. Fling the grid and its labels fall away, returning as it slows.",
+            "Trim" to "In apps, Trim lets the bar rest as a fine line of trim. It wakes under your finger, the icons rising outwards from where you touched, and swelling as your finger slides past them. Lift on one to open it. The first touch only ever wakes it, so nothing opens by accident.",
             "Lume (Fluido)" to "The one place the bar shows it has noticed something. A champagne point in the trim, it swells into a ring when Senso, the family's context engine, is sure enough of a moment, and the icons beside it yield as it grows. During a gesture on the bar it shrinks back to a point; 3.2 seconds after the last touch it recedes. Rules only, worked out on the phone. One proposal at a time, silence by default, every one dismissable and able to say why.",
         )
         val DESIGN_NOTES = listOf(
