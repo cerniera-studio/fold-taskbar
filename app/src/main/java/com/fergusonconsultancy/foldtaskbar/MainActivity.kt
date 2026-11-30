@@ -85,7 +85,7 @@ class MainActivity : Activity() {
         intent?.getStringExtra("spia")?.let { Spia.preview(this, it == "preview") }
         window.statusBarColor = Kit.GROUND
         window.navigationBarColor = Kit.GROUND
-        screen = Screen(this, "Fold Taskbar", "Galaxy Z Fold 8 Ultra", lead = Tier.LOOK)
+        screen = Screen(this, "Fold Taskbar", "Galaxy Z Fold 8 Ultra")
 
         // ---- Setup, only while the taskbar is off
         setup = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
@@ -102,41 +102,6 @@ class MainActivity : Activity() {
         setup.addView(setupNote)
         setup.addView(steps)
         screen.add(setup)
-
-        // ---- Look leads (30 Nov 2026): how the bar looks and moves is what most people come to change
-        screen.section("Look", Tier.LOOK)
-        screen.add(labelled("Shape", Segmented(this, Shape.entries.map { it.label }, Shape.entries.indexOf(Prefs.shape(this))) {
-            Prefs.setShape(this, Shape.entries[it])
-        }))
-        screen.add(labelled("Profile", Segmented(this, Profile.entries.map { it.label }, Profile.entries.indexOf(Prefs.profile(this))) {
-            Prefs.setProfile(this, Profile.entries[it])
-        }), px(18))
-        screen.add(finishPicker(), px(18))
-        val sizes = Prefs.ICON_SIZES
-        screen.add(labelled("Icon size", Segmented(this, listOf("Small", "Medium", "Large").take(sizes.size), sizes.indexOf(Prefs.iconDp(this)).coerceAtLeast(0)) {
-            Prefs.setIconDp(this, sizes[it])
-        }), px(18))
-        val counts = Prefs.RECENT_COUNTS
-        screen.add(labelled("Recent apps", Segmented(this, counts.map { "$it" }, counts.indexOf(Prefs.recentCount(this)).coerceAtLeast(0)) {
-            Prefs.setRecentCount(this, counts[it])
-        }), px(18))
-        iconsRow = Row(this, "Icons", "", endValue("Change  ›", Kit.CHAMPAGNE)) {
-            val options = listOf<String?>(null) + IconPack.installed(this).map { it.first }
-            val now = options.indexOf(Prefs.iconPack(this)).coerceAtLeast(0)
-            Prefs.setIconPack(this, options[(now + 1) % options.size])
-            refresh()
-        }
-        screen.add(Card(this).apply { row(iconsRow) }, px(18))
-
-        // ---- Motion
-        screen.section("App switching", Tier.LOOK)
-        val motions = Motion.entries
-        screen.add(ChoiceList(this, motions.map { m ->
-            val name = m.label.substringBefore(":")
-            val detail = m.label.substringAfter(": ", "").replaceFirstChar { it.uppercase() }.ifBlank { "Android's own animation" }
-            Triple(name, detail, motionSwatch(m))
-        }, motions.indexOf(Prefs.motion(this))) { Prefs.setMotion(this, motions[it]); refresh() })
-
 
         // ---- How the bar rests. One choice for apps, the same words as the bar's own menu
         // (1 Nov 2026), then the home screen's exception beneath it
@@ -293,6 +258,41 @@ class MainActivity : Activity() {
             })
         }
         screen.add(riservaSection, px(18))
+
+        // ---- Look leads (30 Nov 2026): how the bar looks and moves is what most people come to change
+        screen.section("Look", Tier.LOOK)
+        screen.add(labelled("Shape", Segmented(this, Shape.entries.map { it.label }, Shape.entries.indexOf(Prefs.shape(this))) {
+            Prefs.setShape(this, Shape.entries[it])
+        }))
+        screen.add(labelled("Profile", Segmented(this, Profile.entries.map { it.label }, Profile.entries.indexOf(Prefs.profile(this))) {
+            Prefs.setProfile(this, Profile.entries[it])
+        }), px(18))
+        screen.add(finishPicker(), px(18))
+        val sizes = Prefs.ICON_SIZES
+        screen.add(labelled("Icon size", Segmented(this, listOf("Small", "Medium", "Large").take(sizes.size), sizes.indexOf(Prefs.iconDp(this)).coerceAtLeast(0)) {
+            Prefs.setIconDp(this, sizes[it])
+        }), px(18))
+        val counts = Prefs.RECENT_COUNTS
+        screen.add(labelled("Recent apps", Segmented(this, counts.map { "$it" }, counts.indexOf(Prefs.recentCount(this)).coerceAtLeast(0)) {
+            Prefs.setRecentCount(this, counts[it])
+        }), px(18))
+        iconsRow = Row(this, "Icons", "", endValue("Change  ›", Kit.CHAMPAGNE)) {
+            val options = listOf<String?>(null) + IconPack.installed(this).map { it.first }
+            val now = options.indexOf(Prefs.iconPack(this)).coerceAtLeast(0)
+            Prefs.setIconPack(this, options[(now + 1) % options.size])
+            refresh()
+        }
+        screen.add(Card(this).apply { row(iconsRow) }, px(18))
+
+        // ---- Motion
+        screen.section("App switching", Tier.LOOK)
+        val motions = Motion.entries
+        screen.add(ChoiceList(this, motions.map { m ->
+            val name = m.label.substringBefore(":")
+            val detail = m.label.substringAfter(": ", "").replaceFirstChar { it.uppercase() }.ifBlank { "Android's own animation" }
+            Triple(name, detail, motionSwatch(m))
+        }, motions.indexOf(Prefs.motion(this))) { Prefs.setMotion(this, motions[it]); refresh() })
+
 
         // ---- Diagnostics: technical, so it sits above the notes (29 Nov 2026)
         screen.section("Diagnostics", Tier.TECHNICAL)
