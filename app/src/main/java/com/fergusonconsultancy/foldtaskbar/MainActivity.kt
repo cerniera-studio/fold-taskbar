@@ -81,9 +81,11 @@ class MainActivity : Activity() {
         intent?.getStringExtra("lume")?.let { Prefs.setFluido(this, it == "on") }
         // Tests: "music=off" takes now playing off the bar, so Lume may offer listening (26 Nov 2026)
         intent?.getStringExtra("music")?.let { Prefs.setLiveMusic(this, it == "on") }
+        // Tests: "spia=preview" lights one lamp of each kind (debug builds only), "spia=off" puts them out
+        intent?.getStringExtra("spia")?.let { Spia.preview(this, it == "preview") }
         window.statusBarColor = Kit.GROUND
         window.navigationBarColor = Kit.GROUND
-        screen = Screen(this, "Fold Taskbar", "Galaxy Z Fold 8 Ultra")
+        screen = Screen(this, "Fold Taskbar", "Galaxy Z Fold 8 Ultra", lead = Tier.LOOK)
 
         // ---- Setup, only while the taskbar is off
         setup = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
@@ -100,6 +102,41 @@ class MainActivity : Activity() {
         setup.addView(setupNote)
         setup.addView(steps)
         screen.add(setup)
+
+        // ---- Look leads (30 Nov 2026): how the bar looks and moves is what most people come to change
+        screen.section("Look", Tier.LOOK)
+        screen.add(labelled("Shape", Segmented(this, Shape.entries.map { it.label }, Shape.entries.indexOf(Prefs.shape(this))) {
+            Prefs.setShape(this, Shape.entries[it])
+        }))
+        screen.add(labelled("Profile", Segmented(this, Profile.entries.map { it.label }, Profile.entries.indexOf(Prefs.profile(this))) {
+            Prefs.setProfile(this, Profile.entries[it])
+        }), px(18))
+        screen.add(finishPicker(), px(18))
+        val sizes = Prefs.ICON_SIZES
+        screen.add(labelled("Icon size", Segmented(this, listOf("Small", "Medium", "Large").take(sizes.size), sizes.indexOf(Prefs.iconDp(this)).coerceAtLeast(0)) {
+            Prefs.setIconDp(this, sizes[it])
+        }), px(18))
+        val counts = Prefs.RECENT_COUNTS
+        screen.add(labelled("Recent apps", Segmented(this, counts.map { "$it" }, counts.indexOf(Prefs.recentCount(this)).coerceAtLeast(0)) {
+            Prefs.setRecentCount(this, counts[it])
+        }), px(18))
+        iconsRow = Row(this, "Icons", "", endValue("Change  ›", Kit.CHAMPAGNE)) {
+            val options = listOf<String?>(null) + IconPack.installed(this).map { it.first }
+            val now = options.indexOf(Prefs.iconPack(this)).coerceAtLeast(0)
+            Prefs.setIconPack(this, options[(now + 1) % options.size])
+            refresh()
+        }
+        screen.add(Card(this).apply { row(iconsRow) }, px(18))
+
+        // ---- Motion
+        screen.section("App switching", Tier.LOOK)
+        val motions = Motion.entries
+        screen.add(ChoiceList(this, motions.map { m ->
+            val name = m.label.substringBefore(":")
+            val detail = m.label.substringAfter(": ", "").replaceFirstChar { it.uppercase() }.ifBlank { "Android's own animation" }
+            Triple(name, detail, motionSwatch(m))
+        }, motions.indexOf(Prefs.motion(this))) { Prefs.setMotion(this, motions[it]); refresh() })
+
 
         // ---- How the bar rests. One choice for apps, the same words as the bar's own menu
         // (1 Nov 2026), then the home screen's exception beneath it
@@ -245,8 +282,6 @@ class MainActivity : Activity() {
             fluidoRows.forEach { row(it) }
         }
         screen.add(fluidoCard)
-        sensoFold = Fold(this, "What Senso sees", "The moments, their confidence and every signal, live")
-        screen.add(sensoFold, px(12))
 
         // ---- Riserva (16 Nov 2026): only once the Riserva app is installed
         riservaSection = LinearLayout(this).apply {
@@ -258,40 +293,6 @@ class MainActivity : Activity() {
             })
         }
         screen.add(riservaSection, px(18))
-
-        // ---- Look
-        screen.section("Look", Tier.LOOK)
-        screen.add(labelled("Shape", Segmented(this, Shape.entries.map { it.label }, Shape.entries.indexOf(Prefs.shape(this))) {
-            Prefs.setShape(this, Shape.entries[it])
-        }))
-        screen.add(labelled("Profile", Segmented(this, Profile.entries.map { it.label }, Profile.entries.indexOf(Prefs.profile(this))) {
-            Prefs.setProfile(this, Profile.entries[it])
-        }), px(18))
-        screen.add(finishPicker(), px(18))
-        val sizes = Prefs.ICON_SIZES
-        screen.add(labelled("Icon size", Segmented(this, listOf("Small", "Medium", "Large").take(sizes.size), sizes.indexOf(Prefs.iconDp(this)).coerceAtLeast(0)) {
-            Prefs.setIconDp(this, sizes[it])
-        }), px(18))
-        val counts = Prefs.RECENT_COUNTS
-        screen.add(labelled("Recent apps", Segmented(this, counts.map { "$it" }, counts.indexOf(Prefs.recentCount(this)).coerceAtLeast(0)) {
-            Prefs.setRecentCount(this, counts[it])
-        }), px(18))
-        iconsRow = Row(this, "Icons", "", endValue("Change  ›", Kit.CHAMPAGNE)) {
-            val options = listOf<String?>(null) + IconPack.installed(this).map { it.first }
-            val now = options.indexOf(Prefs.iconPack(this)).coerceAtLeast(0)
-            Prefs.setIconPack(this, options[(now + 1) % options.size])
-            refresh()
-        }
-        screen.add(Card(this).apply { row(iconsRow) }, px(18))
-
-        // ---- Motion
-        screen.section("App switching", Tier.LOOK)
-        val motions = Motion.entries
-        screen.add(ChoiceList(this, motions.map { m ->
-            val name = m.label.substringBefore(":")
-            val detail = m.label.substringAfter(": ", "").replaceFirstChar { it.uppercase() }.ifBlank { "Android's own animation" }
-            Triple(name, detail, motionSwatch(m))
-        }, motions.indexOf(Prefs.motion(this))) { Prefs.setMotion(this, motions[it]); refresh() })
 
         // ---- Diagnostics: technical, so it sits above the notes (29 Nov 2026)
         screen.section("Diagnostics", Tier.TECHNICAL)
@@ -308,6 +309,10 @@ class MainActivity : Activity() {
         }, LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = px(10) })
         diag.body.addView(buttons, LinearLayout.LayoutParams(-1, -2).apply { topMargin = px(16) })
         screen.add(diag)
+        // What Senso sees: a live readout from building Lume, nothing to change, so it lives
+        // here rather than under Fluido (30 Nov 2026)
+        sensoFold = Fold(this, "What Senso sees", "The moments, their confidence and every signal, live")
+        screen.add(sensoFold, px(12))
 
 
         // ---- Doctrine, notes, guide, log
@@ -342,16 +347,22 @@ class MainActivity : Activity() {
         // Dittico's preview (tests) or Fluido's settings (Lume's menu)
         intent.getStringExtra("lume")?.let { Prefs.setFluido(this, it == "on"); refresh() }
         intent.getStringExtra("music")?.let { Prefs.setLiveMusic(this, it == "on"); refresh() }
+        intent.getStringExtra("spia")?.let { Spia.preview(this, it == "preview") }
         if (!previewDittico(intent)) openFrom(intent)
     }
 
-    /** "open=fluido" (from Lume's menu, or a test): scrolls to Fluido with what Senso sees unfolded. */
+    /**
+     * "open=fluido" (from Lume's menu, or a test): scrolls to Fluido. "open=senso" (tests): unfolds
+     * what Senso sees, which lives under Diagnostics since 30 Nov 2026, and scrolls to it.
+     */
     private fun openFrom(i: Intent?) {
-        if (i?.getStringExtra("open") != "fluido" || !::sensoFold.isInitialized) return
+        val open = i?.getStringExtra("open")
+        if ((open != "fluido" && open != "senso") || !::sensoFold.isInitialized) return
         refresh()
         screen.root.post {
-            if (sensoFold.body.visibility != View.VISIBLE) sensoFold.getChildAt(0).performClick()
-            screen.root.postDelayed({ screen.root.smoothScrollTo(0, (fluidoCard.top - px(56)).coerceAtLeast(0)) }, 300)
+            if (open == "senso" && sensoFold.body.visibility != View.VISIBLE) sensoFold.getChildAt(0).performClick()
+            val target = if (open == "senso") sensoFold else fluidoCard
+            screen.root.postDelayed({ screen.root.smoothScrollTo(0, (target.top - px(56)).coerceAtLeast(0)) }, 300)
         }
     }
 
@@ -386,6 +397,16 @@ class MainActivity : Activity() {
             sensoFold.body.removeAllViews()
             sensoFold.body.addView(text("Switch the bar on, with Lume, to see what Senso sees.", 13.5f, Kit.MUTED).apply { setPadding(0, px(4), 0, px(4)) })
         }
+    }
+
+    /**
+     * Folding, unfolding or turning the phone re-lays the page out in place (the manifest keeps the
+     * activity), so your place on the page stays. 30 Nov 2026: rebuilding on every size change let
+     * a system taskbar that resizes the window and this page set each other off, on the emulator.
+     */
+    override fun onConfigurationChanged(newConfig: android.content.res.Configuration) {
+        super.onConfigurationChanged(newConfig)
+        if (::screen.isInitialized) refresh()
     }
 
     override fun onResume() {
@@ -429,7 +450,8 @@ class MainActivity : Activity() {
         setupNote.text = if (stopped) "Android has stopped the bar (force stopping the app does this). Open Accessibility, switch Fold Taskbar off, then on again." else "Fold Taskbar runs as an accessibility service, so Android asks you to switch it on once."
         // Permissions show their state and only ask when something is missing
         val access = MediaListener.granted(this)
-        accessRow.visibility = if (Prefs.liveMusic(this) || Prefs.spia(this)) View.VISIBLE else View.GONE
+        // Shown only while it is missing (the settings order's Access rule): granted, there is nothing to do
+        accessRow.visibility = if ((Prefs.liveMusic(this) || Prefs.spia(this)) && !access) View.VISIBLE else View.GONE
         batteryOptions.visibility = if (Prefs.fullScreenStatus(this)) View.VISIBLE else View.GONE
         accessRow.setSub(if (access) "Android lets the bar see which music is playing and light Spia's lamps. Lamps are worked out in memory; nothing is kept or sent" else "Now playing and Spia need Android's notification access. Lamps are worked out in memory; nothing is kept or sent")
         spiaRows.forEach { it.visibility = if (Prefs.spia(this)) View.VISIBLE else View.GONE }
@@ -489,7 +511,7 @@ class MainActivity : Activity() {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = android.view.Gravity.CENTER_VERTICAL
                 setPadding(0, px(4), 0, px(4))
-                addView(View(this@MainActivity).apply { background = rounded(lamp.colour, px(4).toFloat()) }, LinearLayout.LayoutParams(px(16), px(9)).apply { marginEnd = px(14) })
+                addView(View(this@MainActivity).apply { background = rounded(lamp.colour, px(5).toFloat()) }, LinearLayout.LayoutParams(px(10), px(10)).apply { marginStart = px(3); marginEnd = px(17) })
                 addView(text(lamp.label, 14.5f, Kit.INK, 500), LinearLayout.LayoutParams(px(84), -2))
                 addView(text(lamp.detail, 13f, Kit.MUTED), LinearLayout.LayoutParams(0, -2, 1f))
             })
@@ -701,7 +723,7 @@ class MainActivity : Activity() {
             "Rosso lacquer" to "Alfa red that keeps its contrast: oxblood over bright screens, a brighter rosso over dark ones. Ivory ink and a champagne light throughout.",
             "Avorio, Carbonio, Ceramica" to "Three more adaptive finishes. Avorio is the Giulietta's ivory leather, always the light one, deepening to warm stone over bright screens, with rosso marking the app in use. Carbonio is Bauhaus restraint, always the dark one, lifting to charcoal with a brighter edge over dark screens so its outline holds. Ceramica is Gaudí's glazed tile: each stretch of the bar fires the hue beneath it as glaze, pale over dark screens and deep over bright.",
             "One finish, everywhere" to "The app grid wears whatever the bar is wearing, adapted the same way to the screen it opens over. Over a dark screen smoked glass turns to light glass with dark ink in the grid exactly as it does on the bar.",
-            "Spia" to "The tell-tale lamps of an Alfa binnacle: no labels, colour alone. Rosso for the people you name, amber for work, green for something arriving, champagne for the Cerniera apps. They stand in columns of up to three and grow into the bar, so the icons beside them ease apart instead of jumping. Each stays lit until its notification is dealt with, here, in the shade or in its app. While an app has the whole screen they fold down to one pip in the colour of the most urgent lamp.",
+            "Spia" to "The tell-tale lamps of an Alfa binnacle: no labels, colour alone. Rosso for the people you name, amber for work, green for something arriving, champagne for the Cerniera apps. Each is a lit bead set in a dark housing, so it reads over any finish. They stand in columns of two and grow into the bar, so the icons beside them ease apart instead of jumping. Each stays lit until its notification is dealt with, here, in the shade or in its app. While an app has the whole screen they fold down to one bead in the colour of the most urgent lamp.",
             "Dittico" to "A diptych: two panels joined by a hinge. The unfold is when you decide to work properly, so the app you are in is offered its usual partner then, from where you already are, with no trip to an Edge panel. The partner is the second leaf of the diptych: a champagne seam lights on the crease and the leaf swells out of it, bowed like a meniscus, overshooting a touch before it snaps taut, with the icon, then the eyebrow, then the name (in Italiana) following it out. Tight corners at the hinge, generous ones at the far edge, and light pooling from the hinge. Along the hinge edge runs a line of rosso beads, the Giulietta’s tail light: they go out one by one over six seconds, so the wait is always visible. A finger on the leaf pauses them and the leaf leans towards it; lifting on it splits the screen with a champagne sweep through the beads. Left alone, the words go first, the leaf is drawn back into the crease, and the last point of light dips into the hinge. A fast unfold is Concentrato: you want this one app big, so nothing is offered.",
             "Profile" to "Round is the capsule, its ends fully rounded. Slim is a lower, flatter slab with tighter corners: Bauhaus in its restraint, giving the screen back a few points.",
             "Live" to "Two ideas from the iPhone Duo's status column, taken only where a need puts them. Now playing gives the bar a new ability: the music that is playing, at the bar's outer end. The time and battery appear only when an app has hidden the status bar, because Samsung's own status bar cannot be moved, and a second clock beside it would be ornament no need put there. The waveform moves with the playing state, not the sound: the bar cannot hear the audio.",

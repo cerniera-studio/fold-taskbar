@@ -8,7 +8,9 @@ import android.content.Context
 import android.content.Intent
 import android.graphics.Canvas
 import android.graphics.Paint
+import android.graphics.RadialGradient
 import android.graphics.RectF
+import android.graphics.Shader
 import android.os.SystemClock
 import android.service.notification.StatusBarNotification
 import android.view.View
@@ -22,10 +24,10 @@ import java.util.concurrent.CopyOnWriteArrayList
 
 /** The kinds of lamp, in the order they sit on the bar. Colour alone says which is which. */
 enum class Lamp(val label: String, val detail: String, val colour: Int) {
-    PERSON("People", "One rosso lamp for each person you name", 0xFFD7262E.toInt()),
-    WORK("Work", "One amber lamp for work apps", 0xFFE39A3B.toInt()),
-    ARRIVING("Arriving", "One green lamp for something on its way: a ride, a delivery", 0xFF8FB79E.toInt()),
-    FAMILY("Cerniera", "One champagne lamp for the Cerniera apps: a Nodo knot falling due, Riserva's reserve notice", 0xFFD9BB86.toInt()),
+    PERSON("People", "One rosso lamp for each person you name", 0xFFE5242F.toInt()),
+    WORK("Work", "One amber lamp for work apps", 0xFFF5A232.toInt()),
+    ARRIVING("Arriving", "One green lamp for something on its way: a ride, a delivery", 0xFF3FD37C.toInt()),
+    FAMILY("Cerniera", "One champagne lamp for the Cerniera apps: a Nodo knot falling due, Riserva's reserve notice", 0xFFF0CF8F.toInt()),
 }
 
 /** One lit lamp: who or what it is for, the latest line, and the notifications behind it. */
@@ -159,27 +161,38 @@ object Spia {
     }
 
     fun clearAll() = lamps.forEach { clear(it, quiet = true) }
+
+    /** Tests, debug builds only: one lamp of each kind, lit without notifications ("spia=preview"). */
+    fun preview(c: Context, on: Boolean) {
+        if ((c.applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) == 0) return
+        lamps = if (!on) emptyList() else Lamp.entries.map {
+            Lit("preview-${it.name}", it, it.label, "Preview", emptyList(), c.packageName, null, false, System.currentTimeMillis())
+        }
+        main.post { watchers.forEach { runCatching { it() } } }
+    }
 }
 
 /**
- * The tell-tale cluster on the bar (16 Nov 2026). Lamps stand in columns of up to three, like
- * the small lamps in a binnacle, each a rounded lozenge with its own glow over dark glass. The
- * cluster grows into its place, so the icons beside it ease apart instead of jumping.
- * Concentrato: while an app has the whole screen, the cluster folds down to one pip in the
+ * The tell-tale cluster on the bar (16 Nov 2026; redrawn 30 Nov 2026). Each lamp is a lit bead in
+ * the Alfa lamp language: a dark housing set into the glass, a lens that is hot and nearly white at
+ * its heart and deepens to its colour at the rim, a tight glow and a point of light on the lens.
+ * The housing lets a lamp read over any finish (the old flat sage pills smudged into Visconti
+ * green). Lamps stand in columns of two, so each bead has room to read at every icon size.
+ * A newly lit lamp blooms once, then holds steady, as a tell-tale does. The cluster grows into its
+ * place, so the icons beside it ease apart instead of jumping.
+ * Concentrato: while an app has the whole screen, the cluster folds down to one bead in the
  * colour of its most urgent lamp, and opens again when the status bar returns.
  */
 @SuppressLint("ViewConstructor")
 class SpiaView(context: Context, private val sizePx: Int, private val vertical: Boolean) : View(context) {
     private val strip = context.dp(6)
-    // 26 Nov 2026: longer along the bar and brighter, so a lamp reads at a glance (they were too faint).
-    // Across the bar they keep their size, which the bar's icon size sets.
-    private val lampLong = context.dp(17).toFloat()
-    private val lampShort = context.dp(8).toFloat()
-    private val gapPx = context.dp(4).toFloat()
-    private val core = Paint(Paint.ANTI_ALIAS_FLAG)
-    private val glow = Paint(Paint.ANTI_ALIAS_FLAG)
-    private val edge = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = maxOf(1f, context.resources.displayMetrics.density * 0.75f) }
-    private val r = RectF()
+    private val gapPx = context.dp(3).toFloat()
+    private val housingPx = context.dp(1.5f).toFloat()
+    // The bead: 9 dp, or smaller if two rows would not fit across the bar
+    private val beadD = minOf(context.dp(9).toFloat(), (sizePx * 0.8f - gapPx) / 2f - 2 * housingPx)
+    private val cell = beadD + 2 * housingPx
+    private val fill = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val edge = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = maxOf(1f, context.resources.displayMetrics.density * 0.6f) }
     private var lamps: List<Lit> = emptyList()
     private var compact = false
     private var darkGlass = true
@@ -188,7 +201,7 @@ class SpiaView(context: Context, private val sizePx: Int, private val vertical: 
     private var growAnim: android.animation.ValueAnimator? = null
 
     fun setLamps(l: List<Lit>, compactNow: Boolean) {
-        // A lamp newly lit breathes for a moment; a bar laid out again shows them steady
+        // A lamp newly lit blooms once; a bar laid out again shows them steady
         if (l.size > lastCount) pulseAt = SystemClock.uptimeMillis()
         lastCount = l.size
         val shape = l.size != lamps.size || compactNow != compact
@@ -226,8 +239,10 @@ class SpiaView(context: Context, private val sizePx: Int, private val vertical: 
         }
     }
 
-    private fun cols() = if (compact) 1 else ((lamps.size + 2) / 3).coerceAtLeast(1)
-    private fun span() = cols() * lampLong + (cols() - 1) * gapPx
+    private fun cols() = if (compact) 1 else ((lamps.size + 1) / 2).coerceAtLeast(1)
+    private fun span() = cols() * cell + (cols() - 1) * gapPx + 2 * glowRoom()
+    /** Room either side for the glow, so it is never clipped at the cluster's ends. */
+    private fun glowRoom() = context.dp(2).toFloat()
 
     override fun onMeasure(w: Int, h: Int) {
         val across = (span() * grown).toInt().coerceAtLeast(1)
@@ -235,51 +250,68 @@ class SpiaView(context: Context, private val sizePx: Int, private val vertical: 
     }
 
     override fun onDraw(canvas: Canvas) {
-        if (lamps.isEmpty()) return
-        canvas.save()
+        if (lamps.isEmpty() || beadD < 2f) return
         val alpha = grown
-        // The lamps breathe a little when they first light, then hold steady, as a tell-tale does
-        val since = (SystemClock.uptimeMillis() - pulseAt) / 1000f
-        val pulse = if (since < 1.2f) 0.75f + 0.25f * kotlin.math.sin(since * 10f) else 1f
-        if (since < 1.2f) postInvalidateDelayed(33)
+        // One bloom when a lamp lights: the glow swells and settles over 0.9 s, then holds
+        val t = (SystemClock.uptimeMillis() - pulseAt) / 900f
+        val bloom = if (t < 1f) kotlin.math.sin(Math.PI * t).toFloat() else 0f
+        if (t < 1f) postInvalidateDelayed(16)
         val shown = if (compact) listOf(lamps.first()) else lamps
-        val rows = if (compact) 1 else minOf(3, shown.size)
-        val stack = rows * lampShort + (rows - 1) * gapPx
+        val rows = if (compact) 1 else minOf(2, shown.size)
+        val stack = rows * cell + (rows - 1) * gapPx
         val boxLong = if (vertical) height.toFloat() else width.toFloat()
         val boxShort = if (vertical) width.toFloat() else sizePx.toFloat()
         val startShort = (boxShort - stack) / 2f
-        val startLong = (boxLong - span() * grown) / 2f
+        val startLong = (boxLong - (span() - 2 * glowRoom()) * grown) / 2f
+        val rBead = beadD / 2f * grown
+        if (rBead < 1f) return
         shown.forEachIndexed { i, lit ->
-            val col = i / 3; val row = i % 3
-            val a0 = startLong + col * (lampLong + gapPx) * grown
-            val b0 = startShort + row * (lampShort + gapPx)
-            if (vertical) r.set(b0, a0, b0 + lampShort, a0 + lampLong * grown)
-            else r.set(a0, b0, a0 + lampLong * grown, b0 + lampShort)
-            if (r.width() < 1f || r.height() < 1f) return@forEachIndexed
-            val rad = minOf(r.width(), r.height()) / 2f
-            // A glow only where light can glow: over dark glass
-            if (darkGlass) {
-                // Two layers: a wide soft bloom and a tight bright one, as a lit lens throws light
-                val wide = context.dp(6).toFloat(); val tight = context.dp(2.5f).toFloat()
-                glow.color = (lit.kind.colour and 0x00FFFFFF) or ((0x40 * alpha * pulse).toInt() shl 24)
-                canvas.drawRoundRect(RectF(r).apply { inset(-wide, -wide) }, rad + wide, rad + wide, glow)
-                glow.color = (lit.kind.colour and 0x00FFFFFF) or ((0x99 * alpha * pulse).toInt() shl 24)
-                canvas.drawRoundRect(RectF(r).apply { inset(-tight, -tight) }, rad + tight, rad + tight, glow)
-            }
-            core.color = lit.kind.colour
-            core.alpha = (255 * alpha * (if (darkGlass) pulse else 1f)).toInt().coerceIn(0, 255)
-            canvas.drawRoundRect(r, rad, rad, core)
-            // Over light glass there is no glow, so a deeper rim of the lamp's own colour holds its edge
-            if (!darkGlass) {
-                edge.color = darken(lit.kind.colour, 0.4f); edge.alpha = (180 * alpha).toInt().coerceIn(0, 255)
-                canvas.drawRoundRect(r, rad, rad, edge)
-            }
-            // A fine bright line on the lozenge's upper edge, the lens catching the light
-            core.color = 0xFFFFFFFF.toInt(); core.alpha = (110 * alpha).toInt()
-            val hl = RectF(r.left + rad * 0.6f, r.top + r.height() * 0.18f, r.right - rad * 0.6f, r.top + r.height() * 0.36f)
-            if (hl.width() > 1f) canvas.drawRoundRect(hl, hl.height() / 2, hl.height() / 2, core)
+            val col = i / 2; val row = i % 2
+            val along = startLong + (col * (cell + gapPx) + cell / 2f) * grown
+            val across = startShort + row * (cell + gapPx) + cell / 2f
+            val cx = if (vertical) across else along
+            val cy = if (vertical) along else across
+            drawBead(canvas, cx, cy, rBead, lit.kind.colour, alpha, bloom)
         }
-        canvas.restore()
+    }
+
+    private fun drawBead(c: Canvas, cx: Float, cy: Float, r: Float, colour: Int, alpha: Float, bloom: Float) {
+        val a = (255 * alpha).toInt().coerceIn(0, 255)
+        val rgb = colour and 0x00FFFFFF
+        // The glow: tight, so neighbours stay apart; wider for a moment while the lamp blooms.
+        // Softer over light glass, where light barely shows
+        val reach = r + context.dp(3.5f) + context.dp(5) * bloom
+        val strength = (if (darkGlass) 0.62f else 0.3f) + 0.3f * bloom
+        fill.shader = RadialGradient(cx, cy, reach,
+            intArrayOf(rgb or ((255 * strength * alpha).toInt().coerceIn(0, 255) shl 24), rgb or ((90 * strength * alpha).toInt() shl 24), rgb),
+            floatArrayOf(r / reach, (r + (reach - r) * 0.35f) / reach, 1f), Shader.TileMode.CLAMP)
+        c.drawCircle(cx, cy, reach, fill)
+        // The housing: a dark ring set into the glass, the lamp's own colour faint at its lip
+        fill.shader = null
+        fill.color = if (darkGlass) 0xFF0A0D0C.toInt() else 0xFF1C1F1E.toInt()
+        fill.alpha = (a * 0.9f).toInt()
+        c.drawCircle(cx, cy, r + housingPx, fill)
+        // The lens: nearly white at its heart, the full colour, then deeper at the rim
+        fill.shader = RadialGradient(cx - r * 0.18f, cy - r * 0.22f, r * 1.15f,
+            intArrayOf(lighten(colour, 0.72f), lighten(colour, 0.25f), colour, darken(colour, 0.35f)),
+            floatArrayOf(0f, 0.28f, 0.62f, 1f), Shader.TileMode.CLAMP)
+        fill.alpha = a
+        c.drawCircle(cx, cy, r, fill)
+        fill.shader = null
+        // A fine dark rim over light glass, where there is no glow to hold the edge
+        if (!darkGlass) {
+            edge.color = darken(colour, 0.5f); edge.alpha = (200 * alpha).toInt().coerceIn(0, 255)
+            c.drawCircle(cx, cy, r, edge)
+        }
+        // The point of light on the lens
+        fill.color = 0xFFFFFFFF.toInt(); fill.alpha = (200 * alpha).toInt().coerceIn(0, 255)
+        c.drawCircle(cx - r * 0.32f, cy - r * 0.36f, maxOf(0.8f, r * 0.2f), fill)
+    }
+
+    /** [c] taken [k] of the way to white. */
+    private fun lighten(c: Int, k: Float): Int {
+        fun ch(s: Int) = (((c shr s) and 0xFF) + (255 - ((c shr s) and 0xFF)) * k).toInt()
+        return (0xFF shl 24) or (ch(16) shl 16) or (ch(8) shl 8) or ch(0)
     }
 
     /** [c] taken [k] of the way to black. */
