@@ -129,7 +129,8 @@ class Capsule(
         val anchor = if (vertical) loc[1] + first.top + first.height / 2f else loc[0] + first.left + first.width / 2f
         val last = if (vertical) loc[1] + end.top + end.height / 2f else loc[0] + end.left + end.width / 2f
         return Lattice(android.graphics.Rect(loc[0], loc[1], loc[0] + width, loc[1] + height), anchor,
-            (context.dp(iconDp) + gap).toFloat(), context.dp(iconDp), vertical, last)
+            (context.dp(iconDp) + gap).toFloat(), context.dp(iconDp), vertical, last,
+            corner = cornerFor(width.toFloat(), height.toFloat()))
     }
 
     /**

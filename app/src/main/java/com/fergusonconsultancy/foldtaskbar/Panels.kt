@@ -111,7 +111,9 @@ interface GridDrag {
  * The bar's lattice: its capsule on screen, the centre of its first icon along its length,
  * the distance from one icon to the next, the icon size, and whether it stands upright.
  */
-data class Lattice(val bar: android.graphics.Rect, val anchor: Float, val pitch: Float, val iconPx: Int, val vertical: Boolean, val last: Float = Float.NaN) {
+data class Lattice(val bar: android.graphics.Rect, val anchor: Float, val pitch: Float, val iconPx: Int, val vertical: Boolean, val last: Float = Float.NaN,
+                   /** The bar's own corner radius (3 Dec 2026), so the grid's glass is cut the same way. */
+                   val corner: Float = Float.NaN) {
     /**
      * The grid's columns under a lying bar (30 Oct 2026): spaced evenly from the bar's first
      * icon (the grid button) to its last, each at least [minCell] wide. The grid's outer columns
@@ -209,6 +211,8 @@ class AppDrawer(
     private val sideways get() = side == Side.LEFT || side == Side.RIGHT
     /** Set when an app is opened from the grid: the panel drains into its icon. */
     private var drainTo: View? = null
+    /** The panel's corner radius: the bar's own (see [Lattice.corner]). */
+    private var cornerPx = 0f
 
     var isOpen = false
         private set
@@ -228,6 +232,9 @@ class AppDrawer(
         detach()
         key = k
         this.side = side
+        // The grid is cut like the bar (3 Dec 2026): the same corner as the capsule it rises
+        // from, round ends or the slim slab's tighter ones, so the two read as one shape
+        cornerPx = lat?.corner?.takeIf { !it.isNaN() } ?: context.dp(30).toFloat()
 
         scrim = View(context).apply {
             // With the screen behind blurred, the shade only needs to settle it, not hide it
@@ -585,7 +592,7 @@ class AppDrawer(
             r.right = mix(origin.right, full.right, when (side) { Side.LEFT -> far; Side.RIGHT -> near; else -> cross })
             r.top = mix(origin.top, full.top, when (side) { Side.BOTTOM -> far; Side.TOP -> near; else -> cross })
             r.bottom = mix(origin.bottom, full.bottom, when (side) { Side.TOP -> far; Side.BOTTOM -> near; else -> cross })
-            val radius = mix(origin.width() / 2f, context.dp(30).toFloat(), cross)
+            val radius = mix(origin.width() / 2f, cornerPx, cross)
 
             path.reset()
             path.addRoundRect(r, radius, radius, android.graphics.Path.Direction.CW)
@@ -648,7 +655,7 @@ class AppDrawer(
         var ink: Int = if (finish.adaptive) faceFor(finish, 0xFF1A1F1C.toInt(), false).ink else finish.ink
             set(v) {
                 field = v
-                grid?.let { g -> for (i in 0 until g.childCount) (g.getChildViewHolder(g.getChildAt(i)) as? Holder)?.label?.setTextColor(v) }
+                grid?.let { g -> for (i in 0 until g.childCount) (g.getChildViewHolder(g.getChildAt(i)) as? Holder)?.label?.let { inked(it, v) } }
             }
         private var items: List<AppEntry> = emptyList()
 
@@ -659,11 +666,13 @@ class AppDrawer(
 
         override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): Holder {
             val icon = ImageView(context).apply { layoutParams = LinearLayout.LayoutParams(iconPx, iconPx) }
+            // Clearer labels (3 Dec 2026): a size up, a weight heavier and a touch more air
+            // between letters, so a name reads at a glance over the glass
             val label = TextView(context).apply {
-                textSize = 11.5f
-                typeface = Kit.sans(context, 400)
-                letterSpacing = 0.01f
-                setTextColor(ink)
+                textSize = 12.5f
+                typeface = Kit.sans(context, 500)
+                letterSpacing = 0.02f
+                inked(this, ink)
                 gravity = Gravity.CENTER
                 maxLines = 1
                 ellipsize = TextUtils.TruncateAt.END
@@ -684,7 +693,7 @@ class AppDrawer(
             val app = items[position]
             h.icon.setImageDrawable(apps.icon(app.pkg))
             h.label.text = app.label
-            h.label.setTextColor(ink)
+            inked(h.label, ink)
             h.label.alpha = labelDetail
             h.itemView.contentDescription = app.label
             h.itemView.setOnClickListener {
@@ -695,6 +704,16 @@ class AppDrawer(
             }
             h.itemView.setOnLongClickListener { it.thud(); armedPkg = app.pkg; onHoldApp(app.pkg, it); true }
         }
+    }
+
+    /**
+     * A label in [ink]. Light ink over dark glass also gets a faint, tight shadow, so the
+     * letters keep their edges against whatever colour the blurred screen lends the glass.
+     */
+    private fun inked(t: TextView, ink: Int) {
+        t.setTextColor(ink)
+        if (android.graphics.Color.luminance(ink) > 0.5f) t.setShadowLayer(context.dp(2).toFloat(), 0f, context.dp(0.5f).toFloat(), 0x8C000000.toInt())
+        else t.setShadowLayer(0f, 0f, 0f, 0)
     }
 
     private class Holder(v: View, val icon: ImageView, val label: TextView) : RecyclerView.ViewHolder(v)
