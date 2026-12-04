@@ -83,6 +83,11 @@ class MainActivity : Activity() {
         intent?.getStringExtra("music")?.let { Prefs.setLiveMusic(this, it == "on") }
         // Tests: "spia=preview" lights one lamp of each kind (debug builds only), "spia=off" puts them out
         intent?.getStringExtra("spia")?.let { Spia.preview(this, it == "preview") }
+        // Tests, debug builds only (4 Dec 2026): "shape=CAPSULE" or "PAIR", and "pinned=a,b,c" for the studio site's pictures
+        if ((applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0) {
+            intent?.getStringExtra("shape")?.let { n -> Shape.entries.find { it.name == n }?.let { Prefs.setShape(this, it) } }
+            intent?.getStringExtra("pinned")?.let { Prefs.setPinnedForTest(this, it.split(',').filter { p -> p.isNotBlank() }) }
+        }
         window.statusBarColor = Kit.GROUND
         window.navigationBarColor = Kit.GROUND
         screen = Screen(this, "Fold Taskbar", "Galaxy Z Fold 8 Ultra", lead = Tier.LOOK)

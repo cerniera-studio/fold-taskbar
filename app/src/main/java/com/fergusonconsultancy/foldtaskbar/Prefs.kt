@@ -335,6 +335,8 @@ object Prefs {
     fun setRecentCount(c: Context, v: Int) = of(c).edit().putInt(RECENT_COUNT, v).apply()
 
     fun pinned(c: Context): List<String> = list(c, PINNED)
+    /** Tests only (debug builds): the pinned apps, in order. */
+    fun setPinnedForTest(c: Context, v: List<String>) = save(c, PINNED, v)
 
     /**
      * The recent apps tray, in display order. An app keeps its place once it is in the

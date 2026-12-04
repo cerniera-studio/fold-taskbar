@@ -95,6 +95,41 @@ adb shell settings put system accelerometer_rotation 0; adb shell settings put s
 leaf 9-main-turned
 adb shell settings put system user_rotation 0; sleep 2
 size 823x1920 320; adb shell input keyevent KEYCODE_HOME; sleep 4; shot "7-cover-bar-hidden"
+# ---- Pictures for the studio's site (4 Dec 2026): the bar over Solco, as the hinge pair and as the
+# capsule, with sample pinned apps and the all-apps grid open. Nothing here fails the run.
+tap_text() {  # tap the first element whose text or description matches $1 (any case)
+  adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb pull /sdcard/ui.xml ui.xml >/dev/null 2>&1
+  b=$(python3 - "$1" <<'PY'
+import re,sys
+x=open('ui.xml',encoding='utf-8').read(); want=sys.argv[1].lower()
+for m in re.finditer(r'<node [^>]*?text="([^"]*)"[^>]*?content-desc="([^"]*)"[^>]*?bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"',x):
+    if want in (m.group(1).lower(), m.group(2).lower()):
+        a,b,c,d=map(int,m.groups()[2:]);print((a+c)//2,(b+d)//2);break
+PY
+)
+  [ -n "$b" ] && { adb shell input tap $b; echo "tapped $1"; return 0; }; echo "no '$1' on screen"; return 1
+}
+size 1503x1568 280
+if [ -f solco.apk ]; then
+  adb install -r solco.apk >/dev/null && echo "Solco installed"
+  adb shell am start -a android.service.wallpaper.CHANGE_LIVE_WALLPAPER --ecn android.service.wallpaper.extra.LIVE_WALLPAPER_COMPONENT com.fergusonconsultancy.solco/.SolcoWallpaperService; sleep 9
+  tap_text "set wallpaper"; sleep 3
+  tap_text "home and lock screens" || tap_text "home screen"; sleep 5
+  echo "wallpaper: $(adb shell dumpsys wallpaper | grep -m1 -o 'mWallpaperComponent=[^ ]*')"
+fi
+PIN="com.android.settings,com.android.chrome,com.google.android.apps.messaging,com.android.camera2,com.google.android.deskclock,com.google.android.calendar,com.google.android.apps.photos,com.google.android.youtube,com.google.android.gm,com.google.android.apps.maps"
+for shape in PAIR CAPSULE; do
+  adb shell am start -W --activity-clear-top -n $PKG/.MainActivity --es shape $shape --es pinned "$PIN" >/dev/null; sleep 2
+  adb shell input keyevent KEYCODE_HOME; sleep 6; shot "showcase-$(echo $shape | tr A-Z a-z)-home"
+done
+adb shell am broadcast -a $PKG.SHOWCASE -p $PKG --es drawer open >/dev/null; sleep 3; shot "showcase-capsule-allapps"
+adb shell am broadcast -a $PKG.SHOWCASE -p $PKG --es drawer close >/dev/null; sleep 1
+adb shell am start -W -a android.settings.SETTINGS >/dev/null; sleep 5; shot "showcase-capsule-over-app"
+adb shell am start -W --activity-clear-top -n $PKG/.MainActivity --es shape PAIR >/dev/null; sleep 2
+adb shell input keyevent KEYCODE_HOME; sleep 2
+adb shell am broadcast -a $PKG.SHOWCASE -p $PKG --es drawer open >/dev/null; sleep 3; shot "showcase-pair-allapps"
+adb shell am broadcast -a $PKG.SHOWCASE -p $PKG --es drawer close >/dev/null; sleep 1
+
 adb shell wm size reset; adb shell wm density reset
 adb logcat -d > logcat.txt
 adb shell run-as $PKG cat files/senso.json > shots/senso.json 2>/dev/null
