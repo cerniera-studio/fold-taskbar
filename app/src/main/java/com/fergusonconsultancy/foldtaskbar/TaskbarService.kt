@@ -147,6 +147,13 @@ class TaskbarService : AccessibilityService(), CapsuleActions, DragListener, Gri
         val filter = android.content.IntentFilter("com.fergusonconsultancy.foldmotion.REVEAL")
         if (android.os.Build.VERSION.SDK_INT >= 33) registerReceiver(revealReceiver, filter, RECEIVER_EXPORTED)
         else @Suppress("UnspecifiedRegisterReceiverFlag") registerReceiver(revealReceiver, filter)
+        // Tests, debug builds only (4 Dec 2026): open the all-apps grid for the studio site's pictures.
+        // Held behind the DUMP permission, so only the shell can send it.
+        if ((applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0) {
+            val f = android.content.IntentFilter("$packageName.SHOWCASE")
+            if (android.os.Build.VERSION.SDK_INT >= 33) registerReceiver(showcaseReceiver, f, android.Manifest.permission.DUMP, null, RECEIVER_EXPORTED)
+            else @Suppress("UnspecifiedRegisterReceiverFlag") registerReceiver(showcaseReceiver, f, android.Manifest.permission.DUMP, null)
+        }
         // Locking and unlocking are system broadcasts: no flag needed, and nothing else sends them
         registerReceiver(lockReceiver, android.content.IntentFilter().apply {
             addAction(Intent.ACTION_SCREEN_OFF); addAction(Intent.ACTION_SCREEN_ON); addAction(Intent.ACTION_USER_PRESENT)
@@ -252,6 +259,7 @@ class TaskbarService : AccessibilityService(), CapsuleActions, DragListener, Gri
         runCatching { Prefs.of(this).unregisterOnSharedPreferenceChangeListener(this) }
         runCatching { getSystemService(DisplayManager::class.java).unregisterDisplayListener(displayListener) }
         runCatching { unregisterReceiver(revealReceiver) }
+        runCatching { unregisterReceiver(showcaseReceiver) }
         runCatching { unregisterReceiver(lockReceiver) }
         runCatching { android.service.quicksettings.TileService.requestListeningState(this, android.content.ComponentName(this, TaskbarTile::class.java)) }
         removeBar()
@@ -787,6 +795,25 @@ class TaskbarService : AccessibilityService(), CapsuleActions, DragListener, Gri
                     main.removeCallbacks(coverEnded); main.postDelayed(coverEnded, COVER_FAILSAFE_MS)
                 }
                 "revealed" -> { main.removeCallbacks(coverEnded); coverEnded.run() }
+            }
+        }
+    }
+    private val showcaseReceiver = object : android.content.BroadcastReceiver() {
+        override fun onReceive(c: android.content.Context?, i: Intent?) {
+            main.post {
+                when (i?.getStringExtra("drawer")) {
+                    "open" -> if (!drawer.isOpen) { closeMenu(); attachDrawer(); readDrawerBackdrop(); drawer.open(null) }
+                    "close" -> if (drawer.isOpen) drawer.close()
+                }
+                // Emulator showcase only: a still of a Solco style as the home wallpaper. The permission is
+                // added to the emulator's build alone (launch.yml), so on the phone this does nothing.
+                if (i?.getStringExtra("wallpaper") == "set") bg.post {
+                    runCatching {
+                        val bmp = android.graphics.BitmapFactory.decodeFile(java.io.File(filesDir, "wall.png").path) ?: return@runCatching
+                        android.app.WallpaperManager.getInstance(this@TaskbarService).setBitmap(bmp, null, true, android.app.WallpaperManager.FLAG_SYSTEM)
+                        android.util.Log.i("FoldTaskbar", "showcase wallpaper set")
+                    }.onFailure { android.util.Log.w("FoldTaskbar", "showcase wallpaper: $it") }
+                }
             }
         }
     }
