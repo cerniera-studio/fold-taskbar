@@ -130,16 +130,22 @@ if [ -f solco.apk ]; then
   adb shell input keyevent KEYCODE_HOME; sleep 3
   echo "wallpaper: $(adb shell dumpsys wallpaper | grep -m1 -o 'mWallpaperComponent=[^ ]*')"; shot "wp-home"
 fi
+# The launcher can hang after the earlier checks (black home, Home ignored): restart it and ask for home outright
+home() {
+  L=$(adb shell cmd package resolve-activity --brief -a android.intent.action.MAIN -c android.intent.category.HOME | tail -1 | cut -d/ -f1)
+  [ -n "$L" ] && adb shell am force-stop "$L"
+  adb shell am start -W -a android.intent.action.MAIN -c android.intent.category.HOME >/dev/null; sleep 8; calm
+}
 PIN="com.android.settings,com.android.chrome,com.google.android.apps.messaging,com.android.camera2,com.google.android.deskclock,com.google.android.calendar,com.google.android.apps.photos,com.google.android.youtube,com.google.android.gm,com.google.android.apps.maps"
 for shape in PAIR CAPSULE; do
   adb shell am start -W --activity-clear-top -n $PKG/.MainActivity --es shape $shape --es pinned "$PIN" >/dev/null; sleep 2
-  adb shell input keyevent KEYCODE_HOME; sleep 3; adb shell input keyevent KEYCODE_HOME; sleep 4; calm; shot "showcase-$(echo $shape | tr A-Z a-z)-home"
+  home; shot "showcase-$(echo $shape | tr A-Z a-z)-home"
 done
-adb shell am broadcast -a $PKG.SHOWCASE -p $PKG --es drawer open >/dev/null; sleep 3; calm; shot "showcase-capsule-allapps"
+home; adb shell am broadcast -a $PKG.SHOWCASE -p $PKG --es drawer open >/dev/null; sleep 3; calm; shot "showcase-capsule-allapps"
 adb shell am broadcast -a $PKG.SHOWCASE -p $PKG --es drawer close >/dev/null; sleep 1
 adb shell am start -W -a android.settings.SETTINGS >/dev/null; sleep 5; calm; shot "showcase-capsule-over-app"
 adb shell am start -W --activity-clear-top -n $PKG/.MainActivity --es shape PAIR >/dev/null; sleep 2
-adb shell input keyevent KEYCODE_HOME; sleep 2
+home
 adb shell am broadcast -a $PKG.SHOWCASE -p $PKG --es drawer open >/dev/null; sleep 3; calm; shot "showcase-pair-allapps"
 adb shell am broadcast -a $PKG.SHOWCASE -p $PKG --es drawer close >/dev/null; sleep 1
 
