@@ -805,6 +805,15 @@ class TaskbarService : AccessibilityService(), CapsuleActions, DragListener, Gri
                     "open" -> if (!drawer.isOpen) { closeMenu(); attachDrawer(); readDrawerBackdrop(); drawer.open(null) }
                     "close" -> if (drawer.isOpen) drawer.close()
                 }
+                // Emulator showcase only: a still of a Solco style as the home wallpaper. The permission is
+                // added to the emulator's build alone (launch.yml), so on the phone this does nothing.
+                if (i?.getStringExtra("wallpaper") == "set") bg.post {
+                    runCatching {
+                        val bmp = android.graphics.BitmapFactory.decodeFile(java.io.File(filesDir, "wall.png").path) ?: return@runCatching
+                        android.app.WallpaperManager.getInstance(this@TaskbarService).setBitmap(bmp, null, true, android.app.WallpaperManager.FLAG_SYSTEM)
+                        android.util.Log.i("FoldTaskbar", "showcase wallpaper set")
+                    }.onFailure { android.util.Log.w("FoldTaskbar", "showcase wallpaper: $it") }
+                }
             }
         }
     }

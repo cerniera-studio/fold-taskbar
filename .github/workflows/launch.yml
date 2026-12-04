@@ -36,7 +36,11 @@ jobs:
           gradle-version: "8.11.1"
 
       - name: Build debug APK
-        run: gradle assembleDebug --no-daemon
+        run: |
+          # The emulator's build alone may set a wallpaper; the phone's build never asks for it
+          sed -i 's#<uses-permission android:name="android.permission.VIBRATE" />#&\n    <uses-permission android:name="android.permission.SET_WALLPAPER" />#' app/src/main/AndroidManifest.xml
+          grep -c SET_WALLPAPER app/src/main/AndroidManifest.xml
+          gradle assembleDebug --no-daemon
 
       - name: Fetch Solco, for the wallpaper in the site's pictures
         continue-on-error: true
@@ -45,6 +49,10 @@ jobs:
         run: |
           url=$(gh api repos/cerniera-studio/Solco/releases/latest --jq '.assets[] | select(.name | endswith(".apk")) | .browser_download_url' | head -1)
           [ -n "$url" ] && curl -sSL -o solco.apk "$url" && ls -la solco.apk
+          # A Solco style (Orbita) as photographed on the main screen by Solco's own test, for the showcase wallpaper
+          wall=$(gh api repos/cerniera-studio/Solco/releases/latest --jq '.assets[] | select(.name == "shot-shape-main-portrait-wp-solco.png") | .browser_download_url')
+          [ -n "$wall" ] && curl -sSL -o solco-wall.png "$wall" && ls -la solco-wall.png || true
+          python3 -c 'import PIL, numpy' 2>/dev/null || pip install --quiet --break-system-packages pillow numpy || pip install --quiet pillow numpy
 
       - name: Enable KVM
         run: |

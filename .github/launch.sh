@@ -118,17 +118,22 @@ PY
 size 1503x1568 280
 if [ -f solco.apk ]; then
   adb install -r solco.apk >/dev/null && echo "Solco installed"
-  adb shell am start -a android.service.wallpaper.CHANGE_LIVE_WALLPAPER --ecn android.service.wallpaper.extra.LIVE_WALLPAPER_COMPONENT com.fergusonconsultancy.solco/.SolcoWallpaperService; sleep 9
-  # The picker's button sits at the foot of the main screen (seen in Solco's own picker shot)
-  tap_text "set wallpaper" || adb shell input tap 752 1454; sleep 4; shot "wp-dialog"
-  tap_text "home and lock screens" || tap_text "home screen and lock screen" || tap_text "home screen"; sleep 6
+  # The live picker can't be driven reliably on the emulator, so the home wallpaper is a still of a Solco
+  # style: Solco's own picture of Orbita on the main screen, with the picker's bar and panel cropped away
+  if [ -f solco-wall.png ]; then
+    python3 tools/solco_wall.py
+    adb push wall.png /data/local/tmp/wall.png >/dev/null; adb shell chmod 644 /data/local/tmp/wall.png
+    adb shell run-as $PKG mkdir -p files; adb shell run-as $PKG cp /data/local/tmp/wall.png files/wall.png
+    adb shell am broadcast -a $PKG.SHOWCASE -p $PKG --es wallpaper set >/dev/null; sleep 5
+    adb logcat -d -s FoldTaskbar:* | grep -m1 'showcase wallpaper'
+  fi
   adb shell input keyevent KEYCODE_HOME; sleep 3
-  echo "wallpaper: $(adb shell dumpsys wallpaper | grep -m1 -o 'mWallpaperComponent=[^ ]*')"
+  echo "wallpaper: $(adb shell dumpsys wallpaper | grep -m1 -o 'mWallpaperComponent=[^ ]*')"; shot "wp-home"
 fi
 PIN="com.android.settings,com.android.chrome,com.google.android.apps.messaging,com.android.camera2,com.google.android.deskclock,com.google.android.calendar,com.google.android.apps.photos,com.google.android.youtube,com.google.android.gm,com.google.android.apps.maps"
 for shape in PAIR CAPSULE; do
   adb shell am start -W --activity-clear-top -n $PKG/.MainActivity --es shape $shape --es pinned "$PIN" >/dev/null; sleep 2
-  adb shell input keyevent KEYCODE_HOME; sleep 6; calm; shot "showcase-$(echo $shape | tr A-Z a-z)-home"
+  adb shell input keyevent KEYCODE_HOME; sleep 3; adb shell input keyevent KEYCODE_HOME; sleep 4; calm; shot "showcase-$(echo $shape | tr A-Z a-z)-home"
 done
 adb shell am broadcast -a $PKG.SHOWCASE -p $PKG --es drawer open >/dev/null; sleep 3; calm; shot "showcase-capsule-allapps"
 adb shell am broadcast -a $PKG.SHOWCASE -p $PKG --es drawer close >/dev/null; sleep 1
