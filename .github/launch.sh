@@ -13,6 +13,9 @@ adb shell svc power stayon true; adb shell settings put system screen_off_timeou
 adb logcat -c
 mkdir -p shots
 shot() { adb exec-out screencap -p > "shots/$1.png"; echo "shot $1"; }
+calm() {  # a slow emulator can raise an "isn't responding" dialog: choose Wait
+  adb shell dumpsys window | grep -q "Application Not Responding" && { tap_text "wait" || adb shell input keyevent KEYCODE_BACK; sleep 2; }; true
+}
 settings() { adb shell am force-stop $PKG; adb shell am start -W -n $PKG/.MainActivity >/dev/null; sleep 6; }
 size() { adb shell wm density $2; adb shell wm size $1; sleep 3; }
 for s in "1-cover-portrait 823x1920 320" "2-cover-landscape 1920x823 320" "3-main-portrait 1503x1568 280" "4-main-landscape 1568x1503 280"; do
@@ -98,7 +101,10 @@ size 823x1920 320; adb shell input keyevent KEYCODE_HOME; sleep 4; shot "7-cover
 # ---- Pictures for the studio's site (4 Dec 2026): the bar over Solco, as the hinge pair and as the
 # capsule, with sample pinned apps and the all-apps grid open. Nothing here fails the run.
 tap_text() {  # tap the first element whose text or description matches $1 (any case)
-  adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb pull /sdcard/ui.xml ui.xml >/dev/null 2>&1
+  rm -f ui.xml; for try in 1 2 3; do  # the dump fails while the screen is busy: ask again
+    adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1 && adb pull /sdcard/ui.xml ui.xml >/dev/null 2>&1 && break; sleep 3
+  done
+  [ -f ui.xml ] || { echo "no screen dump for '$1'"; return 1; }
   b=$(python3 - "$1" <<'PY'
 import re,sys
 x=open('ui.xml',encoding='utf-8').read(); want=sys.argv[1].lower()
@@ -113,21 +119,23 @@ size 1503x1568 280
 if [ -f solco.apk ]; then
   adb install -r solco.apk >/dev/null && echo "Solco installed"
   adb shell am start -a android.service.wallpaper.CHANGE_LIVE_WALLPAPER --ecn android.service.wallpaper.extra.LIVE_WALLPAPER_COMPONENT com.fergusonconsultancy.solco/.SolcoWallpaperService; sleep 9
-  tap_text "set wallpaper"; sleep 3
-  tap_text "home and lock screens" || tap_text "home screen"; sleep 5
+  # The picker's button sits at the foot of the main screen (seen in Solco's own picker shot)
+  tap_text "set wallpaper" || adb shell input tap 752 1454; sleep 4; shot "wp-dialog"
+  tap_text "home and lock screens" || tap_text "home screen and lock screen" || tap_text "home screen"; sleep 6
+  adb shell input keyevent KEYCODE_HOME; sleep 3
   echo "wallpaper: $(adb shell dumpsys wallpaper | grep -m1 -o 'mWallpaperComponent=[^ ]*')"
 fi
 PIN="com.android.settings,com.android.chrome,com.google.android.apps.messaging,com.android.camera2,com.google.android.deskclock,com.google.android.calendar,com.google.android.apps.photos,com.google.android.youtube,com.google.android.gm,com.google.android.apps.maps"
 for shape in PAIR CAPSULE; do
   adb shell am start -W --activity-clear-top -n $PKG/.MainActivity --es shape $shape --es pinned "$PIN" >/dev/null; sleep 2
-  adb shell input keyevent KEYCODE_HOME; sleep 6; shot "showcase-$(echo $shape | tr A-Z a-z)-home"
+  adb shell input keyevent KEYCODE_HOME; sleep 6; calm; shot "showcase-$(echo $shape | tr A-Z a-z)-home"
 done
-adb shell am broadcast -a $PKG.SHOWCASE -p $PKG --es drawer open >/dev/null; sleep 3; shot "showcase-capsule-allapps"
+adb shell am broadcast -a $PKG.SHOWCASE -p $PKG --es drawer open >/dev/null; sleep 3; calm; shot "showcase-capsule-allapps"
 adb shell am broadcast -a $PKG.SHOWCASE -p $PKG --es drawer close >/dev/null; sleep 1
-adb shell am start -W -a android.settings.SETTINGS >/dev/null; sleep 5; shot "showcase-capsule-over-app"
+adb shell am start -W -a android.settings.SETTINGS >/dev/null; sleep 5; calm; shot "showcase-capsule-over-app"
 adb shell am start -W --activity-clear-top -n $PKG/.MainActivity --es shape PAIR >/dev/null; sleep 2
 adb shell input keyevent KEYCODE_HOME; sleep 2
-adb shell am broadcast -a $PKG.SHOWCASE -p $PKG --es drawer open >/dev/null; sleep 3; shot "showcase-pair-allapps"
+adb shell am broadcast -a $PKG.SHOWCASE -p $PKG --es drawer open >/dev/null; sleep 3; calm; shot "showcase-pair-allapps"
 adb shell am broadcast -a $PKG.SHOWCASE -p $PKG --es drawer close >/dev/null; sleep 1
 
 adb shell wm size reset; adb shell wm density reset
