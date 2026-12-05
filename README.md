@@ -27,6 +27,10 @@ A taskbar for the Galaxy Z Fold 8 Ultra's main screen that works with any launch
 - **Adaptive pill:** the active-app light reads the glass beneath it and takes the tone that stands out, ringed in the opposite tone. It sits centred in its own 9dp strip beneath the icon, ring and glow included, so it clears the icon and the bar's rim whether the bar lies flat or stands upright.
 - **Membrana switching:** the app arrives as a membrane whose edges bow against their own speed and snap taut.
 
+## Buio in sala (5 Dec 2026)
+
+When an app plays a video full screen (it has hidden the status bar, fills the screen and its media session is playing), the bar sinks into its line of trim and the trim dims slowly, as the lights go down for the film. Pause the video and it comes back at once. Swipe up where it sits, or touch the trim, and it wakes; untouched for a few seconds while the film plays on, it sinks again. A swipe that brings back Android's own bars lifts it too, until they hide again. A tab dims with it. Hide already keeps the bar out of the picture, so the dark applies to Always, Recede and Trim. It uses the notification access that now playing and Spia use, and can be switched off under Showing the bar.
+
 ## Spia (16 Nov 2026)
 
 A car's tell-tale lamps in the bar's trim, at its outer end beside now playing. One small lamp per person or kind of thing, lit until its notification is dealt with (opened, cleared here, swiped in the shade or read in its app):
@@ -65,4 +69,4 @@ It is the only way an ordinary app can draw over every other app, know which app
 - True split screen only comes from a drag: One UI refused every other route in testing (its split shortcut, a fresh window, a relaunch). So the hold menu's split option and a tapped pair show where to drag instead of opening a lesser split.
 - Flex mode (phone half open) hides the bar, because the hinge reads as closing.
 - Pop-up windows use a mode Android hides from ordinary apps. One UI may open the app full screen instead.
-- Full-screen video is not detected yet, so the bar stays over it.
+- Buio in sala knows a video is playing from Android's media sessions. A player that publishes no session (rare) is not seen, and the bar stays over it.
