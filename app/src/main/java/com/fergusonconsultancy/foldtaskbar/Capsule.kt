@@ -229,6 +229,21 @@ class Capsule(
     }
 
     /**
+     * Buio in sala (5 Dec 2026): the house lights go down. While a video plays full screen the
+     * resting trim dims slowly to a faint line, as a cinema's lights fade; woken, it is at once
+     * itself again. The capsule's own alpha, so the host's show, hide and recede are untouched.
+     */
+    fun setDark(on: Boolean) {
+        val target = if (on) DARK_ALPHA else 1f
+        if (dark == on) return
+        dark = on
+        animate().cancel()
+        animate().alpha(target).setStartDelay(0).setDuration(if (on) 900 else 220)
+            .setInterpolator(if (on) Curves.CLOSE else Curves.OPEN).start()
+    }
+    private var dark = false
+
+    /**
      * Proximity magnetism while the finger slides along the trim: icons swell towards the
      * finger, the nearest most, and settle back as it moves on.
      */
@@ -880,3 +895,6 @@ const val LIGHT_STRIP_DP = 9
 /** The active-app pill's two faces: light champagne over dark glass, deep bronze over light. */
 private const val PILL_LIGHT = 0xFFF6E4BC.toInt()
 private const val PILL_DARK = 0xFF3A2A0E.toInt()
+
+/** Buio in sala: how far the resting trim dims while a video plays full screen. Faint, never gone. */
+private const val DARK_ALPHA = 0.4f

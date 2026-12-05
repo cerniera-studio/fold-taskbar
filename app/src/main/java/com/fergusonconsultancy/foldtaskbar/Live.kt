@@ -76,6 +76,11 @@ class NowPlaying(private val c: Context, private val changed: () -> Unit) {
     private val wasPlaying = HashSet<String>()
     var track: Track? = null; private set
     var controller: MediaController? = null; private set
+    /**
+     * Buio in sala (5 Dec 2026): every app with a session playing right now, title or not. A video
+     * player's session often carries no title, so it never becomes [track]; this still sees it.
+     */
+    var playingPackages: Set<String> = emptySet(); private set
     private var started = false
 
     private val callback = object : MediaController.Callback() {
@@ -97,6 +102,7 @@ class NowPlaying(private val c: Context, private val changed: () -> Unit) {
         started = false
         controllers.forEach { runCatching { it.unregisterCallback(callback) } }
         controllers = emptyList()
+        playingPackages = emptySet()
         set(null, null)
     }
 
@@ -118,6 +124,9 @@ class NowPlaying(private val c: Context, private val changed: () -> Unit) {
             if (playing(m)) { wasPlaying += m.packageName; pausedAt.remove(m.packageName) }
             else if (wasPlaying.remove(m.packageName)) pausedAt[m.packageName] = now
         }
+        // A pause or a play is news even when the track shown does not change (a titleless video)
+        val nowPlayingPkgs = controllers.filter { playing(it) }.map { it.packageName }.toSet()
+        if (nowPlayingPkgs != playingPackages) { playingPackages = nowPlayingPkgs; changed() }
         val pick = controllers.firstOrNull { playing(it) }
             ?: controllers.filter { m -> m.metadata != null && pausedAt[m.packageName]?.let { now - it < PAUSED_KEEP_MS } == true }
                 .maxByOrNull { pausedAt[it.packageName] ?: 0L }

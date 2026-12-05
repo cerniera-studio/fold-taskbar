@@ -59,6 +59,7 @@ class MainActivity : Activity() {
         addView(text(note, 13f, Kit.MUTED).apply { setPadding(px(18), 0, px(18), px(14)) })
     }
     private lateinit var logText: TextView
+    private lateinit var buioRow: Row
     private lateinit var versionText: TextView
 
     /** Tests: show Dittico's leaf over whatever was in front (the emulator cannot fold). */
@@ -205,6 +206,13 @@ class MainActivity : Activity() {
         screen.add(Card(this).apply {
             row(Row(this@MainActivity, "Always in full", "Off, the home screen follows the In apps choice",
                 Toggle(this@MainActivity, Prefs.homeInFull(this@MainActivity)) { Prefs.setHomeInFull(this@MainActivity, it) }))
+        }, px(0))
+        // Buio in sala (5 Dec 2026): the bar's presence while a video plays full screen
+        screen.add(text("During a full-screen video", 14f, Kit.MUTED, 450).apply { setPadding(px(4), px(22), 0, px(8)) })
+        screen.add(Card(this).apply {
+            buioRow = Row(this@MainActivity, "Buio in sala", BUIO_SUB,
+                Toggle(this@MainActivity, Prefs.buio(this@MainActivity)) { Prefs.setBuio(this@MainActivity, it); refresh() })
+            row(buioRow)
         }, px(0))
         paintPresence()
 
@@ -457,15 +465,16 @@ class MainActivity : Activity() {
         // Permissions show their state and only ask when something is missing
         val access = MediaListener.granted(this)
         // Shown only while it is missing (the settings order's Access rule): granted, there is nothing to do
-        accessRow.visibility = if ((Prefs.liveMusic(this) || Prefs.spia(this)) && !access) View.VISIBLE else View.GONE
+        accessRow.visibility = if ((Prefs.liveMusic(this) || Prefs.spia(this) || Prefs.buio(this)) && !access) View.VISIBLE else View.GONE
         batteryOptions.visibility = if (Prefs.fullScreenStatus(this)) View.VISIBLE else View.GONE
-        accessRow.setSub(if (access) "Android lets the bar see which music is playing and light Spia's lamps. Lamps are worked out in memory; nothing is kept or sent" else "Now playing and Spia need Android's notification access. Lamps are worked out in memory; nothing is kept or sent")
+        accessRow.setSub(if (access) "Android lets the bar see which music is playing and light Spia's lamps. Lamps are worked out in memory; nothing is kept or sent" else "Now playing, Spia and Buio in sala need Android's notification access. Lamps are worked out in memory; nothing is kept or sent")
         spiaRows.forEach { it.visibility = if (Prefs.spia(this)) View.VISIBLE else View.GONE }
         val people = Prefs.spiaPeople(this)
         peopleRow.setSub(if (people.isEmpty()) "No one yet. Add the people whose messages should light a rosso lamp" else people.joinToString(", "))
         workRow.setSub(appsSummary(Lamp.WORK))
         arrivingRow.setSub(appsSummary(Lamp.ARRIVING))
         riservaSection.visibility = if (runCatching { packageManager.getPackageInfo(Meter.RISERVA, 0) }.isSuccess) View.VISIBLE else View.GONE
+        buioRow.setSub(if (Prefs.buio(this) && !access) "$BUIO_SUB. Needs notification access, under Live below, to know a video is playing" else BUIO_SUB)
         accessEnd.text = if (access) "Allowed" else "Allow  ›"
         accessEnd.setTextColor(if (access) Kit.GOOD else Kit.CHAMPAGNE)
         TaskbarService.instance?.liveCheck()
@@ -747,10 +756,12 @@ class MainActivity : Activity() {
             "The active-app pill" to "Adaptive. It reads the glass beneath it, zone by zone, and takes whichever tone stands out: light champagne with a soft glow and a dark ring over dark glass, deep bronze with a light ring over light glass. It is a little longer and thicker than before, and it still travels between apps as a liquid. It lives in its own strip beneath the icon, with its ring and glow kept inside it, so it never touches the icon or the bar's rim, flat or upright.",
             "Two handles" to "With the hinge pair, each half has its own handle: the grid button and a grip of six dots. Hold either and slide to move that half alone.",
         )
+        const val BUIO_SUB = "The bar sinks into its line of trim and dims, as the lights go down for the film. Pause, or swipe up where it sits, and it comes back. Not with Hide, which keeps it out of the picture already"
         val GUIDE = listOf(
             "Switching" to "Tap an app to switch to it. Hold an app for its menu: pin, pair and more.",
             "Moving the bar" to "Hold the grid button or the grip and slide. Let go near an edge and it docks, upright on the sides. Near the crease it centres on it. Throw it mostly off the screen to collapse it to a tab.",
             "Split screen and pop-ups" to "Press an app and slide it out of the bar for a split screen, or to the centre for a pop-up. In the grid, hold, then slide.",
+            "Buio in sala" to "While a video plays full screen the bar is a faint line of trim. Pause the video and it comes back; or swipe up where it sits, and it sinks again after a few seconds untouched.",
             "Dittico" to "Split the screen between two apps, hold the grid button and save them as a pair. Then unfold slowly while either is in front, and tap its partner on the empty half to split the screen.",
             "Spia" to "Tap or hold the lamps for their lines, the person or app first. Tap a line to open it as its notification would; Clear puts a lamp out by clearing its notifications.",
             "Lume" to "Tap the ring to act: Cielo for rain, your calendar for the next event, the player for music. Tap a lit point to see what it holds. Hold it for why. Swipe it up or down off the bar and it says nothing more about that today.",
