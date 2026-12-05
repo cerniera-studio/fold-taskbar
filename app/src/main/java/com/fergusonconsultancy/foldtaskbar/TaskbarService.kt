@@ -219,7 +219,7 @@ class TaskbarService : AccessibilityService(), CapsuleActions, DragListener, Gri
             layoutKey = ""
             scheduleScan()
             apply()
-            capsules.forEach { it.setResting(false) }
+            capsules.forEach { it.setResting(false); it.setDark(false) }
             scheduleRest()
             EventLog.add(this, "Called back from $was")
         }
@@ -310,6 +310,7 @@ class TaskbarService : AccessibilityService(), CapsuleActions, DragListener, Gri
     override fun onSharedPreferenceChanged(p: SharedPreferences?, key: String?) {
         if (key == "presence") main.post { restIfTrim(); listenForScrolls() }
         if (key == "live_music") main.post { liveCheck(); fluidoCheck() }
+        if (key == Prefs.BUIO) main.post { liveCheck(); if (!Prefs.buio(this)) buioSince = 0L }
         if (key == Prefs.FLUIDO) main.post { fluidoCheck(); liveCheck() }
         if (key != null && key.startsWith("spia")) main.post { liveCheck(); Spia.listener?.relight() }
         if (key == "riserva_meter" && ::meter.isInitialized) main.post { meter.start() }
@@ -357,6 +358,8 @@ class TaskbarService : AccessibilityService(), CapsuleActions, DragListener, Gri
 
     private fun recede(byTap: Boolean = false) {
         if (Prefs.presence(this) != Presence.RECEDE || !barOn || (::drawer.isInitialized && drawer.isOpen) || menuWindow != null) return
+        // In the dark the bar is already trim: a video's own scrubbing never fades it further
+        if (buio) return
         // Never on the home screen: turning its pages and its live widgets report as scrolling,
         // and that kept the bar faded on the one screen it exists for (30 Oct 2026)
         if (hubInFull()) return
@@ -614,6 +617,10 @@ class TaskbarService : AccessibilityService(), CapsuleActions, DragListener, Gri
         removeTab()
         removePeeks()
         revealed = false
+        // Gone for a fold or a lock: the lights come up, and the next video starts the wait afresh
+        if (buio) { buio = false; capsules.forEach { it.setDark(false) } }
+        buioSince = 0L
+        main.removeCallbacks(buioRecheck)
     }
 
     private fun shouldShow(): Boolean {
@@ -732,6 +739,8 @@ class TaskbarService : AccessibilityService(), CapsuleActions, DragListener, Gri
                 removeBar()
                 layoutBounds = Rect(bounds)
                 buildBar(shape, finish, iconDp)
+                // Laid out afresh in the dark: the new capsules sink straight into the trim
+                if (buio) main.post(restNow)
                 layoutKey = key
                 layoutLook = "$shape|$finish|$iconDp|$profile"
                 if (onlyGeometry) EventLog.add(this, "Screen settled at $geometry: bar laid out again")
@@ -742,6 +751,7 @@ class TaskbarService : AccessibilityService(), CapsuleActions, DragListener, Gri
         val active = onScreen.toSet() + Prefs.pairs(this)
             .filter { (l, r) -> l in onScreen && r in onScreen }
             .map { (l, r) -> Slot.AppPair(l, r).key }
+        checkBuio()
         val track = liveTrack()
         val lamps = spiaLamps()
         capsules.forEachIndexed { i, c -> c.setTrack(track); c.setLamps(lamps, statusShowing); c.show(groups.getOrElse(i) { emptyList() }, active) }
@@ -878,7 +888,8 @@ class TaskbarService : AccessibilityService(), CapsuleActions, DragListener, Gri
     fun liveCheck() {
         if (!::nowPlaying.isInitialized) return
         // Lume's listening reads the music too, even with now playing off the bar
-        if ((Prefs.liveMusic(this) || Prefs.fluido(this)) && MediaListener.granted(this)) nowPlaying.start() else nowPlaying.stop()
+        // Buio in sala reads the playing state too, to know when a video is playing (5 Dec 2026)
+        if ((Prefs.liveMusic(this) || Prefs.fluido(this) || Prefs.buio(this)) && MediaListener.granted(this)) nowPlaying.start() else nowPlaying.stop()
         // One UI can let the listener go to save battery; the bar is always running, so it asks back
         if (Prefs.spia(this)) MediaListener.rebind(this)
     }
@@ -956,6 +967,69 @@ class TaskbarService : AccessibilityService(), CapsuleActions, DragListener, Gri
             EventLog.add(this, if (want) "Status bar hidden by ${onScreen.firstOrNull()}: time and battery on the bar" else "Status bar back: time and battery leave the bar")
         }
         return want
+    }
+
+    // ---- Buio in sala (5 Dec 2026): the house lights go down ----------------------------------
+    // A video playing full screen had the bar sitting over the picture. Now, once the app in front
+    // has hidden the status bar, fills the screen and has a media session playing, the bar sinks
+    // into its line of trim and the trim dims, as a cinema's lights fade for the film. Pausing
+    // brings it back at once. A swipe up where it sits (or any touch on the trim) wakes it, and it
+    // sinks again after a few untouched seconds while the film plays on. A swipe that brings back
+    // Android's own bars ends the dark too, until they hide again. Hide already keeps the bar out of
+    // the picture, so the dark applies to Always, Recede and Trim.
+
+    /** True while the lights are down. */
+    private var buio = false
+    /** When the conditions were first seen together, so a passing moment never dims the bar. */
+    private var buioSince = 0L
+    private val buioRecheck = Runnable { main.removeCallbacks(applyNow); main.post(applyNow) }
+
+    /** A video playing full screen in the app in front, right now. */
+    private fun buioConditions(): Boolean {
+        if (!Prefs.buio(this) || Prefs.autoHide(this) || !::nowPlaying.isInitialized) return false
+        val front = onScreen.firstOrNull() ?: return false
+        if (front in homes || hubInFull()) return false
+        // The status bar is what says full screen; a split or a pop-up never hides it
+        if (!statusReadable || statusVisible) return false
+        val b = onScreenBounds[front] ?: return false
+        val s = liveBounds()
+        if (b.width() * 10 < s.width() * 9 || b.height() * 10 < s.height() * 9) return false
+        return front in nowPlaying.playingPackages
+    }
+
+    /** Main thread, from apply(). Dims after [BUIO_HOLD_MS]; lifts at once. */
+    private fun checkBuio() {
+        main.removeCallbacks(buioRecheck)
+        val now = SystemClock.uptimeMillis()
+        val want = when {
+            !buioConditions() -> { buioSince = 0L; false }
+            buio -> true
+            buioSince == 0L -> { buioSince = now; main.postDelayed(buioRecheck, BUIO_HOLD_MS); false }
+            now - buioSince >= BUIO_HOLD_MS -> true
+            else -> { main.postDelayed(buioRecheck, BUIO_HOLD_MS - (now - buioSince)); false }
+        }
+        if (want == buio) return
+        buio = want
+        if (want) {
+            EventLog.add(this, "Buio in sala: ${apps.entry(onScreen.first())?.label ?: onScreen.first()} is playing full screen, the bar sinks into its trim")
+            returnFromRecede(gentle = false)
+            // Sinks now, or once the grid, a menu or a drag has finished
+            restIfTrim()
+            tab?.animate()?.alpha(TAB_DARK)?.setStartDelay(0)?.setDuration(900)?.setInterpolator(Curves.CLOSE)?.start()
+        } else {
+            val why = when {
+                !Prefs.buio(this) -> "switched off"
+                onScreen.firstOrNull() !in nowPlaying.playingPackages -> "paused or stopped"
+                statusVisible -> "the status bar is back"
+                else -> "the video has left full screen"
+            }
+            EventLog.add(this, "Buio in sala ends ($why): the bar comes back")
+            capsules.forEach { it.setDark(false) }
+            tab?.animate()?.alpha(1f)?.setStartDelay(0)?.setDuration(220)?.setInterpolator(Curves.OPEN)?.start()
+            // The lights come up: the bar returns as its presence has it (Trim rests again later)
+            if (Prefs.presence(this) == Presence.TRIM && !hubInFull()) scheduleRest()
+            else { main.removeCallbacks(restNow); capsules.forEach { it.setResting(false) } }
+        }
     }
 
     override fun onLive(view: View) {
@@ -1694,7 +1768,7 @@ class TaskbarService : AccessibilityService(), CapsuleActions, DragListener, Gri
         }
         add(t, params(Gravity.TOP or Gravity.START, r.left, r.top, w = r.width(), h = r.height()))
         tab = t
-        t.animate().alpha(1f).scaleX(1f).scaleY(1f).setStartDelay(if (morphTarget != null) 140 else 0)
+        t.animate().alpha(if (buio) TAB_DARK else 1f).scaleX(1f).scaleY(1f).setStartDelay(if (morphTarget != null) 140 else 0)
             .setDuration(Curves.OPEN_MS).setInterpolator(Curves.OPEN).start()
         sampleSoon(120)
     }
@@ -2748,23 +2822,24 @@ class TaskbarService : AccessibilityService(), CapsuleActions, DragListener, Gri
     /** Presence: Trim. Rests every capsule as trim unless something of the bar is open. */
     private fun restIfTrim() {
         main.removeCallbacks(restNow)
-        if (Prefs.presence(this) != Presence.TRIM || hubInFull()) { capsules.forEach { it.setResting(false) }; return }
+        val trim = Prefs.presence(this) == Presence.TRIM || buio
+        if (!trim || hubInFull()) { capsules.forEach { it.setResting(false); it.setDark(false) }; return }
         if ((::drawer.isInitialized && drawer.isOpen) || menuWindow != null || focused != null || hosts.any { it.dragging }) {
             main.postDelayed(restNow, 1500); return
         }
-        capsules.forEach { it.setResting(true) }
+        capsules.forEach { it.setResting(true); it.setDark(buio) }
     }
 
     private fun scheduleRest() {
         main.removeCallbacks(restNow)
-        if (Prefs.presence(this) == Presence.TRIM) main.postDelayed(restNow, 3200)
+        if (Prefs.presence(this) == Presence.TRIM || buio) main.postDelayed(restNow, 3200)
     }
 
     override fun isResting(host: BarHost) = capsules.getOrNull(hosts.indexOf(host))?.resting == true
 
     override fun onWake(host: BarHost, x: Float, y: Float) {
         onCapsuleTouch(true, x, y)
-        capsules.getOrNull(hosts.indexOf(host))?.setResting(false, x, y)
+        capsules.getOrNull(hosts.indexOf(host))?.let { it.setResting(false, x, y); it.setDark(false) }
         scheduleRest()
     }
 
@@ -3142,6 +3217,10 @@ class TaskbarService : AccessibilityService(), CapsuleActions, DragListener, Gri
         const val UNFOLD_HOLD_MS = 3000L
         /** How long the status bar must stay hidden before the bar carries the time. */
         const val STATUS_HOLD_MS = 600L
+        /** Buio in sala: a video must hold full screen and playing this long before the lights go down. */
+        const val BUIO_HOLD_MS = 1200L
+        /** Buio in sala: the collapsed tab dims with the trim, still findable. */
+        const val TAB_DARK = 0.35f
         /** Longest the bar waits for Fold Motion to say its reveal is over. */
         const val COVER_FAILSAFE_MS = 2200L
 

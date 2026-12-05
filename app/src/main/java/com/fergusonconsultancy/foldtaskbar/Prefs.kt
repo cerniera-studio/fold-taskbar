@@ -271,6 +271,15 @@ object Prefs {
     fun fullScreenStatus(c: Context) = of(c).getBoolean("full_screen_status", true)
     fun setFullScreenStatus(c: Context, v: Boolean) = of(c).edit().putBoolean("full_screen_status", v).apply()
 
+    /**
+     * Buio in sala (5 Dec 2026): while an app plays a video full screen, the bar sinks into its
+     * line of trim and the trim dims with the house lights; a pause, or a swipe up where it sits,
+     * brings it back. Reads the playing state from Android's media sessions (notification access).
+     */
+    fun buio(c: Context) = of(c).getBoolean(BUIO, true)
+    fun setBuio(c: Context, v: Boolean) = of(c).edit().putBoolean(BUIO, v).apply()
+    const val BUIO = "buio_in_sala"
+
     /** Dittico (18 Nov 2026): a slow unfold offers the other half of a saved pair beside the app on screen. */
     fun dittico(c: Context) = of(c).getBoolean("dittico", true)
     fun setDittico(c: Context, v: Boolean) = of(c).edit().putBoolean("dittico", v).apply()
