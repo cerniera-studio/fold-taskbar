@@ -18,3 +18,14 @@ This repo belongs to Mechack's cerniera-studio portfolio. Every chat working her
 7. **Never ask for a deletion you haven't checked (3 Dec 2026).** Before asking Mechack to delete anything (a branch, file, repo or artifact), list it fresh in the same turn and copy its exact full name from that output, never from memory or a shortened form. Confirm it isn't a `screens*` or `gh-pages` branch (those stay). Say why it is safe to delete (merged into main, or work he rejected) and whether a backup exists. If any check fails, or you aren't sure, don't ask: say plainly that nothing needs deleting. On 30 Nov "bisect-kit" and "bisect-order" were named for deletion; the real branches were `screens-api33-swiftshader-bisect-*`, screenshot branches that must stay.
 
 **Apps using the Kit:** merge the Kit change into Kit main first, then repin the app's `kit` submodule to Kit main before merging the app.
+
+# Premium detail: never settle (11 Dec 2026)
+
+Mechack's standing rule for every app, feature and enhancement. The full version is the project doc `claude/premium-detail.md`; read it before any design or visual work in this repo.
+
+- **Always, not on request.** Strive for the best possible result in every piece of work, large or small. Don't wait to be asked to "push the boundaries".
+- **Never settle.** "Good enough", "average" or "it works" is not a finishing point. Stop when the work is the best it can be.
+- **Keep improving.** Each review raises the bar again; bring ideas he hasn't asked for when they make the work better.
+- **Push what's possible.** Aim for what hasn't been done on a phone yet, not just what other apps do. Find the way through a hard problem before deciding it can't be done.
+- **The reference is Nastro's thirty-first review:** real materials drawn as themselves (suede, spun copper, polished bevels, brass), one clean outline with openings cut into the material, every detail doing a job, parts at the real object's scale and logic, designed empty states, type set as a maker would (Italiana, champagne #D9BB86, tracked capitals). The bar keeps rising.
+- Every detail still serves a function (Bellezza Necessaria), stays legible, and holds up in every shape and orientation (claude/adaptive-quality.md).
