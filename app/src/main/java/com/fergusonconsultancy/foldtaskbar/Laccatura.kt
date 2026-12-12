@@ -101,16 +101,17 @@ class Laccatura(private val context: Context) {
                 val vOnTop = p < 2
                 // Across the tow on top: rounded, brightest at its crown
                 val fa = ((if (vOnTop) x else y) % t + 0.5f) / t
-                val crown = sin(PI * fa).toFloat()
+                // A tow is a flat ribbon of fibre, rounding off only at its edges
+                val crown = sin(PI * fa).toFloat().pow(0.25f)
                 // Along it: the two cells it lies over, dipping at each end where it goes under
                 val fl = ((if (vOnTop) y else x) % t + 0.5f) / t
                 // Vertical tows lie over rows p = 1 then 0; horizontal ones over columns p = 2 then 3
                 val along = ((if (vOnTop) 1 - p else p - 2) + fl) / 2f
-                val dip = sin(PI * along).toFloat().pow(0.35f)
+                val dip = sin(PI * along).toFloat().pow(0.18f)
                 val fib = fibre[if (vOnTop) x else y]
                 val hi = (crown.pow(0.8f) * fib * dip * 255).toInt().coerceIn(0, 255)
                 if (vOnTop) v[y * s + x] = (hi shl 24) or 0xFFFFFF else h[y * s + x] = (hi shl 24) or 0xFFFFFF
-                val shade = ((1 - crown).pow(3) * 0.9f + (1 - dip) * 0.6f).coerceIn(0f, 1f)
+                val shade = ((1 - crown).pow(2) * 0.9f + (1 - dip) * 0.5f).coerceIn(0f, 1f)
                 sh[y * s + x] = ((shade * 255).toInt() shl 24)
             }
             weaveH = Bitmap.createBitmap(h, s, s, Bitmap.Config.ARGB_8888)
@@ -162,7 +163,7 @@ class Laccatura(private val context: Context) {
         when (finish) {
             Finish.ROSSO -> { depth(canvas, len, thick, 0x47); flake(canvas, len, u, tex, light, sx, sy); clearCoat(canvas, len, thick, radius, u, sy, 0x99) }
             Finish.CARBONIO -> { twill(canvas, tex, light, sx); depth(canvas, len, thick, 0x38); clearCoat(canvas, len, thick, radius, u, sy, 0x73) }
-            Finish.SMOKE -> polishedEdge(canvas, len, thick, radius, u)
+            Finish.SMOKE -> polishedEdge(canvas, len, thick, radius, u, light)
             else -> Unit
         }
         canvas.restore()
@@ -204,7 +205,7 @@ class Laccatura(private val context: Context) {
         val turn = 0.5f + 0.5f * ((sx + 0.3f) * 1.8f).coerceIn(-1f, 1f)
         val lift = if (light) 0.18f else 0.16f
         texture.shader = BitmapShader(weaveShadow!!, Shader.TileMode.REPEAT, Shader.TileMode.REPEAT)
-        texture.alpha = (255 * 0.38f * tex).toInt(); cv.drawRect(local, texture)
+        texture.alpha = (255 * 0.14f * tex).toInt(); cv.drawRect(local, texture)
         texture.shader = BitmapShader(weaveH!!, Shader.TileMode.REPEAT, Shader.TileMode.REPEAT)
         texture.alpha = (255 * (0.05f + lift * turn) * tex).toInt(); cv.drawRect(local, texture)
         texture.shader = BitmapShader(weaveV!!, Shader.TileMode.REPEAT, Shader.TileMode.REPEAT)
@@ -233,17 +234,20 @@ class Laccatura(private val context: Context) {
     }
 
     /** Smoked glass's polished edge: chamfer, green edge body, shadowed lower edge, hairline, and a glint where the light is. */
-    private fun polishedEdge(cv: Canvas, len: Float, thick: Float, radius: Float, u: Float) {
+    private fun polishedEdge(cv: Canvas, len: Float, thick: Float, radius: Float, u: Float, light: Boolean) {
         val e = 1.75f * dp
         val r = RectF(local).apply { inset(e / 2, e / 2) }
         stroke.strokeWidth = e
         stroke.shader = LinearGradient(0f, 0f, 0f, thick,
-            intArrayOf(0x5CE9F5EE, 0x33507F69, 0x2E2F5544, 0x5C000000),
+            // Seen over a dark screen the pale glass's edge reads darker and greener than its
+            // face; over a bright one the smoke's edge reads lighter. Either way it shows the slab.
+            if (light) intArrayOf(0x8CFFFFFF.toInt(), 0x5C5E8572, 0x664A6E5D, 0x80262E2A.toInt())
+            else intArrayOf(0x80E9F5EE.toInt(), 0x47608F78, 0x332F5544, 0x66000000),
             floatArrayOf(0f, 0.4f, 0.65f, 1f), Shader.TileMode.CLAMP)
         cv.drawRoundRect(r, (radius - e / 2).coerceAtLeast(0f), (radius - e / 2).coerceAtLeast(0f), stroke)
         val hair = RectF(local).apply { inset(e + 0.3f * dp, e + 0.3f * dp) }
         stroke.strokeWidth = (0.6f * dp).coerceAtLeast(1f)
-        stroke.shader = LinearGradient(0f, 0f, 0f, thick, intArrayOf(0x2EFFFFFF, 0x0AFFFFFF, 0x00FFFFFF),
+        stroke.shader = LinearGradient(0f, 0f, 0f, thick, if (light) intArrayOf(0x24000000, 0x0A000000, 0x00000000) else intArrayOf(0x38FFFFFF, 0x0AFFFFFF, 0x00FFFFFF),
             floatArrayOf(0f, 0.5f, 1f), Shader.TileMode.CLAMP)
         val hr = (radius - e - 0.3f * dp).coerceAtLeast(0f)
         cv.drawRoundRect(hair, hr, hr, stroke)
@@ -252,9 +256,9 @@ class Laccatura(private val context: Context) {
         cv.clipRect(0f, 0f, len, thick * 0.45f)
         val half = (len * 0.18f).coerceAtLeast(12f * dp)
         val cx = u * len
-        stroke.strokeWidth = e * 0.6f
+        stroke.strokeWidth = e * 0.75f
         stroke.shader = LinearGradient(cx - half, 0f, cx + half, 0f,
-            intArrayOf(0x00FFFDF6, 0xC2FFFDF6.toInt(), 0x00FFFDF6), floatArrayOf(0f, 0.5f, 1f), Shader.TileMode.CLAMP)
+            intArrayOf(0x00FFFDF6, 0xF2FFFDF6.toInt(), 0x00FFFDF6), floatArrayOf(0f, 0.5f, 1f), Shader.TileMode.CLAMP)
         val g = RectF(local).apply { inset(e * 0.35f, e * 0.35f) }
         cv.drawRoundRect(g, (radius - e * 0.35f).coerceAtLeast(0f), (radius - e * 0.35f).coerceAtLeast(0f), stroke)
         cv.restore()
