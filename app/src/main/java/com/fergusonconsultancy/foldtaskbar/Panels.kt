@@ -575,7 +575,13 @@ class AppDrawer(
         }
         private val r = android.graphics.RectF()
 
+        private val lacca = Laccatura(context)
+
         init { setWillNotDraw(false); clipChildren = true }
+
+        // The grid wears the bar's material too, lit the same way (Laccatura)
+        override fun onAttachedToWindow() { super.onAttachedToWindow(); if (Laccatura.paints(finish)) Luce.watch(this) }
+        override fun onDetachedFromWindow() { Luce.unwatch(this); super.onDetachedFromWindow() }
 
         override fun dispatchDraw(canvas: Canvas) {
             val p = getChildAt(0) ?: return
@@ -602,7 +608,8 @@ class AppDrawer(
             fill.color = tone
             edge.color = edgeColour
             canvas.drawPath(path, fill)
-            canvas.drawPath(path, edge)
+            lacca.paint(canvas, r, radius, false, finish, lightNow ?: false, shape = path)
+            if (!(finish == Finish.SMOKE)) canvas.drawPath(path, edge)
             canvas.save()
             canvas.clipPath(path)
             super.dispatchDraw(canvas)
