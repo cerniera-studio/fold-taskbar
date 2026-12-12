@@ -1,0 +1,21 @@
+  * Task{52bf239 #12 type=standard A=10174:com.fergusonconsultancy.foldtaskbar U=0 visible=true visibleRequested=true mode=fullscreen translucent=false sz=1}
+    topResumedActivity=ActivityRecord{8eab6c7 u0 com.fergusonconsultancy.foldtaskbar/.MainActivity} t12}
+    * Hist  #0: ActivityRecord{8eab6c7 u0 com.fergusonconsultancy.foldtaskbar/.MainActivity} t12}
+      packageName=com.fergusonconsultancy.foldtaskbar processName=com.fergusonconsultancy.foldtaskbar
+      app=ProcessRecord{d8c05d7 6471:com.fergusonconsultancy.foldtaskbar/u0a174}
+      Intent { flg=0x14000000 cmp=com.fergusonconsultancy.foldtaskbar/.MainActivity (has extras) }
+      rootOfTask=true task=Task{52bf239 #12 type=standard A=10174:com.fergusonconsultancy.foldtaskbar}
+      taskAffinity=10174:com.fergusonconsultancy.foldtaskbar
+      mActivityComponent=com.fergusonconsultancy.foldtaskbar/.MainActivity
+      baseDir=/data/app/~~-rPUpLQsbb_PzaZAAt4FxA==/com.fergusonconsultancy.foldtaskbar-7V56BfyPT1eARnJ3nrw2sw==/base.apk
+      dataDir=/data/user/0/com.fergusonconsultancy.foldtaskbar
+      windows=[Window{28a3f3e u0 com.fergusonconsultancy.foldtaskbar/com.fergusonconsultancy.foldtaskbar.MainActivity}]
+    Resumed: ActivityRecord{8eab6c7 u0 com.fergusonconsultancy.foldtaskbar/.MainActivity} t12}
+  ResumedActivity: ActivityRecord{8eab6c7 u0 com.fergusonconsultancy.foldtaskbar/.MainActivity} t12}
+  topDisplayFocusedRootTask=Task{52bf239 #12 type=standard A=10174:com.fergusonconsultancy.foldtaskbar}
+  deepestLastOrientationSource=ActivityRecord{8eab6c7 u0 com.fergusonconsultancy.foldtaskbar/.MainActivity} t12}
+  mCurrentFocus=Window{28a3f3e u0 com.fergusonconsultancy.foldtaskbar/com.fergusonconsultancy.foldtaskbar.MainActivity}
+  mFocusedApp=ActivityRecord{8eab6c7 u0 com.fergusonconsultancy.foldtaskbar/.MainActivity} t12}
+      mPreferredTopFocusableRootTask=Task{52bf239 #12 type=standard A=10174:com.fergusonconsultancy.foldtaskbar}
+      mLastFocusedRootTask=Task{52bf239 #12 type=standard A=10174:com.fergusonconsultancy.foldtaskbar}
+com.fergusonconsultancy.foldtaskbar/.TaskbarService
