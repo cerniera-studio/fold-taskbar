@@ -104,6 +104,7 @@ class Capsule(
     private val lightZone = arrayOfNulls<Boolean>(zones)
     private var toneAnim: android.animation.ValueAnimator? = null
     private val glass = Glass()
+    private val lacca = Laccatura(context)
     private var current: List<Slot> = emptyList()
 
     init {
@@ -115,6 +116,10 @@ class Capsule(
         elevation = context.dp(6).toFloat()
         clipToPadding = false
     }
+
+    // The material's light follows how the phone is held (Laccatura, see Luce)
+    override fun onAttachedToWindow() { super.onAttachedToWindow(); if (Laccatura.paints(finish)) Luce.watch(this) }
+    override fun onDetachedFromWindow() { Luce.unwatch(this); super.onDetachedFromWindow() }
 
     /**
      * Where this capsule sits on screen and the rhythm of its icons, so the app grid can be
@@ -418,6 +423,13 @@ class Capsule(
             val y1 = if (vertical) r.bottom else r.top
             fillPaint.shader = android.graphics.LinearGradient(r.left, r.top, x1, y1, fills, stops, android.graphics.Shader.TileMode.CLAMP)
             canvas.drawRoundRect(r, radius, radius, fillPaint)
+            // Laccatura (12 Dec 2026): the material itself over the zones' colour. Smoked glass
+            // brings its own polished edge in place of the plain hairline.
+            if (Laccatura.paints(finish)) {
+                val lightFace = lightZone[zones / 2] ?: false
+                lacca.paint(canvas, r, radius, vertical, finish, lightFace, textures = 1f - rest)
+                if (finish == Finish.SMOKE) return
+            }
             val h = edgePaint.strokeWidth / 2
             r.inset(h, h)
             edgePaint.shader = android.graphics.LinearGradient(r.left, r.top, x1, y1, edges, stops, android.graphics.Shader.TileMode.CLAMP)

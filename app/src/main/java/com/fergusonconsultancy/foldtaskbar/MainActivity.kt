@@ -631,17 +631,19 @@ class MainActivity : Activity() {
 
     /** One line on each finish's character, under the tiles. The app grid always wears the same. */
     private fun finishDetail(f: Finish) = when (f) {
-        Finish.SMOKE -> "Smoked glass: dark over light screens, light over dark, with a trace of the colour beneath."
+        Finish.SMOKE -> "Smoked glass with a polished edge: dark over light screens, light over dark, with a trace of the colour beneath. The chamfer catches the light as you tilt the phone."
         Finish.MEMBRANE -> "A thin, living skin: more translucent, taking far more of the colour beneath, as if grown from the app."
-        Finish.ROSSO -> "Alfa red that keeps its contrast: oxblood over bright screens, a brighter rosso over dark."
+        Finish.ROSSO -> "Alfa red lacquer, base coat, fine flake and clear coat: oxblood over bright screens, a brighter rosso over dark. Its one reflection slides as you tilt the phone."
         Finish.AVORIO -> "The Giulietta's ivory leather. Always the light one, deepening to warm stone over bright screens; rosso marks the app in use."
-        Finish.CARBONIO -> "Bauhaus restraint. Always the dark one, lifting to charcoal with a brighter edge over dark screens so its outline holds."
+        Finish.CARBONIO -> "Twill-woven carbon under a clear coat. Always the dark one, lifting to charcoal over dark screens so its outline holds. The weave's sheen turns as you tilt the phone."
         Finish.CERAMICA -> "Gaudí's glazed tile: each stretch takes the hue beneath and fires it as glaze, pale over dark screens, deep over bright. Over grey, cobalt."
         Finish.VISCONTI -> "Visconti green with champagne light, the same everywhere."
         Finish.PAPER -> "Pale paper and green ink, the same everywhere."
     } + " The app grid wears the same finish."
 
     /** How each finish looks over a bright screen (left) and a dark one (right). */
+    private val swatchLacca by lazy { Laccatura(this) }
+
     private fun finishSwatch(c: Canvas, r: RectF, f: Finish) {
         val p = Paint(Paint.ANTI_ALIAS_FLAG)
         val mid = r.centerX()
@@ -659,6 +661,8 @@ class MainActivity : Activity() {
             c.save()
             if (half == 0) c.clipRect(r.left, r.top, mid, r.bottom) else c.clipRect(mid, r.top, r.right, r.bottom)
             p.color = fill; c.drawRoundRect(bar, rad, rad, p)
+            // The tile shows the material as the bar wears it, lit from the upper left
+            swatchLacca.paint(c, bar, rad, false, f, light = half == 1, sx = 0f, sy = 0.6f)
             p.color = ink
             for (k in 0..4) c.drawCircle(bar.left + bar.width() * (0.14f + 0.18f * k), bar.centerY(), bar.height() * 0.2f, p)
             c.restore()
@@ -736,6 +740,7 @@ class MainActivity : Activity() {
             "Smoked glass" to "Reads the screen beyond each of eight stretches of the bar. Dark over light content, light over dark, with a trace of the colour underneath.",
             "Membrane" to "Adaptive like smoked glass, but thin and translucent, taking far more of the colour beneath, so the bar seems grown from the app under it. Gaudí's rule: nothing exists in isolation.",
             "Rosso lacquer" to "Alfa red that keeps its contrast: oxblood over bright screens, a brighter rosso over dark ones. Ivory ink and a champagne light throughout.",
+            "Laccatura" to "Three finishes are painted as the materials they are named after. Rosso is car lacquer: a base coat shaded as a curved panel, a fine metallic flake seen only where the light falls, and a clear coat carrying one sharp reflection. Carbonio is real 2×2 twill, tows about 1.2 mm wide, rounded and dipping under one another, under the same clear coat. Smoked glass has a polished edge: the chamfer catches the light, the edge shows float glass's faint green. The light follows how you hold the phone, so the reflection slides, different flakes catch it and carbon's checker turns. With animations off, the light holds still.",
             "Avorio, Carbonio, Ceramica" to "Three more adaptive finishes. Avorio is the Giulietta's ivory leather, always the light one, deepening to warm stone over bright screens, with rosso marking the app in use. Carbonio is Bauhaus restraint, always the dark one, lifting to charcoal with a brighter edge over dark screens so its outline holds. Ceramica is Gaudí's glazed tile: each stretch of the bar fires the hue beneath it as glaze, pale over dark screens and deep over bright.",
             "One finish, everywhere" to "The app grid wears whatever the bar is wearing, adapted the same way to the screen it opens over. Over a dark screen smoked glass turns to light glass with dark ink in the grid exactly as it does on the bar.",
             "Spia" to "The tell-tale lamps of an Alfa binnacle: no labels, colour alone. Rosso for the people you name, amber for work, green for something arriving, champagne for the Cerniera apps. Each is a lit bead set in a dark housing, so it reads over any finish. They stand in columns of two and grow into the bar, so the icons beside them ease apart instead of jumping. Each stays lit until its notification is dealt with, here, in the shade or in its app. While an app has the whole screen they fold down to one bead in the colour of the most urgent lamp.",
