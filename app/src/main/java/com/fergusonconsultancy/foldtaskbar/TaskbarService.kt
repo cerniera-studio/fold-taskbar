@@ -147,6 +147,9 @@ class TaskbarService : AccessibilityService(), CapsuleActions, DragListener, Gri
         val filter = android.content.IntentFilter("com.fergusonconsultancy.foldmotion.REVEAL")
         if (android.os.Build.VERSION.SDK_INT >= 33) registerReceiver(revealReceiver, filter, RECEIVER_EXPORTED)
         else @Suppress("UnspecifiedRegisterReceiverFlag") registerReceiver(revealReceiver, filter)
+        val ask = android.content.IntentFilter("com.cerniera.ASK_FRONT_APP")
+        if (android.os.Build.VERSION.SDK_INT >= 33) registerReceiver(askReceiver, ask, RECEIVER_EXPORTED)
+        else @Suppress("UnspecifiedRegisterReceiverFlag") registerReceiver(askReceiver, ask)
         // Tests, debug builds only (4 Dec 2026): open the all-apps grid for the studio site's pictures.
         // Held behind the DUMP permission, so only the shell can send it.
         if ((applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0) {
@@ -259,6 +262,7 @@ class TaskbarService : AccessibilityService(), CapsuleActions, DragListener, Gri
         runCatching { Prefs.of(this).unregisterOnSharedPreferenceChangeListener(this) }
         runCatching { getSystemService(DisplayManager::class.java).unregisterDisplayListener(displayListener) }
         runCatching { unregisterReceiver(revealReceiver) }
+        runCatching { unregisterReceiver(askReceiver) }
         runCatching { unregisterReceiver(showcaseReceiver) }
         runCatching { unregisterReceiver(lockReceiver) }
         runCatching { android.service.quicksettings.TileService.requestListeningState(this, android.content.ComponentName(this, TaskbarTile::class.java)) }
@@ -509,8 +513,10 @@ class TaskbarService : AccessibilityService(), CapsuleActions, DragListener, Gri
         // which used to leave the bar hidden until the first app was opened
         if (found.isEmpty() && unreadableFront && onScreen.isEmpty()) homes.firstOrNull()?.let { found.add(it) }
         if (found.isNotEmpty()) {
-            if (found.first() != onScreen.firstOrNull()) markUsed()
+            val changed = found.first() != onScreen.firstOrNull()
+            if (changed) markUsed()
             onScreen = found.distinct(); onScreenLeft = lefts; onScreenBounds = boxes
+            if (changed) tellFoldMotion()
         }
     }
 
@@ -827,6 +833,22 @@ class TaskbarService : AccessibilityService(), CapsuleActions, DragListener, Gri
             }
         }
     }
+    // ---- Soglia (13 Dec 2026): Fold Motion's liquid takes the colour of the app it opens onto ----
+    // The bar already follows the app in front, so it tells Fold Motion each time that changes, and
+    // answers when Fold Motion starts and asks. Only the package name goes, and only to Fold Motion.
+
+    private fun tellFoldMotion() {
+        val pkg = onScreen.firstOrNull() ?: return
+        runCatching {
+            sendBroadcast(Intent("com.cerniera.FRONT_APP").setPackage("com.fergusonconsultancy.foldmotion")
+                .putExtra("package", pkg).putExtra("home", pkg in homes))
+        }
+    }
+
+    private val askReceiver = object : android.content.BroadcastReceiver() {
+        override fun onReceive(c: android.content.Context?, i: Intent?) { tellFoldMotion() }
+    }
+
     private val coverEnded = Runnable { coveredUntil = 0L; main.removeCallbacks(applyNow); main.post(applyNow) }
 
     private fun covered() = SystemClock.uptimeMillis() < coveredUntil
