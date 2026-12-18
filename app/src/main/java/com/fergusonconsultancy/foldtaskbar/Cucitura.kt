@@ -505,15 +505,30 @@ class SeamView(context: Context, val place: Cucitura.Place) : View(context) {
         fun px(a: Float, b: Float) = if (upright) x0 + b else from + way * a
         fun py(a: Float, b: Float) = if (upright) from + way * a else x0 + b
 
-        // The groove the thread lies in: pressed leather, shaded towards the fold, so champagne reads
-        // on a white page as well as in a dark film
-        val g = dp(9f)
-        groove.shader = if (upright) LinearGradient(x0 - g, 0f, x0 + g, 0f, GROOVE, null, Shader.TileMode.CLAMP)
-        else LinearGradient(0f, x0 - g, 0f, x0 + g, GROOVE, null, Shader.TileMode.CLAMP)
-        groove.alpha = (255 * show).toInt()
-        val a0 = min(from, from + way * len) - dp(3f); val a1 = max(from, from + way * len) + dp(3f)
+        // A leather welt let into the fold, as on a seat's piping: rolled edges that catch the light,
+        // and a channel pressed down its middle for the thread. Solid, so the champagne reads on a
+        // white page as well as in a dark film
+        val g = dp(8f)
+        val a0 = min(from, from + way * len) - dp(4f); val a1 = max(from, from + way * len) + dp(4f)
         if (upright) box.set(x0 - g, a0, x0 + g, a1) else box.set(a0, x0 - g, a1, x0 + g)
+        groove.shader = null; groove.color = 0xFF000000.toInt(); groove.alpha = (70 * show).toInt()
+        c.drawRoundRect(box.left - dp(1f), box.top, box.right + dp(1f), box.bottom + dp(1.6f), g, g, groove)
+        groove.shader = if (upright) LinearGradient(x0 - g, 0f, x0 + g, 0f, LEATHER, LEATHER_AT, Shader.TileMode.CLAMP)
+        else LinearGradient(0f, x0 - g, 0f, x0 + g, LEATHER, LEATHER_AT, Shader.TileMode.CLAMP)
+        groove.alpha = (255 * show).toInt()
         c.drawRoundRect(box, g, g, groove)
+        // The grain: creases too fine to count, only on the rolled shoulders, never in the channel
+        hole.color = 0xFFFFF4E2.toInt(); hole.alpha = (20 * show).toInt()
+        var q = a0 + g; var k0 = 0
+        while (q < a1 - g) {
+            val side = if (k0 % 2 == 0) -1f else 1f
+            val b0 = side * dp(4.6f + (k0 * 7 % 5) * 0.42f)
+            if (upright) c.drawOval(x0 + b0 - dp(0.35f), q, x0 + b0 + dp(0.35f), q + dp(1.1f), hole)
+            else c.drawOval(q, x0 + b0 - dp(0.35f), q + dp(1.1f), x0 + b0 + dp(0.35f), hole)
+            q += dp(0.8f + (k0 * 5 % 4) * 0.25f); k0++
+        }
+        rim.shader = null; rim.color = Kit.Fixed.CHAMPAGNE; rim.alpha = (64 * show).toInt()
+        box.inset(dp(0.5f), dp(0.5f)); c.drawRoundRect(box, g, g, rim); rim.color = 0xFF000000.toInt()
 
         val at = upTo * n
         for (i in 0 until n) {
@@ -565,7 +580,7 @@ class SeamView(context: Context, val place: Cucitura.Place) : View(context) {
         if (upright) box.set(reach - gap - w, mid - bounds.top - h / 2, reach - gap, mid - bounds.top + h / 2)
         else box.set(mid - bounds.left - w / 2, reach - gap - h, mid - bounds.left + w / 2, reach - gap)
         val r = dp(20f)
-        plate.shader = LinearGradient(0f, box.top, 0f, box.bottom, 0xF21E2622.toInt(), 0xF2121614.toInt(), Shader.TileMode.CLAMP)
+        plate.shader = LinearGradient(0f, box.top, 0f, box.bottom, 0xFF1E2622.toInt(), 0xFF121614.toInt(), Shader.TileMode.CLAMP)
         plate.alpha = (255 * show).toInt()
         c.drawRoundRect(box, r, r, plate)
         rim.shader = LinearGradient(0f, box.top, 0f, box.bottom, 0x8CD9BB86.toInt(), 0x1FD9BB86, Shader.TileMode.CLAMP)
@@ -579,5 +594,10 @@ class SeamView(context: Context, val place: Cucitura.Place) : View(context) {
         c.drawText(under, box.centerX() - small.measureText(under) / 2 + dp(1f), box.bottom - dp(14f), small)
     }
 
-    private companion object { val GROOVE = intArrayOf(0x00000000, 0x7A0B0D0C, 0xB00B0D0C.toInt(), 0x7A0B0D0C, 0x00000000) }
+    private companion object {
+        /** Visconti leather across the welt: lit shoulder, pressed channel, shaded shoulder. */
+        val LEATHER = intArrayOf(0xFF1B2420.toInt(), 0xFF3A4A42.toInt(), 0xFF27332D.toInt(), 0xFF0C100E.toInt(),
+            0xFF111714.toInt(), 0xFF27332D.toInt(), 0xFF2E3B35.toInt(), 0xFF111613.toInt())
+        val LEATHER_AT = floatArrayOf(0f, 0.12f, 0.27f, 0.35f, 0.65f, 0.73f, 0.86f, 1f)
+    }
 }

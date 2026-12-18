@@ -8,7 +8,7 @@ PKG=com.fergusonconsultancy.foldtaskbar
 APK=$(ls app/build/outputs/apk/debug/*.apk | head -1)
 for i in $(seq 1 30); do [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = "1" ] && break; sleep 2; done
 sleep 30
-adb install -r "$APK"
+adb install -r "$([ -f before.apk ] && echo before.apk || echo "$APK")"
 adb shell svc power stayon true; adb shell settings put system screen_off_timeout 1800000
 adb logcat -c
 mkdir -p shots
@@ -29,6 +29,9 @@ SVC="$PKG/.TaskbarService"
 echo "service: $SVC"
 adb shell settings put secure enabled_accessibility_services "$SVC"
 adb shell settings put secure accessibility_enabled 1
+# Already switched on, then updated over: what it may do has to follow without switching it off and on
+sleep 6; adb shell dumpsys accessibility | grep -i -m3 capabilities; adb install -r "$APK"; sleep 8
+echo "after the update:"; adb shell dumpsys accessibility | grep -i -m3 capabilities
 for s in "5-main-portrait-bar 1503x1568 280" "6-main-landscape-bar 1568x1503 280"; do
   set -- $s
   size $2 $3
