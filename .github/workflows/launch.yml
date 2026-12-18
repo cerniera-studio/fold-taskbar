@@ -40,7 +40,7 @@ jobs:
           # The emulator's build alone may set a wallpaper; the phone's build never asks for it
           sed -i 's#<uses-permission android:name="android.permission.VIBRATE" />#&\n    <uses-permission android:name="android.permission.SET_WALLPAPER" />#' app/src/main/AndroidManifest.xml
           grep -c SET_WALLPAPER app/src/main/AndroidManifest.xml
-          gradle assembleDebug --no-daemon
+          gradle :app:testDebugUnitTest assembleDebug --no-daemon
 
       - name: Fetch Solco, for the wallpaper in the site's pictures
         continue-on-error: true
