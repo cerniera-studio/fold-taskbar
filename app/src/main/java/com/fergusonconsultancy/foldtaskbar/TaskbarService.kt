@@ -266,6 +266,7 @@ class TaskbarService : AccessibilityService(), CapsuleActions, DragListener, Gri
         runCatching { unregisterReceiver(showcaseReceiver) }
         runCatching { unregisterReceiver(lockReceiver) }
         runCatching { android.service.quicksettings.TileService.requestListeningState(this, android.content.ComponentName(this, TaskbarTile::class.java)) }
+        cucitura?.drop(); testSession?.release()
         removeBar()
         removeTab()
         closePanels()
@@ -315,6 +316,7 @@ class TaskbarService : AccessibilityService(), CapsuleActions, DragListener, Gri
         if (key == "presence") main.post { restIfTrim(); listenForScrolls() }
         if (key == "live_music") main.post { liveCheck(); fluidoCheck() }
         if (key == Prefs.BUIO) main.post { liveCheck(); if (!Prefs.buio(this)) buioSince = 0L }
+        if (key == Prefs.CUCITURA) main.post { liveCheck() }
         if (key == Prefs.FLUIDO) main.post { fluidoCheck(); liveCheck() }
         if (key != null && key.startsWith("spia")) main.post { liveCheck(); Spia.listener?.relight() }
         if (key == "riserva_meter" && ::meter.isInitialized) main.post { meter.start() }
@@ -627,6 +629,7 @@ class TaskbarService : AccessibilityService(), CapsuleActions, DragListener, Gri
         if (buio) { buio = false; capsules.forEach { it.setDark(false) } }
         buioSince = 0L
         main.removeCallbacks(buioRecheck)
+        cucitura?.drop()
     }
 
     private fun shouldShow(): Boolean {
@@ -698,6 +701,7 @@ class TaskbarService : AccessibilityService(), CapsuleActions, DragListener, Gri
             val delay = 220L
             main.removeCallbacks(hideNow); main.postDelayed(hideNow, delay)
             if (!isMainScreen()) closePanels()
+            cucitura?.lay(null)
             removeStrips()
             removeTab()
             revealed = false
@@ -771,6 +775,7 @@ class TaskbarService : AccessibilityService(), CapsuleActions, DragListener, Gri
         if (collapsed != null) showTab(collapsed) else if (keyboardHidesBar()) showTab(KEYBOARD_TAB) else removeTab()
         if (autoHidden) showStrips() else removeStrips()
         setBarOn(true)
+        checkCucitura()
     }
 
     private fun keyboardHidesBar(): Boolean {
@@ -821,6 +826,7 @@ class TaskbarService : AccessibilityService(), CapsuleActions, DragListener, Gri
                     "open" -> if (!drawer.isOpen) { closeMenu(); attachDrawer(); readDrawerBackdrop(); drawer.open(null) }
                     "close" -> if (drawer.isOpen) drawer.close()
                 }
+                i?.getStringExtra("cucitura")?.let(::testCucitura)
                 // Emulator showcase only: a still of a Solco style as the home wallpaper. The permission is
                 // added to the emulator's build alone (launch.yml), so on the phone this does nothing.
                 if (i?.getStringExtra("wallpaper") == "set") bg.post {
@@ -911,7 +917,7 @@ class TaskbarService : AccessibilityService(), CapsuleActions, DragListener, Gri
         if (!::nowPlaying.isInitialized) return
         // Lume's listening reads the music too, even with now playing off the bar
         // Buio in sala reads the playing state too, to know when a video is playing (5 Dec 2026)
-        if ((Prefs.liveMusic(this) || Prefs.fluido(this) || Prefs.buio(this)) && MediaListener.granted(this)) nowPlaying.start() else nowPlaying.stop()
+        if ((Prefs.liveMusic(this) || Prefs.fluido(this) || Prefs.buio(this) || Prefs.cucitura(this)) && MediaListener.granted(this)) nowPlaying.start() else nowPlaying.stop()
         // One UI can let the listener go to save battery; the bar is always running, so it asks back
         if (Prefs.spia(this)) MediaListener.rebind(this)
     }
@@ -1006,9 +1012,11 @@ class TaskbarService : AccessibilityService(), CapsuleActions, DragListener, Gri
     private var buioSince = 0L
     private val buioRecheck = Runnable { main.removeCallbacks(applyNow); main.post(applyNow) }
 
-    /** A video playing full screen in the app in front, right now. */
-    private fun buioConditions(): Boolean {
-        if (!Prefs.buio(this) || Prefs.autoHide(this) || !::nowPlaying.isInitialized) return false
+    private fun buioConditions(): Boolean = Prefs.buio(this) && !Prefs.autoHide(this) && filmPlaying()
+
+    /** A video playing full screen in the app in front, right now. Read by Buio in sala and Cucitura. */
+    private fun filmPlaying(): Boolean {
+        if (!::nowPlaying.isInitialized) return false
         val front = onScreen.firstOrNull() ?: return false
         if (front in homes || hubInFull()) return false
         // The status bar is what says full screen; a split or a pop-up never hides it
@@ -1017,6 +1025,71 @@ class TaskbarService : AccessibilityService(), CapsuleActions, DragListener, Gri
         val s = liveBounds()
         if (b.width() * 10 < s.width() * 9 || b.height() * 10 < s.height() * 9) return false
         return front in nowPlaying.playingPackages
+    }
+
+    // ---- Cucitura (18 Dec 2026): the crease turns the volume and scrubs ------------------------
+    // Asked for on the main screen only, whenever media is playing (Cucitura.kt). Its strips exist
+    // only while they can be used: not under a keyboard, a menu, the grid, Dittico's leaf or a drag.
+
+    private var cucitura: Cucitura? = null
+    /** Tests, debug builds only: a session of our own standing in for a player. */
+    private var testSession: android.media.session.MediaSession? = null
+    private var testFilm = false
+
+    /** Main thread, from apply(), once the bar has been placed. */
+    private fun checkCucitura() {
+        val seam = cucitura ?: Cucitura(this, wm).also { c ->
+            c.playing = { if (::nowPlaying.isInitialized) nowPlaying.playingController(onScreen.firstOrNull()) else null }
+            c.recheck = { main.removeCallbacks(applyNow); main.post(applyNow) }
+            cucitura = c
+        }
+        val free = Prefs.cucitura(this) && ::nowPlaying.isInitialized && isMainScreen() && !locked() && !systemInFront &&
+            keyboardTop == null && !drawer.isOpen && menuWindow == null && ghost == null && !systemDragging
+        val m = if (free) nowPlaying.playingController(onScreen.firstOrNull()) else null
+        if (m == null) { seam.lay(null); return }
+        val s = liveBounds()
+        val upright = !creaseAcross()
+        // Short of the shade's and the home gesture's edges upright, and of the back gesture's turned
+        val side = dp(32)
+        val from = if (upright) statusInset() + dp(12) else side
+        val to = if (upright) s.height() - navInset() - dp(12) else s.width() - side
+        val crease = if (upright) s.width() / 2 else s.height() / 2
+        val reach = dp(18)
+        // The bar, wherever it sits and whether or not it is in view, and its tab
+        val mine = hosts.toList() + listOfNotNull(tab)
+        val across = mine.mapNotNull { v ->
+            val lp = v.layoutParams as? WindowManager.LayoutParams ?: return@mapNotNull null
+            val (w, h) = if (v.width > 0) v.width to v.height else hostSize(v)
+            val (a, b) = if (upright) lp.x to lp.x + w else lp.y to lp.y + h
+            if (b < crease - reach || a > crease + reach) null
+            else if (upright) (lp.y - dp(2))..(lp.y + h) else (lp.x - dp(2))..(lp.x + w)
+        }
+        val z = CucituraRules.zones(from, to, across, dp(96))
+        // Up is more, so upright the volume is the lower third, where the thumb is; turned, the left
+        val volume = if (upright) z.last else z.first
+        val scrub = (if (upright) z.first else z.last).takeIf { m.packageName in nowPlaying.seekablePackages }
+        if (volume == null && scrub == null) { seam.lay(null); return }
+        seam.lay(Cucitura.Place(upright, crease, volume, scrub, filmPlaying() || testFilm, Rect(s)))
+    }
+
+    /** Tests: "music" or "film" plays a silent session of our own, "stop" ends it. */
+    private fun testCucitura(what: String) {
+        testSession?.release(); testSession = null; testFilm = what == "film"
+        if (what == "stop") return
+        liveCheck()
+        val state = { at: Long ->
+            android.media.session.PlaybackState.Builder()
+                .setActions(android.media.session.PlaybackState.ACTION_SEEK_TO or android.media.session.PlaybackState.ACTION_PAUSE)
+                .setState(android.media.session.PlaybackState.STATE_PLAYING, at, 1f).build()
+        }
+        testSession = android.media.session.MediaSession(this, "cucitura-test").apply {
+            setMetadata(android.media.MediaMetadata.Builder().putString(android.media.MediaMetadata.METADATA_KEY_TITLE, "Seam test")
+                .putLong(android.media.MediaMetadata.METADATA_KEY_DURATION, 3_120_000L).build())
+            setCallback(object : android.media.session.MediaSession.Callback() {
+                override fun onSeekTo(pos: Long) { android.util.Log.i("Cucitura", "player told to seek to $pos"); setPlaybackState(state(pos)) }
+            }, main)
+            setPlaybackState(state(754_000L)); isActive = true
+        }
     }
 
     /** Main thread, from apply(). Dims after [BUIO_HOLD_MS]; lifts at once. */

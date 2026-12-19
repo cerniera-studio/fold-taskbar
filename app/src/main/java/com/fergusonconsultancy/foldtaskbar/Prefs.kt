@@ -280,6 +280,15 @@ object Prefs {
     fun setBuio(c: Context, v: Boolean) = of(c).edit().putBoolean(BUIO, v).apply()
     const val BUIO = "buio_in_sala"
 
+    /** Cucitura (18 Dec 2026): while something plays, a finger along the crease turns the volume or scrubs. */
+    fun cucitura(c: Context) = of(c).getBoolean(CUCITURA, true)
+    fun setCucitura(c: Context, v: Boolean) = of(c).edit().putBoolean(CUCITURA, v).apply()
+    const val CUCITURA = "cucitura"
+    /** How many times the seam has shown itself, kept apart so counting never redraws the bar. */
+    private fun seen(c: Context) = c.getSharedPreferences("fold_taskbar_cucitura", Context.MODE_PRIVATE)
+    fun cucituraShown(c: Context) = seen(c).getInt("shown", 0)
+    fun countCucituraShown(c: Context) = seen(c).edit().putInt("shown", cucituraShown(c) + 1).apply()
+
     /** Dittico (18 Nov 2026): a slow unfold offers the other half of a saved pair beside the app on screen. */
     fun dittico(c: Context) = of(c).getBoolean("dittico", true)
     fun setDittico(c: Context, v: Boolean) = of(c).edit().putBoolean("dittico", v).apply()

@@ -82,6 +82,14 @@ class NowPlaying(private val c: Context, private val changed: () -> Unit) {
      */
     var playingPackages: Set<String> = emptySet(); private set
     private var started = false
+    /** Cucitura (18 Dec 2026): those of them that let their place be moved. */
+    var seekablePackages: Set<String> = emptySet(); private set
+
+    /** The session the crease acts on: the app in front if it is playing, else whatever is. */
+    fun playingController(front: String?): MediaController? {
+        val live = controllers.filter { m -> m.playbackState?.state.let { it == PlaybackState.STATE_PLAYING || it == PlaybackState.STATE_BUFFERING } }
+        return live.firstOrNull { it.packageName == front } ?: live.firstOrNull()
+    }
 
     private val callback = object : MediaController.Callback() {
         override fun onPlaybackStateChanged(state: PlaybackState?) { main.post { pick() } }
@@ -103,6 +111,7 @@ class NowPlaying(private val c: Context, private val changed: () -> Unit) {
         controllers.forEach { runCatching { it.unregisterCallback(callback) } }
         controllers = emptyList()
         playingPackages = emptySet()
+        seekablePackages = emptySet()
         set(null, null)
     }
 
@@ -126,7 +135,8 @@ class NowPlaying(private val c: Context, private val changed: () -> Unit) {
         }
         // A pause or a play is news even when the track shown does not change (a titleless video)
         val nowPlayingPkgs = controllers.filter { playing(it) }.map { it.packageName }.toSet()
-        if (nowPlayingPkgs != playingPackages) { playingPackages = nowPlayingPkgs; changed() }
+        val canSeek = controllers.filter { playing(it) && seekable(it) && length(it) > 0 }.map { it.packageName }.toSet()
+        if (nowPlayingPkgs != playingPackages || canSeek != seekablePackages) { playingPackages = nowPlayingPkgs; seekablePackages = canSeek; changed() }
         val pick = controllers.firstOrNull { playing(it) }
             ?: controllers.filter { m -> m.metadata != null && pausedAt[m.packageName]?.let { now - it < PAUSED_KEEP_MS } == true }
                 .maxByOrNull { pausedAt[it.packageName] ?: 0L }
@@ -164,6 +174,15 @@ class NowPlaying(private val c: Context, private val changed: () -> Unit) {
     companion object {
         /** A paused track stays on the bar this long, so a pause is not a disappearance. */
         const val PAUSED_KEEP_MS = 10 * 60_000L
+
+        fun seekable(m: MediaController) = ((m.playbackState?.actions ?: 0L) and PlaybackState.ACTION_SEEK_TO) != 0L
+        fun length(m: MediaController): Long = m.metadata?.getLong(MediaMetadata.METADATA_KEY_DURATION) ?: 0L
+        /** Where it has got to now: sessions report a place and a time, not a running clock. */
+        fun position(m: MediaController): Long {
+            val s = m.playbackState ?: return 0L
+            if (s.state != PlaybackState.STATE_PLAYING || s.lastPositionUpdateTime <= 0) return s.position
+            return s.position + ((SystemClock.elapsedRealtime() - s.lastPositionUpdateTime) * s.playbackSpeed).toLong()
+        }
     }
 }
 

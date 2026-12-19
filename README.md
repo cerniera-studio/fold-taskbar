@@ -31,6 +31,16 @@ A taskbar for the Galaxy Z Fold 8 Ultra's main screen that works with any launch
 
 When an app plays a video full screen (it has hidden the status bar, fills the screen and its media session is playing), the bar sinks into its line of trim and the trim dims slowly, as the lights go down for the film. Pause the video and it comes back at once. Swipe up where it sits, or touch the trim, and it wakes; untouched for a few seconds while the film plays on, it sinks again. A swipe that brings back Android's own bars lifts it too, until they hide again. A tab dims with it. Hide already keeps the bar out of the picture, so the dark applies to Always, Recede and Trim. It uses the notification access that now playing and Spia use, and can be switched off under Showing the bar.
 
+## Cucitura (18 Dec 2026)
+
+The crease is a control the hand can feel. While music or a video plays on the open main screen, a finger along it turns the volume (lower third; left third with the phone turned) or moves through what is playing (upper third; right third), with a haptic detent at each step. Up, or right, is always more. The middle third is never taken.
+
+- In a full-screen video a slide takes it at once. Over anything else the finger rests for a fifth of a second until it clicks, so a scroll starting on the crease is still a scroll.
+- Taps and flicks on the strip are repeated for the app beneath (`canPerformGestures`, used for nothing else).
+- One volume detent is one of the phone's own steps. One scrub detent is 5 s up to 10 minutes, 10 s up to an hour, 30 s beyond. The picture follows when the hand pauses.
+- Seen as a champagne saddle stitch along the fold and a small plate with the figure, only while a finger is on it, and for the first five times something starts playing.
+- With nothing playing the strips do not exist. Main screen only: the cover keeps One UI's back gesture.
+
 ## Spia (16 Nov 2026)
 
 A car's tell-tale lamps in the bar's trim, at its outer end beside now playing. One small lamp per person or kind of thing, lit until its notification is dealt with (opened, cleared here, swiped in the shade or read in its app):
@@ -69,4 +79,5 @@ It is the only way an ordinary app can draw over every other app, know which app
 - True split screen only comes from a drag: One UI refused every other route in testing (its split shortcut, a fresh window, a relaunch). So the hold menu's split option and a tapped pair show where to drag instead of opening a lesser split.
 - Flex mode (phone half open) hides the bar, because the hinge reads as closing.
 - Pop-up windows use a mode Android hides from ordinary apps. One UI may open the app full screen instead.
+- Cucitura can scrub only where the player lets its place be moved and says how long it is; live streams and some apps do not, and there the crease is volume alone.
 - Buio in sala knows a video is playing from Android's media sessions. A player that publishes no session (rare) is not seen, and the bar stays over it.

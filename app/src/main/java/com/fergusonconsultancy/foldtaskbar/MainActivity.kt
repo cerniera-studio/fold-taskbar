@@ -60,6 +60,7 @@ class MainActivity : Activity() {
     }
     private lateinit var logText: TextView
     private lateinit var buioRow: Row
+    private lateinit var cucituraRow: Row
     private lateinit var versionText: TextView
 
     /** Tests: show Dittico's leaf over whatever was in front (the emulator cannot fold). */
@@ -225,6 +226,9 @@ class MainActivity : Activity() {
         screen.add(Card(this).apply {
             row(Row(this@MainActivity, "Now playing", "The music that is playing sits at the bar's outer end: its artwork, with a waveform that moves while it plays. Tap to open the player; hold for play, pause and skip",
                 Toggle(this@MainActivity, Prefs.liveMusic(this@MainActivity)) { Prefs.setLiveMusic(this@MainActivity, it); refresh() }))
+            cucituraRow = Row(this@MainActivity, "Cucitura", CUCITURA_SUB,
+                Toggle(this@MainActivity, Prefs.cucitura(this@MainActivity)) { Prefs.setCucitura(this@MainActivity, it); refresh() })
+            row(cucituraRow)
             row(accessRow)
             row(Row(this@MainActivity, "Time and battery in full screen", "When an app hides the status bar for a video, a game or reading, the bar carries the time and the battery until the status bar returns. Never shown alongside it",
                 Toggle(this@MainActivity, Prefs.fullScreenStatus(this@MainActivity)) { Prefs.setFullScreenStatus(this@MainActivity, it); refresh() }))
@@ -465,9 +469,9 @@ class MainActivity : Activity() {
         // Permissions show their state and only ask when something is missing
         val access = MediaListener.granted(this)
         // Shown only while it is missing (the settings order's Access rule): granted, there is nothing to do
-        accessRow.visibility = if ((Prefs.liveMusic(this) || Prefs.spia(this) || Prefs.buio(this)) && !access) View.VISIBLE else View.GONE
+        accessRow.visibility = if ((Prefs.liveMusic(this) || Prefs.spia(this) || Prefs.buio(this) || Prefs.cucitura(this)) && !access) View.VISIBLE else View.GONE
         batteryOptions.visibility = if (Prefs.fullScreenStatus(this)) View.VISIBLE else View.GONE
-        accessRow.setSub(if (access) "Android lets the bar see which music is playing and light Spia's lamps. Lamps are worked out in memory; nothing is kept or sent" else "Now playing, Spia and Buio in sala need Android's notification access. Lamps are worked out in memory; nothing is kept or sent")
+        accessRow.setSub(if (access) "Android lets the bar see which music is playing and light Spia's lamps. Lamps are worked out in memory; nothing is kept or sent" else "Now playing, Cucitura, Spia and Buio in sala need Android's notification access. Lamps are worked out in memory; nothing is kept or sent")
         spiaRows.forEach { it.visibility = if (Prefs.spia(this)) View.VISIBLE else View.GONE }
         val people = Prefs.spiaPeople(this)
         peopleRow.setSub(if (people.isEmpty()) "No one yet. Add the people whose messages should light a rosso lamp" else people.joinToString(", "))
@@ -475,6 +479,7 @@ class MainActivity : Activity() {
         arrivingRow.setSub(appsSummary(Lamp.ARRIVING))
         riservaSection.visibility = if (runCatching { packageManager.getPackageInfo(Meter.RISERVA, 0) }.isSuccess) View.VISIBLE else View.GONE
         buioRow.setSub(if (Prefs.buio(this) && !access) "$BUIO_SUB. Needs notification access, under Live below, to know a video is playing" else BUIO_SUB)
+        cucituraRow.setSub(if (Prefs.cucitura(this) && !access) "$CUCITURA_SUB. Needs notification access, below, to know something is playing" else CUCITURA_SUB)
         accessEnd.text = if (access) "Allowed" else "Allow  ›"
         accessEnd.setTextColor(if (access) Kit.GOOD else Kit.CHAMPAGNE)
         TaskbarService.instance?.liveCheck()
@@ -762,11 +767,13 @@ class MainActivity : Activity() {
             "Two handles" to "With the hinge pair, each half has its own handle: the grid button and a grip of six dots. Hold either and slide to move that half alone.",
         )
         const val BUIO_SUB = "The bar sinks into its line of trim and dims, as the lights go down for the film. Pause, or swipe up where it sits, and it comes back. Not with Hide, which keeps it out of the picture already"
+        const val CUCITURA_SUB = "While something plays, run a finger along the crease of the main screen: the lower third is volume, the upper third moves through the video or track. Turned on its side, left and right. A click at every step"
         val GUIDE = listOf(
             "Switching" to "Tap an app to switch to it. Hold an app for its menu: pin, pair and more.",
             "Moving the bar" to "Hold the grid button or the grip and slide. Let go near an edge and it docks, upright on the sides. Near the crease it centres on it. Throw it mostly off the screen to collapse it to a tab.",
             "Split screen and pop-ups" to "Press an app and slide it out of the bar for a split screen, or to the centre for a pop-up. In the grid, hold, then slide.",
             "Buio in sala" to "While a video plays full screen the bar is a faint line of trim. Pause the video and it comes back; or swipe up where it sits, and it sinks again after a few seconds untouched.",
+            "Cucitura" to "The crease is a control while music or a video plays. Held upright, the lower third is volume and the upper third scrubs; on its side, the left third and the right. Up, or right, is always more. In a full-screen video just slide; anywhere else rest your finger on the crease until it clicks, then slide, so scrolling still works. Taps and flicks there are handed to the app beneath. If a player doesn't allow its place to be moved, only volume is there.",
             "Dittico" to "Split the screen between two apps, hold the grid button and save them as a pair. Then unfold slowly while either is in front, and tap its partner on the empty half to split the screen.",
             "Spia" to "Tap or hold the lamps for their lines, the person or app first. Tap a line to open it as its notification would; Clear puts a lamp out by clearing its notifications.",
             "Lume" to "Tap the ring to act: Cielo for rain, your calendar for the next event, the player for music. Tap a lit point to see what it holds. Hold it for why. Swipe it up or down off the bar and it says nothing more about that today.",

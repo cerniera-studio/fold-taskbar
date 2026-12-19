@@ -40,7 +40,13 @@ jobs:
           # The emulator's build alone may set a wallpaper; the phone's build never asks for it
           sed -i 's#<uses-permission android:name="android.permission.VIBRATE" />#&\n    <uses-permission android:name="android.permission.SET_WALLPAPER" />#' app/src/main/AndroidManifest.xml
           grep -c SET_WALLPAPER app/src/main/AndroidManifest.xml
-          gradle assembleDebug --no-daemon
+          # First the app as it was before it could repeat a touch (Cucitura): the test switches that one
+          # on and then updates over it, as the phone will
+          cp app/src/main/res/xml/taskbar_service.xml /tmp/service.xml
+          sed -i '/canPerformGestures/d' app/src/main/res/xml/taskbar_service.xml
+          gradle assembleDebug --no-daemon && cp app/build/outputs/apk/debug/app-debug.apk before.apk
+          cp /tmp/service.xml app/src/main/res/xml/taskbar_service.xml
+          gradle :app:testDebugUnitTest assembleDebug --no-daemon
 
       - name: Fetch Solco, for the wallpaper in the site's pictures
         continue-on-error: true

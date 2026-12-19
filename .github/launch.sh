@@ -8,7 +8,7 @@ PKG=com.fergusonconsultancy.foldtaskbar
 APK=$(ls app/build/outputs/apk/debug/*.apk | head -1)
 for i in $(seq 1 30); do [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = "1" ] && break; sleep 2; done
 sleep 30
-adb install -r "$APK"
+adb install -r "$([ -f before.apk ] && echo before.apk || echo "$APK")"
 adb shell svc power stayon true; adb shell settings put system screen_off_timeout 1800000
 adb logcat -c
 mkdir -p shots
@@ -29,6 +29,9 @@ SVC="$PKG/.TaskbarService"
 echo "service: $SVC"
 adb shell settings put secure enabled_accessibility_services "$SVC"
 adb shell settings put secure accessibility_enabled 1
+# Already switched on, then updated over: what it may do has to follow without switching it off and on
+sleep 6; adb shell dumpsys accessibility | grep -i -m3 capabilities; adb install -r "$APK"; sleep 8
+echo "after the update:"; adb shell dumpsys accessibility | grep -i -m3 capabilities
 for s in "5-main-portrait-bar 1503x1568 280" "6-main-landscape-bar 1568x1503 280"; do
   set -- $s
   size $2 $3
@@ -98,6 +101,52 @@ adb shell settings put system accelerometer_rotation 0; adb shell settings put s
 leaf 9-main-turned
 adb shell settings put system user_rotation 0; sleep 2
 size 823x1920 320; adb shell input keyevent KEYCODE_HOME; sleep 4; shot "7-cover-bar-hidden"
+# ---- Cucitura (18 Dec 2026): a silent session of our own plays, and real touches run along the crease.
+# Read back: the phone's volume, what the player was told, and whether a tap and a flick got through.
+adb shell cmd notification allow_listener $PKG/$PKG.MediaListener; sleep 2
+seamlog() { adb logcat -d -s Cucitura:I | tr -d '\r'; }
+vol() { adb shell cmd media_session volume --stream 3 --get | tr -d '\r' | sed -n 's/.*volume is \([0-9]*\).*/\1/p'; }
+need() { if [ "$2" = "yes" ]; then echo "::notice::Cucitura $1"; else echo "::error::Cucitura $1: failed"; fails=$((fails+1)); fi; }
+play() { adb shell am broadcast -a $PKG.SHOWCASE -p $PKG --es cucitura $1 >/dev/null; }
+press() { adb shell "input motionevent DOWN $1 $2"; }
+drag() { adb shell "input motionevent MOVE $1 $2"; }
+lift() { adb shell "input motionevent UP $1 $2"; }
+size 1503x1568 280; adb shell settings put system user_rotation 0
+adb shell am start -W -a android.settings.SETTINGS >/dev/null; sleep 4
+play music; sleep 1.2; shot "12a-seam-introduced"; sleep 4; shot "12b-seam-at-rest"
+adb shell dumpsys window windows | grep -A3 "Cucitura" | grep -iE "Cucitura|frame" | head -20 > shots/seam-windows.txt
+need "two strips while music plays" $([ "$(adb shell dumpsys window windows | grep -cE 'Window #[0-9]+.*Cucitura strip')" = 2 ] && echo yes)
+adb shell cmd media_session volume --stream 3 --set 5 >/dev/null
+# Volume: rest, then up the lower third
+press 751 1180; sleep 0.6; drag 751 1150; drag 751 1110; drag 751 1070; sleep 0.4; shot "12c-seam-volume"; lift 751 1070; sleep 1
+v=$(vol); echo "volume 5 -> $v"; need "volume rises up the crease (5 to $v)" $([ "${v:-0}" -gt 5 ] && echo yes)
+# Scrub: rest, then up the upper third
+adb logcat -c; press 751 480; sleep 0.6; drag 751 440; drag 751 400; drag 751 360; sleep 0.5; shot "12d-seam-scrub"; lift 751 360; sleep 1
+seamlog; need "scrub tells the player to move on" $([ "$(seamlog | sed -n 's/.*seek to \([0-9]*\).*/\1/p' | tail -1)" -gt 760000 ] 2>/dev/null && echo yes)
+# A flick from the crease is the app's: handed on, volume and place untouched
+adb logcat -c; b=$(vol); adb shell input swipe 751 1200 751 950 120; sleep 2; shot "12e-flick-passed-on"
+seamlog; need "a flick is passed on" $(seamlog | grep -q "passed on" && [ "$(vol)" = "$b" ] && echo yes)
+adb logcat -c; adb shell input tap 751 420; sleep 3; shot "12f-tap-passed-on"
+need "a tap is passed on" $(seamlog | grep -q "passed on" && echo yes)
+# The film: a slide takes it at once, no rest
+adb shell am start -W -a android.settings.SETTINGS >/dev/null; sleep 3
+play film; sleep 3; adb logcat -c; b=$(vol); adb shell input swipe 751 1180 751 1080 250; sleep 1
+need "in a film a slide answers at once ($b to $(vol))" $([ "$(vol)" -gt "$b" ] && echo yes)
+# Turned: left third volume, right third scrub
+adb shell settings put system accelerometer_rotation 0; adb shell settings put system user_rotation 1; sleep 6
+read W H <<< "$(adb shell dumpsys window displays | tr -d '\r' | grep -oE 'cur=[0-9]+x[0-9]+' | head -1 | sed 's/cur=//;s/x/ /')"
+Y=$((H/2)); echo "turned ${W}x$H"
+b=$(vol); press 350 $Y; drag 320 $Y; drag 280 $Y; drag 240 $Y; sleep 0.4; shot "12g-seam-turned-volume"; lift 240 $Y; sleep 1
+need "turned, left along the left third is quieter ($b to $(vol))" $([ "$(vol)" -lt "$b" ] && echo yes)
+X=$((W-400)); adb logcat -c; press $X $Y; drag $((X+40)) $Y; drag $((X+90)) $Y; sleep 0.4; shot "12h-seam-turned-scrub"; lift $((X+90)) $Y; sleep 1
+need "turned, the right third scrubs" $(seamlog | grep -q "seek to" && echo yes)
+adb shell settings put system user_rotation 0; sleep 4
+# Nothing playing, and the cover: no strips at all
+play stop; sleep 3
+need "nothing playing, nothing there" $([ "$(adb shell dumpsys window windows | grep -cE 'Window #[0-9]+.*Cucitura')" = 0 ] && echo yes)
+play music; sleep 2; size 823x1920 320; sleep 4
+need "never on the cover" $([ "$(adb shell dumpsys window windows | grep -cE 'Window #[0-9]+.*Cucitura')" = 0 ] && echo yes)
+play stop; adb shell cmd notification disallow_listener $PKG/$PKG.MediaListener; sleep 2
 # ---- Pictures for the studio's site (4 Dec 2026): the bar over Solco, as the hinge pair and as the
 # capsule, with sample pinned apps and the all-apps grid open. Nothing here fails the run.
 tap_text() {  # tap the first element whose text or description matches $1 (any case)
@@ -158,6 +207,6 @@ if grep -A 2 "FATAL EXCEPTION" logcat.txt | grep -q "Process: $PKG"; then
   grep -A 40 "FATAL EXCEPTION" logcat.txt | grep -E "AndroidRuntime" | head -40 | sed 's/^.*AndroidRuntime: //' | while IFS= read -r line; do echo "::error::$line"; done
   exit 1
 fi
-[ $fails -gt 0 ] && { echo "::error::$fails Lume scenario(s) failed"; exit 1; }
+[ $fails -gt 0 ] && { echo "::error::$fails Lume or Cucitura check(s) failed"; exit 1; }
 echo "::notice::Fold Taskbar ran in every shape without a crash"
 exit 0
