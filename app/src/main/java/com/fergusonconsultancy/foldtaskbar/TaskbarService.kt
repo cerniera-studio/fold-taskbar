@@ -73,6 +73,10 @@ class TaskbarService : AccessibilityService(), CapsuleActions, DragListener, Gri
     /** While collapsing or expanding, the point the capsules fold into or grow out of. */
     private var morphTarget: Pair<Float, Float>? = null
     private val settling = mutableSetOf<Int>()
+    /** Stallo: the app whose own place the bar is in now (null: the usual place), and the offer beside the bar. */
+    private var stalled: String? = null
+    private var ticket: StalloTicket? = null
+    private var ticketFor: String? = null
 
     /** Apps with a window on screen right now, the focused one first. */
     @Volatile private var onScreen: List<String> = emptyList()
@@ -184,6 +188,7 @@ class TaskbarService : AccessibilityService(), CapsuleActions, DragListener, Gri
         noRecents = homes + hidePackages
         fluidoCheck()
         Prefs.of(this).registerOnSharedPreferenceChangeListener(this)
+        Stallo.offer = { pkg -> main.removeCallbacks(showOffer); offerPkg = pkg; main.postDelayed(showOffer, OFFER_AFTER_MS) }
         getSystemService(DisplayManager::class.java).registerDisplayListener(displayListener, main)
         running = true
         instance = this
@@ -214,7 +219,8 @@ class TaskbarService : AccessibilityService(), CapsuleActions, DragListener, Gri
                 keyboardTop != null -> "beside the keyboard"
                 else -> "already in view"
             }
-            if (Prefs.collapsed(this) != null) expand()
+            // Calling the bar back is not choosing a place, so it never offers Only in this app
+            if (Prefs.collapsed(this) != null) Stallo.quietly { expand() }
             if (keyboardTop != null) keyboardOverride = true
             if (systemInFront) { ignoredSystemId = systemId; systemInFront = false }
             returnFromRecede(gentle = false)
@@ -260,6 +266,8 @@ class TaskbarService : AccessibilityService(), CapsuleActions, DragListener, Gri
         instance = null
         runCatching { getSystemService(android.hardware.SensorManager::class.java)?.unregisterListener(this) }
         runCatching { Prefs.of(this).unregisterOnSharedPreferenceChangeListener(this) }
+        Stallo.offer = null; Stallo.front = null; Stallo.expire()
+        main.removeCallbacks(showOffer); removeTicket()
         runCatching { getSystemService(DisplayManager::class.java).unregisterDisplayListener(displayListener) }
         runCatching { unregisterReceiver(revealReceiver) }
         runCatching { unregisterReceiver(askReceiver) }
@@ -313,7 +321,7 @@ class TaskbarService : AccessibilityService(), CapsuleActions, DragListener, Gri
     }
 
     override fun onSharedPreferenceChanged(p: SharedPreferences?, key: String?) {
-        if (key == "presence") main.post { restIfTrim(); listenForScrolls() }
+        if (key == Stallo.PRESENCE || (key != null && key.startsWith("stallo|") && key.endsWith("|" + Stallo.PRESENCE))) main.post { restIfTrim(); listenForScrolls() }
         if (key == "live_music") main.post { liveCheck(); fluidoCheck() }
         if (key == Prefs.BUIO) main.post { liveCheck(); if (!Prefs.buio(this)) buioSince = 0L }
         if (key == Prefs.CUCITURA) main.post { liveCheck() }
@@ -675,6 +683,7 @@ class TaskbarService : AccessibilityService(), CapsuleActions, DragListener, Gri
     /** Main thread. Cheap when nothing has changed. */
     private fun apply() {
         if (!::wm.isInitialized) return
+        followFront()
         onScreen.firstOrNull()?.let { senso?.front(it); nodoCues.front(it) }
         statusPx = statusInset()
         recordRecents()
@@ -897,7 +906,7 @@ class TaskbarService : AccessibilityService(), CapsuleActions, DragListener, Gri
             showHost(host, want)
         }
         entering = false
-        if (!on) closePanels()
+        if (!on) { closePanels(); removeTicket() }
     }
 
     // ---- Live (3 Nov 2026): now playing, and status in full screen ---------------------------
@@ -1626,6 +1635,7 @@ class TaskbarService : AccessibilityService(), CapsuleActions, DragListener, Gri
 
     override fun onDragStart(host: BarHost) {
         lumeQuiet(drag = true)
+        removeTicket()
         closePanels()
         main.removeCallbacks(autoHideNow)
         val lp = host.layoutParams as WindowManager.LayoutParams
@@ -1725,6 +1735,12 @@ class TaskbarService : AccessibilityService(), CapsuleActions, DragListener, Gri
     /** Saves the spot and glides the capsule there on the landing curve. */
     private fun settle(i: Int, host: BarHost, fx: Float, fy: Float, vertical: Boolean) {
         Prefs.setSpot(this, Prefs.shape(this), i, Prefs.Spot(fx, fy, vertical))
+        glide(i, host, fx, fy)
+        if (Prefs.autoHide(this) && revealed) scheduleAutoHide()
+    }
+
+    /** Glides capsule [i] to ([fx], [fy]) on the landing curve, saving nothing. */
+    private fun glide(i: Int, host: BarHost, fx: Float, fy: Float) {
         val lp = host.layoutParams as WindowManager.LayoutParams
         val fromX = lp.x; val fromY = lp.y
         host.measure(View.MeasureSpec.UNSPECIFIED, View.MeasureSpec.UNSPECIFIED)
@@ -1744,12 +1760,164 @@ class TaskbarService : AccessibilityService(), CapsuleActions, DragListener, Gri
             doOnEnd { settling -= i; place(i); attachDrawer() }
             start()
         }
-        if (Prefs.autoHide(this) && revealed) scheduleAutoHide()
     }
 
     private fun ValueAnimator.doOnEnd(block: () -> Unit) = addListener(object : android.animation.AnimatorListenerAdapter() {
         override fun onAnimationEnd(animation: android.animation.Animator) = block()
     })
+
+    // ---- Stallo (21 Dec 2026): a seat kept for one app --------------------------------------
+    // Move the bar, collapse it or change In apps while an app is in front, and choose "Only in
+    // this app": it goes back there every time that app comes forward, and to the usual place
+    // everywhere else. Stallo.kt keeps the places; this follows the app in front and shows the offer.
+
+    private var offerPkg: String? = null
+    private val showOffer = Runnable { offerPkg?.let(::offerStall) }
+
+    /**
+     * Tells Stallo which app is in front (never the home screen or this app's settings) and, when
+     * that changes whose place the bar should be in, takes it there.
+     */
+    private fun followFront() {
+        val f = onScreen.firstOrNull()?.takeIf { it !in homes && it != packageName && it !in hidePackages }
+        val arrived = f != Stallo.front
+        if (arrived) {
+            Stallo.front = f
+            // Leaving the app ends its offer: the change stays everywhere, as it always did
+            Stallo.expire()
+            if (ticketFor != null && ticketFor != f) dismissTicket()
+        }
+        val now = Stallo.active(Stallo.store(this))
+        if (now != stalled) {
+            stalled = now
+            restall(now, arrived)
+        }
+    }
+
+    /** The bar takes up [pkg]'s own place (or the usual one, for null): its spots, its tab and its In apps choice. */
+    private fun restall(pkg: String?, arrived: Boolean) {
+        EventLog.add(this, if (pkg != null) "Stallo: ${apps.entry(pkg)?.label ?: pkg}'s own place" else "Stallo: the usual place")
+        val shape = Prefs.shape(this)
+        hosts.forEachIndexed { i, host ->
+            val spot = spotFor(shape, i)
+            capsules.getOrNull(i)?.let { if (it.vertical != spot.vertical) it.vertical = spot.vertical }
+            if (host.dragging || i in settling) return@forEachIndexed
+            if (barOn && host.visibility == View.VISIBLE && host.isAttachedToWindow) glide(i, host, spot.fx, spot.fy) else place(i)
+        }
+        // Going into or out of a tab grows out of it or folds into it, as a fling does
+        tabCentre()?.let { morphTarget = it; main.postDelayed({ morphTarget = null }, 400) }
+        // How it shows. Kept or given back in place (from the plaque or the menu), the bar
+        // stays as it is in the hand; arriving in another app, it takes up that app's way
+        listenForScrolls()
+        if (arrived) { revealed = false; restIfTrim(); scheduleRest() }
+    }
+
+    /** The plaque beside the bar: "Only in <app>", for a few seconds after a change made in front of it. */
+    private fun offerStall(pkg: String) {
+        if (!Stallo.offering(pkg) || Stallo.front != pkg || !barOn || !isMainScreen()) return
+        val label = apps.entry(pkg)?.label?.toString() ?: return
+        val t = ticket?.takeIf { ticketFor == pkg } ?: run {
+            removeTicket()
+            StalloTicket(this, Prefs.finish(this), apps.icon(pkg), label) { keepStall(pkg, label) }.also { v ->
+                v.measure(View.MeasureSpec.UNSPECIFIED, View.MeasureSpec.UNSPECIFIED)
+                v.alpha = 0f
+                add(v, params(Gravity.TOP or Gravity.START, 0, 0))
+                ticket = v; ticketFor = pkg
+            }
+        }
+        val (dx, dy) = placeTicket(t)
+        t.translationX = dx * dp(8); t.translationY = dy * dp(8)
+        t.animate().alpha(1f).translationX(0f).translationY(0f).setDuration(Curves.OPEN_MS).setInterpolator(Curves.OPEN).start()
+        t.run(StalloTicket.OFFER_MS) { Stallo.expire(); dismissTicket() }
+    }
+
+    /**
+     * Sets the plaque beside the bar (or its tab), on the side towards the middle of the screen,
+     * and returns the direction back towards the bar, for it to arrive from and leave towards.
+     */
+    private fun placeTicket(t: View): Pair<Float, Float> {
+        val s = screen()
+        val pad = dp(10)
+        val a = Prefs.collapsed(this)?.let { tabRect(it.first, it.second) } ?: run {
+            val r = Rect()
+            hosts.forEach { h ->
+                val lp = h.layoutParams as? WindowManager.LayoutParams ?: return@forEach
+                val (w, hh) = hostSize(h)
+                val one = Rect(lp.x + pad, lp.y + pad, lp.x + w - pad, lp.y + hh - pad)
+                if (r.isEmpty) r.set(one) else r.union(one)
+            }
+            r
+        }
+        if (a.isEmpty) return 0f to 0f
+        val tw = t.measuredWidth; val th = t.measuredHeight
+        val gap = dp(12)
+        val edge = mapOf('L' to a.left, 'R' to s.width() - a.right, 'T' to a.top, 'B' to s.height() - a.bottom).minBy { it.value }.key
+        val (x, y) = when (edge) {
+            'L' -> a.right + gap to a.centerY() - th / 2
+            'R' -> a.left - gap - tw to a.centerY() - th / 2
+            'T' -> a.centerX() - tw / 2 to a.bottom + gap
+            else -> a.centerX() - tw / 2 to a.top - gap - th
+        }
+        val m = dp(8)
+        val lp = t.layoutParams as? WindowManager.LayoutParams ?: return 0f to 0f
+        lp.x = x.coerceIn(m, (s.width() - tw - m).coerceAtLeast(m))
+        lp.y = y.coerceIn(statusInset() + m, (s.height() - navInset() - th - m).coerceAtLeast(statusInset() + m))
+        runCatching { wm.updateViewLayout(t, lp) }
+        return when (edge) { 'L' -> -1f to 0f; 'R' -> 1f to 0f; 'T' -> 0f to -1f; else -> 0f to 1f }
+    }
+
+    private fun keepStall(pkg: String, label: String) {
+        Stallo.keep(Stallo.store(this), pkg)
+        EventLog.add(this, "Stallo: kept for $label")
+        main.postDelayed({ if (ticketFor == pkg) dismissTicket() }, StalloTicket.KEPT_MS)
+        main.removeCallbacks(applyNow); main.post(applyNow)
+    }
+
+    /** The plaque leaves towards the bar. */
+    private fun dismissTicket() {
+        val t = ticket ?: return
+        t.stop()
+        ticket = null; ticketFor = null
+        val lp = t.layoutParams as? WindowManager.LayoutParams
+        val back = if (lp != null && isAttached(t)) placeTicketDirection(lp, t) else (0f to 0f)
+        t.animate().alpha(0f).translationX(back.first * dp(6)).translationY(back.second * dp(6))
+            .setDuration(Curves.CLOSE_MS).setInterpolator(Curves.CLOSE).withEndAction { remove(t) }.start()
+    }
+
+    private fun isAttached(v: View) = v.isAttachedToWindow
+
+    /** Which way the bar lies from the plaque, read from where the plaque sits. */
+    private fun placeTicketDirection(lp: WindowManager.LayoutParams, t: View): Pair<Float, Float> {
+        val s = screen()
+        val cx = lp.x + t.width / 2f; val cy = lp.y + t.height / 2f
+        val d = mapOf('L' to cx, 'R' to s.width() - cx, 'T' to cy, 'B' to s.height() - cy).minBy { it.value }.key
+        return when (d) { 'L' -> -1f to 0f; 'R' -> 1f to 0f; 'T' -> 0f to -1f; else -> 0f to 1f }
+    }
+
+    private fun removeTicket() {
+        val t = ticket ?: return
+        t.stop(); t.animate().cancel()
+        remove(t)
+        ticket = null; ticketFor = null
+    }
+
+    /** The menu's row for the app in front: keep the bar's place for it, or give it back. */
+    private fun stalloRow(): Array<Pair<CharSequence, () -> Unit>> {
+        val pkg = Stallo.front ?: return emptyArray()
+        val label = apps.entry(pkg)?.label?.toString() ?: return emptyArray()
+        val store = Stallo.store(this)
+        return if (pkg in Stallo.apps(store)) arrayOf<Pair<CharSequence, () -> Unit>>("Back to usual place in $label" to {
+            closeMenu()
+            Stallo.release(store, pkg)
+            EventLog.add(this, "Stallo: $label back to the usual place")
+            main.removeCallbacks(applyNow); main.post(applyNow); Unit
+        }) else arrayOf<Pair<CharSequence, () -> Unit>>("Only in $label" to {
+            closeMenu()
+            Stallo.keep(store, pkg)
+            EventLog.add(this, "Stallo: kept for $label (from the menu)")
+            main.removeCallbacks(applyNow); main.post(applyNow); Unit
+        })
+    }
 
     // ---- Collapsed to a tab -------------------------------------------------------
 
@@ -2549,6 +2717,9 @@ class TaskbarService : AccessibilityService(), CapsuleActions, DragListener, Gri
                     collapseTo(edge, along.coerceIn(0.08f, 0.92f))
                 }
             },
+            // Stallo (21 Dec 2026): the app in front can keep the bar's place and In apps choice for
+            // itself, or give them back. The same words as Taskbar settings' Only in this app list
+            *stalloRow(),
             // Show on unfold: the same choice, in the same words, as in Taskbar settings. Shown
             // only where it applies, and the menu opens again on the new value
             *(if (Prefs.unfoldShowApplies(this)) arrayOf("Show on unfold: ${Prefs.unfoldShow(this).label}" to {
@@ -3288,6 +3459,8 @@ class TaskbarService : AccessibilityService(), CapsuleActions, DragListener, Gri
     companion object {
         /** How long a change of screen shape or insets must hold before the bar moves for it. */
         const val SETTLE_MS = 320L
+        /** Stallo's offer waits for the bar to land (its settle takes 240ms) before it appears beside it. */
+        const val OFFER_AFTER_MS = 280L
         /** How long after the last scroll a receded bar waits before returning. */
         const val RECEDE_HOLD_MS = 700L
         /** While the bar is hidden on the unfolded, unlocked main screen, how often it looks again. */

@@ -47,6 +47,8 @@ class MainActivity : Activity() {
     private lateinit var recedeOptions: LinearLayout
     private lateinit var hideOptions: LinearLayout
     private lateinit var unfoldOptions: LinearLayout
+    /** Stallo (21 Dec 2026): the apps that keep their own place. */
+    private lateinit var stalloCard: Card
     private lateinit var unfoldDetail: TextView
 
     /** A slider of whole numbers with the line explaining it, as one row of a card. */
@@ -75,6 +77,7 @@ class MainActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        Stallo.front = null
         Crash.install(this, "Fold Taskbar")
         if (Crash.show(this, "Fold Taskbar")) return
         // Tests: show Dittico's leaf over whatever was in front (the emulator cannot fold)
@@ -208,6 +211,10 @@ class MainActivity : Activity() {
             row(Row(this@MainActivity, "Always in full", "Off, the home screen follows the In apps choice",
                 Toggle(this@MainActivity, Prefs.homeInFull(this@MainActivity)) { Prefs.setHomeInFull(this@MainActivity, it) }))
         }, px(0))
+        // Stallo (21 Dec 2026): the apps that keep their own place, in the bar menu's words
+        screen.add(text("Only in this app", 14f, Kit.MUTED, 450).apply { setPadding(px(4), px(22), 0, px(8)) })
+        stalloCard = Card(this)
+        screen.add(stalloCard, px(0))
         // Buio in sala (5 Dec 2026): the bar's presence while a video plays full screen
         screen.add(text("During a full-screen video", 14f, Kit.MUTED, 450).apply { setPadding(px(4), px(22), 0, px(8)) })
         screen.add(Card(this).apply {
@@ -429,9 +436,34 @@ class MainActivity : Activity() {
 
     override fun onResume() {
         super.onResume()
+        // Settings always show the usual place, even in the moment before the bar sees them in front
+        Stallo.front = null
         if (!::screen.isInitialized) return
         refresh()
         paintPresence()
+        paintStallo()
+    }
+
+    /**
+     * Stallo's list: each app with its own place, and the way back to the usual place. The same
+     * words as the bar's menu ("Only in …", "Back to usual place"), so the two never disagree.
+     */
+    private fun paintStallo() {
+        stalloCard.removeAllViews()
+        val store = Stallo.store(this)
+        val kept = Stallo.apps(store)
+        if (kept.isEmpty()) {
+            stalloCard.row(Row(this, "No app has its own place", STALLO_SUB, null))
+            return
+        }
+        kept.forEach { pkg ->
+            val label = runCatching { packageManager.getApplicationLabel(packageManager.getApplicationInfo(pkg, 0)).toString() }.getOrDefault(pkg)
+            stalloCard.row(Row(this, label, "Has its own place and its own In apps choice", endValue("Back to usual place", Kit.CHAMPAGNE)) {
+                Stallo.release(store, pkg)
+                EventLog.add(this, "Stallo: $label back to the usual place (from settings)")
+                paintStallo()
+            })
+        }
     }
 
     private fun paintPresence() {
@@ -766,12 +798,14 @@ class MainActivity : Activity() {
             "The active-app pill" to "Adaptive. It reads the glass beneath it, zone by zone, and takes whichever tone stands out: light champagne with a soft glow and a dark ring over dark glass, deep bronze with a light ring over light glass. It is a little longer and thicker than before, and it still travels between apps as a liquid. It lives in its own strip beneath the icon, with its ring and glow kept inside it, so it never touches the icon or the bar's rim, flat or upright.",
             "Two handles" to "With the hinge pair, each half has its own handle: the grid button and a grip of six dots. Hold either and slide to move that half alone.",
         )
+        const val STALLO_SUB = "Move the bar, collapse it or change In apps while an app is in front, then tap Only in that app beside the bar. It goes back there every time that app comes forward, and to your usual place everywhere else. Holding the grid button offers the same"
         const val BUIO_SUB = "The bar sinks into its line of trim and dims, as the lights go down for the film. Pause, or swipe up where it sits, and it comes back. Not with Hide, which keeps it out of the picture already"
         const val CUCITURA_SUB = "While something plays, run a finger along the crease of the main screen: the lower third is volume, the upper third moves through the video or track. Turned on its side, left and right. A click at every step"
         val GUIDE = listOf(
             "Switching" to "Tap an app to switch to it. Hold an app for its menu: pin, pair and more.",
             "Moving the bar" to "Hold the grid button or the grip and slide. Let go near an edge and it docks, upright on the sides. Near the crease it centres on it. Throw it mostly off the screen to collapse it to a tab.",
             "Split screen and pop-ups" to "Press an app and slide it out of the bar for a split screen, or to the centre for a pop-up. In the grid, hold, then slide.",
+            "Only in this app" to "Move the bar, collapse it or change In apps while an app is in front, and a small plaque beside the bar offers Only in that app for a few seconds. Tap it and that place and choice are kept for that app: the bar goes back there each time it comes forward, and everywhere else it is where it usually is. Changes made in that app afterwards stay its own. Hold the grid button for Only in this app at any time, or Back to usual place. The home screen always has the usual place.",
             "Buio in sala" to "While a video plays full screen the bar is a faint line of trim. Pause the video and it comes back; or swipe up where it sits, and it sinks again after a few seconds untouched.",
             "Cucitura" to "The crease is a control while music or a video plays. Held upright, the lower third is volume and the upper third scrubs; on its side, the left third and the right. Up, or right, is always more. In a full-screen video just slide; anywhere else rest your finger on the crease until it clicks, then slide, so scrolling still works. Taps and flicks there are handed to the app beneath. If a player doesn't allow its place to be moved, only volume is there.",
             "Dittico" to "Split the screen between two apps, hold the grid button and save them as a pair. Then unfold slowly while either is in front, and tap its partner on the empty half to split the screen.",

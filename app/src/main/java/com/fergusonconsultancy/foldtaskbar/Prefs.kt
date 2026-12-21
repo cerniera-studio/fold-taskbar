@@ -166,12 +166,14 @@ object Prefs {
     /** Where a capsule sits: its centre as fractions of the screen, and whether it stands upright. */
     data class Spot(val fx: Float, val fy: Float, val vertical: Boolean)
 
-    fun spot(c: Context, shape: Shape, index: Int): Spot? = of(c).getString("spot_${shape}_$index", null)
+    // Stallo (21 Dec 2026): the spots, the tab and the In apps choice are read and written through
+    // Stallo, so while an app with its own place is in front they are that app's.
+    fun spot(c: Context, shape: Shape, index: Int): Spot? = Stallo.read(Stallo.store(c), "spot_${shape}_$index")
         ?.split(',')?.takeIf { it.size == 3 }
         ?.let { runCatching { Spot(it[0].toFloat(), it[1].toFloat(), it[2] == "v") }.getOrNull() }
 
     fun setSpot(c: Context, shape: Shape, index: Int, s: Spot) =
-        of(c).edit().putString("spot_${shape}_$index", "${s.fx},${s.fy},${if (s.vertical) "v" else "h"}").apply()
+        Stallo.write(Stallo.store(c), "spot_${shape}_$index", "${s.fx},${s.fy},${if (s.vertical) "v" else "h"}")
 
     fun resetSpots(c: Context) = of(c).edit().apply {
         of(c).all.keys.filter { it.startsWith("spot_") }.forEach { remove(it) }
@@ -179,13 +181,12 @@ object Prefs {
     }.apply()
 
     /** Collapsed to a tab: which edge (L, T, R, B) and how far along it, 0 to 1. Null when expanded. */
-    fun collapsed(c: Context): Pair<Char, Float>? = of(c).getString(COLLAPSED, null)
+    fun collapsed(c: Context): Pair<Char, Float>? = Stallo.read(Stallo.store(c), COLLAPSED)
         ?.split(',')?.takeIf { it.size == 2 }
         ?.let { runCatching { it[0][0] to it[1].toFloat() }.getOrNull() }
 
-    fun setCollapsed(c: Context, v: Pair<Char, Float>?) = of(c).edit().apply {
-        if (v == null) remove(COLLAPSED) else putString(COLLAPSED, "${v.first},${v.second}")
-    }.apply()
+    fun setCollapsed(c: Context, v: Pair<Char, Float>?) =
+        Stallo.write(Stallo.store(c), COLLAPSED, v?.let { "${it.first},${it.second}" })
 
     /** How an app arrives when you switch to it. */
     /** Experimental: hand dragged apps to Android's own split-screen drop zones. */
@@ -251,7 +252,7 @@ object Prefs {
         val p = of(c)
         // The old Auto-hide switch becomes the Hide presence, once
         if (p.getBoolean(AUTO_HIDE, false)) { p.edit().remove(AUTO_HIDE).putString("presence", Presence.HIDE.name).apply(); return Presence.HIDE }
-        return runCatching { Presence.valueOf(p.getString("presence", null)!!) }.getOrDefault(Presence.RECEDE)
+        return runCatching { Presence.valueOf(Stallo.read(Stallo.store(c), Stallo.PRESENCE)!!) }.getOrDefault(Presence.RECEDE)
     }
 
     /**
@@ -260,7 +261,7 @@ object Prefs {
      */
     fun homeInFull(c: Context) = of(c).getBoolean("home_in_full", true)
     fun setHomeInFull(c: Context, v: Boolean) = of(c).edit().putBoolean("home_in_full", v).apply()
-    fun setPresence(c: Context, v: Presence) = of(c).edit().putString("presence", v.name).apply()
+    fun setPresence(c: Context, v: Presence) = Stallo.write(Stallo.store(c), Stallo.PRESENCE, v.name)
 
     /** Show on unfold: only Hide and Trim take the bar out of full view, so only they use it. */
     fun unfoldShow(c: Context) = runCatching { UnfoldShow.valueOf(of(c).getString("unfold_show", null)!!) }.getOrDefault(UnfoldShow.FULL)

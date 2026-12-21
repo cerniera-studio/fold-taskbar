@@ -41,6 +41,12 @@ The crease is a control the hand can feel. While music or a video plays on the o
 - Seen as a champagne saddle stitch along the fold and a small plate with the figure, only while a finger is on it, and for the first five times something starts playing.
 - With nothing playing the strips do not exist. Main screen only: the cover keeps One UI's back gesture.
 
+## Stallo (21 Dec 2026)
+
+*A stall; a seat kept for someone.* Move the bar, collapse it or change In apps while one app is in front, and a small plaque in the bar's finish appears beside it for six seconds: **Only in WhatsApp** (the app's icon, its name, and a champagne hairline draining while the offer lasts). Tap it and that place, tab and In apps choice are kept for that app. The bar goes back there every time the app comes forward, and to your usual place everywhere else. Changes made in that app afterwards stay its own. Holding the grid button offers **Only in …** or **Back to usual place in …** at any time; Taskbar settings lists the apps under Showing the bar → Only in this app. The home screen and the settings always use the usual place.
+
+Also on 21 Dec: Rosso's and Carbonio's clear-coat reflection is a soft line of light (a fine core with a bloom that dies away) instead of a solid stick, and Rosso's flake is a faint sparkle in the light rather than separate white specks.
+
 ## Spia (16 Nov 2026)
 
 A car's tell-tale lamps in the bar's trim, at its outer end beside now playing. One small lamp per person or kind of thing, lit until its notification is dealt with (opened, cleared here, swiped in the shade or read in its app):
