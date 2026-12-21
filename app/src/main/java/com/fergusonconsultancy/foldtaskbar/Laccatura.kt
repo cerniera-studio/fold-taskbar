@@ -75,11 +75,15 @@ class Laccatura(private val context: Context) {
             val n = 96
             val px = IntArray(n * n)
             val r = Seed(seed)
-            repeat(n * n / 34) {
+            // Stallo's clean-up (21 Dec 2026): at 60 to 170 of alpha, mostly champagne, each flake
+            // read as a white speck, dust on the paint rather than metal in it. Real flake is never
+            // seen one by one at arm's length, only as a sparkle in the light: more flakes, each
+            // far fainter, and most of them the paint's own red catching the light
+            repeat(n * n / 22) {
                 val i = (r.next() * (n * n - 1)).toInt()
-                val a = (60 + r.next() * 110).toInt()
-                val warm = r.next() < 0.62f
-                val rgb = if (warm) 0xF6D9A8 else 0xFF6A52
+                val a = (22 + r.next() * 58).toInt()
+                val warm = r.next() < 0.40f
+                val rgb = if (warm) 0xF0CF9C else 0xE85A4C
                 px[i] = (a shl 24) or rgb
             }
             return Bitmap.createBitmap(px, n, n, Bitmap.Config.ARGB_8888)
@@ -161,8 +165,8 @@ class Laccatura(private val context: Context) {
         local.set(0f, 0f, len, thick)
         val tex = textures.coerceIn(0f, 1f)
         when (finish) {
-            Finish.ROSSO -> { depth(canvas, len, thick, 0x47); flake(canvas, len, u, tex, light, sx, sy); clearCoat(canvas, len, thick, radius, u, sy, 0x99) }
-            Finish.CARBONIO -> { twill(canvas, tex, light, sx); depth(canvas, len, thick, 0x38); clearCoat(canvas, len, thick, radius, u, sy, 0x73) }
+            Finish.ROSSO -> { depth(canvas, len, thick, 0x47); flake(canvas, len, u, tex, light, sx, sy); clearCoat(canvas, len, thick, radius, u, sy, 0x9A, 0x30) }
+            Finish.CARBONIO -> { twill(canvas, tex, light, sx); depth(canvas, len, thick, 0x38); clearCoat(canvas, len, thick, radius, u, sy, 0x6A, 0x22) }
             Finish.SMOKE -> polishedEdge(canvas, len, thick, radius, u, light)
             else -> Unit
         }
@@ -189,7 +193,7 @@ class Laccatura(private val context: Context) {
         val pool = LinearGradient(cx - half, 0f, cx + half, 0f, intArrayOf(0x1A000000, 0xFF000000.toInt(), 0x1A000000),
             floatArrayOf(0f, 0.5f, 1f), Shader.TileMode.CLAMP)
         val w = (0.5f + 0.5f * cos(sx * 9f + sy * 5f))
-        val k = (if (light) 0.48f else 0.58f) * tex
+        val k = (if (light) 0.44f else 0.50f) * tex
         for ((bmp, weight) in listOf(flakeA to w, flakeB to 1f - w)) {
             val b = bmp ?: continue
             texture.shader = ComposeShader(BitmapShader(b, Shader.TileMode.REPEAT, Shader.TileMode.REPEAT), pool, PorterDuff.Mode.DST_IN)
@@ -214,22 +218,38 @@ class Laccatura(private val context: Context) {
     }
 
     /**
-     * The clear coat's one reflection: a sharp band of warm light high on the panel, like a
-     * window caught in lacquer, fading towards its ends. Fine on the bar, never fat on the grid.
+     * The clear coat's one reflection: light caught in the lacquer high on the panel, like a
+     * window seen in a car's paint, fading towards its ends. Fine on the bar, never fat on the grid.
+     *
+     * Stallo's clean-up (21 Dec 2026): it was a solid round-ended stick at one strength along
+     * most of its length, so on a side bar it read as a painted line (grey over Carbonio, pink
+     * over Rosso) with a dark gutter beside it, not as light. A reflection has no edges: a fine
+     * bright [core] where the light is sharpest, a soft [bloom] either side that falls away to
+     * nothing, and a length that swells to its brightest point and dies away on a curve.
      */
-    private fun clearCoat(cv: Canvas, len: Float, thick: Float, radius: Float, u: Float, sy: Float, alpha: Int) {
+    private fun clearCoat(cv: Canvas, len: Float, thick: Float, radius: Float, u: Float, sy: Float, core: Int, bloom: Int) {
         val bandH = minOf(thick * 0.075f, 4f * dp).coerceAtLeast(1.5f * dp)
         val top = minOf(thick * (0.14f + 0.04f * (sy - 0.5f).coerceIn(-1f, 1f)), 9f * dp).coerceAtLeast(1.2f * dp)
         val inset = radius * 0.55f
-        val half = (len * 0.27f).coerceAtMost((len - 2 * inset) / 2f).coerceAtLeast(0f)
+        val half = (len * 0.30f).coerceAtMost((len - 2 * inset) / 2f).coerceAtLeast(0f)
         val cx = (u * len).coerceIn(inset + half, (len - inset - half).coerceAtLeast(inset + half))
         if (half <= 1f) return
         val warm = 0xFFF4E2
-        p.shader = LinearGradient(cx - half, 0f, cx + half, 0f,
-            intArrayOf(warm, (alpha shl 24) or warm, (alpha shl 24) or warm, warm),
-            floatArrayOf(0f, 0.34f, 0.66f, 1f), Shader.TileMode.CLAMP)
-        val band = RectF(cx - half, top, cx + half, top + bandH)
-        cv.drawRoundRect(band, bandH / 2, bandH / 2, p)
+        fun a(v: Float) = ((v.coerceIn(0f, 255f)).toInt() shl 24) or warm
+        // Across the bar: the core, then the bloom, then nothing
+        val c = top + bandH / 2f
+        val coreW = bandH * 0.32f
+        val reach = bandH * 2.6f
+        val across = LinearGradient(0f, c - reach, 0f, c + reach,
+            intArrayOf(a(0f), a(bloom * 0.35f), a(bloom.toFloat()), a(core * 0.85f), a(core.toFloat()), a(core * 0.85f), a(bloom.toFloat()), a(bloom * 0.35f), a(0f)),
+            floatArrayOf(0f, 0.19f, 0.5f - coreW * 1.8f / (2 * reach), 0.5f - coreW / (2 * reach), 0.5f, 0.5f + coreW / (2 * reach), 0.5f + coreW * 1.8f / (2 * reach), 0.81f, 1f),
+            Shader.TileMode.CLAMP)
+        // Along it: swelling to the brightest point and dying away, never a plateau
+        val along = LinearGradient(cx - half, 0f, cx + half, 0f,
+            intArrayOf(0x00000000, 0x29000000, 0x9E000000.toInt(), 0xFF000000.toInt(), 0x9E000000.toInt(), 0x29000000, 0x00000000),
+            floatArrayOf(0f, 0.19f, 0.35f, 0.5f, 0.65f, 0.81f, 1f), Shader.TileMode.CLAMP)
+        p.shader = ComposeShader(across, along, PorterDuff.Mode.DST_IN)
+        cv.drawRect(cx - half, c - reach, cx + half, c + reach, p)
         p.shader = null
     }
 
