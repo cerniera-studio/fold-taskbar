@@ -21,9 +21,9 @@ Things the emulator can't show, checked by hand on the Galaxy Z Fold 8 Ultra. Of
 ## Cucitura
 
 - [ ] In the dark with a video playing, the crease is found and followed by fingertip ten times out of ten
-- [ ] The detents are felt clearly while sound is playing, the fifth a little firmer and the ends firmest
+- [x] The detents are felt clearly while sound is playing, the fifth a little firmer and the ends firmest
 - [ ] Full-screen video: sliding on the crease turns the volume (lower third) and scrubs (upper third)
 - [ ] Music over another app: a rest clicks, then slides; an ordinary scroll from the crease still scrolls
 - [ ] A tap on something lying on the crease while music plays still reaches it (the switch did not need turning off and on after the update)
 - [ ] Turned on its side: left third volume, right third scrub, and One UI's back swipe is untouched
-- [ ] The cover screen is exactly as before
+- [x] The cover screen is exactly as before
