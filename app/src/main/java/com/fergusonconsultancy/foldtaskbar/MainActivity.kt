@@ -320,7 +320,7 @@ class MainActivity : Activity() {
             orientation = LinearLayout.VERTICAL
             addView(eyebrow("Riserva"))
             addView(Card(this@MainActivity).apply {
-                row(Row(this@MainActivity, "Read the battery for Riserva", "Riserva works out hours left on each screen from how you use them. The bar is always running, so it notes which screen is on and the charge left, and hands each reading to Riserva. Nothing goes anywhere else",
+                row(Row(this@MainActivity, "Read the battery for Riserva", "Riserva works out hours left on each screen from how you use them. The bar is always running, so it notes which screen is on, which app is in front and the charge left, and hands each reading to Riserva. Nothing goes anywhere else",
                     Toggle(this@MainActivity, Prefs.riservaMeter(this@MainActivity)) { Prefs.setRiservaMeter(this@MainActivity, it) }))
             })
         }

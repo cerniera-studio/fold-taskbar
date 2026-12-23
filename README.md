@@ -60,7 +60,7 @@ Tap or hold the lamps for one line each: tap a line to open it, or clear a lamp.
 
 ## Riserva's meter (16 Nov 2026)
 
-When the Riserva app is installed, the bar notes which screen is on (main, cover or off), the charge left and the current, on every change and every five minutes while a screen is on, and hands each reading to Riserva. It does nothing when Riserva is absent, and can be switched off in Settings.
+When the Riserva app is installed, the bar notes which screen is on (main, cover or off), the app in front, the charge left and the current, on every change and every five minutes while a screen is on, and hands each reading to Riserva. A new app is read as it arrives and sent once it has been in front for five seconds (Consumo, 23 Dec 2026). The home screen, the lock screen and two apps side by side name no app. The app's name goes to Riserva and nowhere else. It does nothing when Riserva is absent, and can be switched off in Settings.
 
 ## Settings
 
