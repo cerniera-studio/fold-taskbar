@@ -17,6 +17,7 @@ Things the emulator can't show, checked by hand on the Galaxy Z Fold 8 Ultra. Of
 ## Riserva's meter
 
 - [x] With Riserva installed, the Riserva card appears in Settings and the log says the bar is reading the battery
+- [ ] With Riserva's Consumo build, Riserva stops asking for a Fold Taskbar update within five minutes
 
 ## Cucitura
 
