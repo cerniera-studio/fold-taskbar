@@ -130,6 +130,8 @@ class Meter(private val c: Context, private val front: () -> String = { "" }, pr
         const val TICK_MS = 5 * 60_000L
         /** An app must stay in front this long to be read: less is passing through. */
         const val HOLD_MS = 5_000L
+        /** Android lists Settings among the home screens (its stand-in while the phone starts up), but it is an app like any other. */
+        const val SETTINGS = "com.android.settings"
 
         /**
          * The one app being used, from the apps on screen (the focused one first), or "" for none: the

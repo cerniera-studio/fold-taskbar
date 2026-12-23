@@ -178,7 +178,7 @@ class TaskbarService : AccessibilityService(), CapsuleActions, DragListener, Gri
         }
         liveCheck()
         Spia.watch(spiaChanged)
-        meter = Meter(this, { Meter.using(onScreen, noRecents, locked()) }) { isMainScreen() }
+        meter = Meter(this, { Meter.using(onScreen, noRecents - Meter.SETTINGS, locked()) }) { isMainScreen() }
         meter.start()
         drawer = AppDrawer(this, wm, apps, onOpenApp = { pkg, v -> fromGrid(pkg, v) }, onHoldApp = { pkg, v -> openMenu(pkg, v) }, drag = this)
         // The bar now stays on the home screen too; only system surfaces such as the
