@@ -11,7 +11,7 @@ permissions:
 jobs:
   launch:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 35
     strategy:
       fail-fast: false
       matrix:
@@ -80,7 +80,7 @@ jobs:
           ram-size: 4096M
           emulator-options: -no-window -gpu ${{ matrix.gpu }} -no-snapshot -noaudio -no-boot-anim -camera-back none -camera-front none
           disable-animations: false
-          script: bash .github/launch.sh && bash .github/windows.sh
+          script: bash .github/launch.sh && bash .github/showcase.sh && bash .github/windows.sh
 
       - name: Publish screenshots to the screens branch
         if: always()
@@ -93,5 +93,12 @@ jobs:
           [ "${GITHUB_REF_NAME}" = "main" ] || dest="$dest-${GITHUB_REF_NAME//\//-}"
           git init -q -b "$dest"
           git config user.name "Fold Taskbar shapes test"; git config user.email "actions@users.noreply.github.com"
+          # A picture for the site that couldn't be taken this time keeps the last good one (24 Dec 2026)
+          url="https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}"
+          if git fetch -q --depth 1 "$url" "$dest"; then
+            for f in showcase-{pair,capsule}-{home,allapps}.png showcase-capsule-over-app.png; do
+              [ -s "$f" ] || { git show "FETCH_HEAD:$f" > "$f" 2>/dev/null && echo "kept the last $f" || rm -f "$f"; }
+            done
+          fi
           git add -A && git commit -qm "Screens from ${GITHUB_SHA::7}"
-          git push -qf "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}" "$dest"
+          git push -qf "$url" "$dest"
