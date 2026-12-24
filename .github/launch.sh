@@ -14,9 +14,6 @@ adb shell svc power stayon true; adb shell settings put system screen_off_timeou
 adb logcat -c
 mkdir -p shots
 shot() { alive "$1"; adb exec-out screencap -p > "shots/$1.png"; echo "shot $1"; }
-calm() {  # a slow emulator can raise an "isn't responding" dialog: choose Wait
-  adb shell dumpsys window | grep -q "Application Not Responding" && { tap_text "wait" || adb shell input keyevent KEYCODE_BACK; sleep 2; }; true
-}
 settings() { adb shell am force-stop $PKG; adb shell am start -W -n $PKG/.MainActivity >/dev/null; sleep 6; }
 size() { adb shell wm density $2; adb shell wm size $1; sleep 3; }
 for s in "1-cover-portrait 823x1920 320" "2-cover-landscape 1920x823 320" "3-main-portrait 1503x1568 280" "4-main-landscape 1568x1503 280"; do
@@ -127,8 +124,15 @@ seamlog; need "scrub tells the player to move on" $([ "$(seamlog | sed -n 's/.*s
 # A flick from the crease is the app's: handed on, volume and place untouched
 adb logcat -c; b=$(vol); adb shell input swipe 751 1200 751 950 120; sleep 2; shot "12e-flick-passed-on"
 seamlog; need "a flick is passed on" $(seamlog | grep -q "passed on" && [ "$(vol)" = "$b" ] && echo yes)
-adb logcat -c; adb shell input tap 751 420; sleep 3; shot "12f-tap-passed-on"
-need "a tap is passed on" $(seamlog | grep -q "passed on" && echo yes)
+# Up to three taps: on a busy emulator one can last past the 450 ms that make it a tap, and nothing is said of it
+# (two runs of 24 Dec 2026). A miss is told, and none getting through is still a failure
+passed=
+for try in 1 2 3; do
+  adb logcat -c; adb shell input tap 751 420; sleep 3; [ $try = 1 ] && shot "12f-tap-passed-on"
+  seamlog; seamlog | grep -q "passed on" && { passed=yes; break; }
+  echo "::warning::Cucitura: tap $try wasn't passed on"
+done
+need "a tap is passed on" $passed
 # The film: a slide takes it at once, no rest
 adb shell am start -W -a android.settings.SETTINGS >/dev/null; sleep 3
 play film; sleep 3; adb logcat -c; b=$(vol); adb shell input swipe 751 1180 751 1080 250; sleep 1
@@ -148,70 +152,7 @@ need "nothing playing, nothing there" $([ "$(adb shell dumpsys window windows | 
 play music; sleep 2; size 823x1920 320; sleep 4
 need "never on the cover" $([ "$(adb shell dumpsys window windows | grep -cE 'Window #[0-9]+.*Cucitura')" = 0 ] && echo yes)
 play stop; adb shell cmd notification disallow_listener $PKG/$PKG.MediaListener; sleep 2
-# ---- Pictures for the studio's site (4 Dec 2026): the bar over Solco, as the hinge pair and as the
-# capsule, with sample pinned apps and the all-apps grid open. Nothing here fails the run.
-tap_text() {  # tap the first element whose text or description matches $1 (any case)
-  rm -f ui.xml; for try in 1 2 3; do  # the dump fails while the screen is busy: ask again
-    adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1 && adb pull /sdcard/ui.xml ui.xml >/dev/null 2>&1 && break; sleep 3
-  done
-  [ -f ui.xml ] || { echo "no screen dump for '$1'"; return 1; }
-  b=$(python3 - "$1" <<'PY'
-import re,sys
-x=open('ui.xml',encoding='utf-8').read(); want=sys.argv[1].lower()
-for m in re.finditer(r'<node [^>]*?text="([^"]*)"[^>]*?content-desc="([^"]*)"[^>]*?bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"',x):
-    if want in (m.group(1).lower(), m.group(2).lower()):
-        a,b,c,d=map(int,m.groups()[2:]);print((a+c)//2,(b+d)//2);break
-PY
-)
-  [ -n "$b" ] && { adb shell input tap $b; echo "tapped $1"; return 0; }; echo "no '$1' on screen"; return 1
-}
-size 1503x1568 280
-if [ -f solco.apk ]; then
-  adb install -r solco.apk >/dev/null && echo "Solco installed"
-  # The live picker can't be driven reliably on the emulator, so the home wallpaper is a still of a Solco
-  # style: Solco's own picture of Orbita on the main screen, with the picker's bar and panel cropped away
-  if [ -f solco-wall.png ]; then
-    python3 tools/solco_wall.py
-    adb push wall.png /data/local/tmp/wall.png >/dev/null; adb shell chmod 644 /data/local/tmp/wall.png
-    adb shell run-as $PKG mkdir -p files; adb shell run-as $PKG cp /data/local/tmp/wall.png files/wall.png
-    adb shell am broadcast -a $PKG.SHOWCASE -p $PKG --es wallpaper set >/dev/null; sleep 5
-    adb logcat -d -s FoldTaskbar:* | grep -m1 'showcase wallpaper'
-  fi
-  adb shell input keyevent KEYCODE_HOME; sleep 3
-  echo "wallpaper: $(adb shell dumpsys wallpaper | grep -m1 -o 'mWallpaperComponent=[^ ]*')"; shot "wp-home"
-fi
-# Home, and not before it has really drawn its wallpaper (24 Dec 2026): the pictures had been of black, or of the
-# settings still on top. The launcher can hang (black home, Home ignored), and restarting it is what sometimes
-# hangs it, so it is only restarted when asking hasn't brought it. Fails if home never shows.
-home() {
-  local go="am start -W -a android.intent.action.MAIN -c android.intent.category.HOME" L round try
-  L=$(adb shell cmd package resolve-activity --brief -a android.intent.action.MAIN -c android.intent.category.HOME | tail -1 | cut -d/ -f1)
-  for round in 1 2 3 4; do
-    [ $round -gt 1 ] && [ -n "$L" ] && { echo "restarting the launcher"; adb shell am force-stop "$L"; sleep 2; }
-    adb shell $go >/dev/null; sleep 5; calm
-    [ -f wall.png ] || { sleep 3; return 0; }
-    for try in 1 2 3 4 5 6 7 8; do
-      adb exec-out screencap -p > home.png; python3 tools/home_shows.py home.png wall.png && { sleep 2; return 0; }
-      sleep 3
-    done
-  done
-  echo "::warning::The home screen never drew its wallpaper"; return 1
-}
-# A picture for the site, or none: never one of a black screen
-show() { if [ "$HOME_UP" = 1 ]; then shot "$1"; else echo "::warning::$1 left out: home wasn't showing behind it"; fi; }
-PIN="com.android.settings,com.android.chrome,com.google.android.apps.messaging,com.android.camera2,com.google.android.deskclock,com.google.android.calendar,com.google.android.apps.photos,com.google.android.youtube,com.google.android.gm,com.google.android.apps.maps"
-for shape in PAIR CAPSULE; do
-  adb shell am start -W --activity-clear-top -n $PKG/.MainActivity --es shape $shape --es pinned "$PIN" >/dev/null; sleep 2
-  home && HOME_UP=1 || HOME_UP=0; show "showcase-$(echo $shape | tr A-Z a-z)-home"
-done
-home && HOME_UP=1 || HOME_UP=0; adb shell am broadcast -a $PKG.SHOWCASE -p $PKG --es drawer open >/dev/null; sleep 3; calm; show "showcase-capsule-allapps"
-adb shell am broadcast -a $PKG.SHOWCASE -p $PKG --es drawer close >/dev/null; sleep 1
-adb shell am start -W -a android.settings.SETTINGS >/dev/null; sleep 5; calm; shot "showcase-capsule-over-app"
-adb shell am start -W --activity-clear-top -n $PKG/.MainActivity --es shape PAIR >/dev/null; sleep 2
-home && HOME_UP=1 || HOME_UP=0
-adb shell am broadcast -a $PKG.SHOWCASE -p $PKG --es drawer open >/dev/null; sleep 3; calm; show "showcase-pair-allapps"
-adb shell am broadcast -a $PKG.SHOWCASE -p $PKG --es drawer close >/dev/null; sleep 1
-
+# The pictures for the studio's site are taken after this, on a fresh start: .github/showcase.sh
 adb shell wm size reset; adb shell wm density reset
 adb logcat -d > logcat.txt
 adb shell run-as $PKG cat files/senso.json > shots/senso.json 2>/dev/null
