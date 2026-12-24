@@ -43,13 +43,20 @@ class NodoCues(context: Context) {
         if (pkg == last) return
         last = pkg
         if (pkg !in waiting) return
-        runCatching { app.sendBroadcast(Intent(ACTION).setPackage(NODO).putExtra("app", pkg)) }
+        // Through Nodo's provider, where it can tell who is calling (24 Dec 2026); a Nodo from before
+        // that answers nothing there, and hears the broadcast instead
+        io.execute {
+            val heard = runCatching { app.contentResolver.call(URI, FRONT, pkg, null) }.getOrNull() != null
+            if (!heard) runCatching { app.sendBroadcast(Intent(ACTION).setPackage(NODO).putExtra("app", pkg)) }
+        }
         EventLog.add(app, "Told Nodo: ${pkg.substringAfterLast('.')} opened")
     }
 
     companion object {
         const val NODO = "com.cerniera.nodo"
         const val ACTION = "com.cerniera.nodo.CUE"
+        /** The provider's call: an app Nodo waits for has come to the front. */
+        const val FRONT = "front"
         val URI: Uri = Uri.parse("content://com.cerniera.nodo.cues/apps")
     }
 }
