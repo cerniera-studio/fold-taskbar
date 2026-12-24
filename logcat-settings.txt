@@ -1,0 +1,803 @@
+--------- beginning of main
+12-24 22:07:19.656   765   765 I NoBackGesture: Config changed: newConfig={1.0 310mcc260mnc [en_US] ldltr sw859dp w859dp h872dp 280dpi lrg port finger qwerty/v/v -nav/h winConfig={ mBounds=Rect(0, 0 - 1503, 1568) mAppBounds=Rect(0, 0 - 1503, 1568) mMaxBounds=Rect(0, 0 - 1503, 1568) mDisplayRotation=ROTATION_0 mWindowingMode=fullscreen mDisplayWindowingMode=fullscreen mActivityType=undefined mAlwaysOnTop=undefined mRotation=ROTATION_0} as.2 s.59539 fontWeightAdjustment=0} lastReportedConfig={1.0 310mcc260mnc [en_US] ldltr sw859dp w859dp h812dp 280dpi lrg port finger qwerty/v/v -nav/h winConfig={ mBounds=Rect(0, 0 - 1503, 1568) mAppBounds=Rect(0, 0 - 1503, 1463) mMaxBounds=Rect(0, 0 - 1503, 1568) mDisplayRotation=ROTATION_0 mWindowingMode=fullscreen mDisplayWindowingMode=fullscreen mActivityType=undefined mAlwaysOnTop=undefined mRotation=ROTATION_0} as.2 s.59464 fontWeightAdjustment=0}
+12-24 22:07:19.665  1025  1025 D b/254119092: recreateTaskbar: isTaskbarEnabled=true [dp != null (i.e. mUserUnlocked)]=true FLAG_HIDE_NAVBAR_WINDOW=false dp.isTaskbarPresent=true
+12-24 22:07:19.665  1025  1025 D b/254119092: mActivity and mContext agree taskbarIsPresent=true
+12-24 22:07:19.679  1025  1861 W Parcel  : Expecting binder but got null!
+--------- beginning of system
+12-24 22:07:19.681   484  2248 I RescueParty: Starting to observe: [android], updated namespace: wifi
+12-24 22:07:19.683   484   515 I PackageWatchdog: Syncing state, reason: observing new packages
+12-24 22:07:19.683   484   515 D PackageWatchdog: rescue-party-observer added the following packages to monitor [android]
+12-24 22:07:19.683   484   515 I PackageWatchdog: Syncing state, reason: updated observers
+12-24 22:07:19.683   484   515 I PackageWatchdog: Not pruning observers, elapsed time: 0ms
+12-24 22:07:19.683   484   515 I PackageWatchdog: Saving observer state to file
+12-24 22:07:19.683   484   484 I PackageWatchdog: Syncing health check requests for packages: {}
+12-24 22:07:19.683   484   484 I ExplicitHealthCheckController: Service not ready to get health check supported packages. Binding...
+12-24 22:07:19.753   484   484 I ExplicitHealthCheckController: Explicit health check service is bound
+12-24 22:07:19.763  6056  6162 D EGL_emulation: app_time_stats: avg=168.79ms min=89.56ms max=203.19ms count=6
+12-24 22:07:19.764   341   372 W TransactionTracing: Could not find layer id -1
+12-24 22:07:19.764   341   372 W TransactionTracing: Could not find layer id -1
+12-24 22:07:19.774  7398  7527 I NearbySharing: Screen is already unlocked, skipping invalidate [CONTEXT service_id=194 ]
+12-24 22:07:19.780  1025  1861 E FrameEvents: updateAcquireFence: Did not find frame.
+12-24 22:07:19.782   484   484 I PackageWatchdog: Syncing health check requests for packages: {}
+12-24 22:07:19.782   484   484 I ExplicitHealthCheckController: Service not ready to get health check supported packages. Binding...
+12-24 22:07:19.782   484   484 I ExplicitHealthCheckController: Not binding to service, service already connecting
+12-24 22:07:19.782   484   484 I ExplicitHealthCheckController: Explicit health check service is connected ComponentInfo{com.google.android.ext.services/android.ext.services.watchdog.ExplicitHealthCheckServiceImpl}
+12-24 22:07:19.782   484   484 I ExplicitHealthCheckController: Service initialized, syncing requests
+12-24 22:07:19.782   484   484 I PackageWatchdog: Syncing health check requests for packages: {}
+12-24 22:07:19.782   484   484 D ExplicitHealthCheckController: Getting health check supported packages
+12-24 22:07:19.793   765   850 D EGL_emulation: app_time_stats: avg=285.17ms min=242.12ms max=368.03ms count=4
+12-24 22:07:19.793   484  2248 I ExplicitHealthCheckController: Explicit health check supported packages [PackageConfig{com.google.android.networkstack, 86400000}]
+12-24 22:07:19.793   484  2248 D PackageWatchdog: Received supported packages [PackageConfig{com.google.android.networkstack, 86400000}]
+12-24 22:07:19.793   484  2248 D ExplicitHealthCheckController: Getting health check requested packages
+12-24 22:07:19.801  1438  8300 W TimedProcessReaper: Scheduling killing of process to refresh configuration
+12-24 22:07:19.801   484  1559 I ExplicitHealthCheckController: Explicit health check requested packages []
+12-24 22:07:19.801   484  1559 I ExplicitHealthCheckController: No more health check requests, unbinding...
+12-24 22:07:19.802   484  1559 I ExplicitHealthCheckController: Explicit health check service is unbound
+12-24 22:07:19.805  1438  1438 I PhenotypeBackgroundRecv: Skipping com.google.android.dialer.directboot#com.google.android.dialer which doesn't use ProcessStable flags.
+12-24 22:07:19.855  1025  1037 E IPCThreadState: binder thread pool (15 threads) starved for 237 ms
+12-24 22:07:19.860  1025  1861 W Parcel  : Expecting binder but got null!
+12-24 22:07:19.866   484  2248 I ActivityTaskManager: Config changes=20000400 {1.0 310mcc260mnc [en_US] ldltr sw859dp w859dp h812dp 280dpi lrg port finger qwerty/v/v -nav/h winConfig={ mBounds=Rect(0, 0 - 1503, 1568) mAppBounds=Rect(0, 0 - 1503, 1463) mMaxBounds=Rect(0, 0 - 1503, 1568) mDisplayRotation=ROTATION_0 mWindowingMode=fullscreen mDisplayWindowingMode=fullscreen mActivityType=undefined mAlwaysOnTop=undefined mRotation=ROTATION_0} as.2 s.59543 fontWeightAdjustment=0}
+12-24 22:07:19.873   484  2248 W ActivityTaskManager: Current config: {1.0 310mcc260mnc [en_US] ldltr sw859dp w859dp h872dp 280dpi lrg port finger qwerty/v/v -nav/h winConfig={ mBounds=Rect(0, 0 - 1503, 1568) mAppBounds=Rect(0, 0 - 1503, 1568) mMaxBounds=Rect(0, 0 - 1503, 1568) mDisplayRotation=ROTATION_0 mWindowingMode=fullscreen mDisplayWindowingMode=fullscreen mActivityType=undefined mAlwaysOnTop=undefined mRotation=ROTATION_0} as.2 s.59543 fontWeightAdjustment=0} unchanged for IME proc com.google.android.inputmethod.latin
+12-24 22:07:19.882   484  2248 I WindowManager: Override config changes=20000400 {1.0 310mcc260mnc [en_US] ldltr sw859dp w859dp h812dp 280dpi lrg port finger qwerty/v/v -nav/h winConfig={ mBounds=Rect(0, 0 - 1503, 1568) mAppBounds=Rect(0, 0 - 1503, 1463) mMaxBounds=Rect(0, 0 - 1503, 1568) mDisplayRotation=ROTATION_0 mWindowingMode=fullscreen mDisplayWindowingMode=fullscreen mActivityType=undefined mAlwaysOnTop=undefined mRotation=ROTATION_0} as.2 s.59543 fontWeightAdjustment=0} for displayId=0
+12-24 22:07:19.889  7398  7467 I NearbySharing: Screen is already unlocked, skipping invalidate [CONTEXT service_id=194 ]
+12-24 22:07:19.890   484  2248 V ActivityTaskManager: Sending to IME proc com.google.android.inputmethod.latin new config {1.0 310mcc260mnc [en_US] ldltr sw859dp w859dp h812dp 280dpi lrg port finger qwerty/v/v -nav/h winConfig={ mBounds=Rect(0, 0 - 1503, 1568) mAppBounds=Rect(0, 0 - 1503, 1463) mMaxBounds=Rect(0, 0 - 1503, 1568) mDisplayRotation=ROTATION_0 mWindowingMode=fullscreen mDisplayWindowingMode=fullscreen mActivityType=undefined mAlwaysOnTop=undefined mRotation=ROTATION_0} as.2 s.59616 fontWeightAdjustment=0}
+12-24 22:07:19.892  1461  1461 I DeviceModeUtil: DeviceModeUtil.getDeviceMode():122 Get device mode tablet_large by ui mode:1 and smallestScreenWidthDp:859
+12-24 22:07:19.893  1461  1461 W GoogleInputMethodService: GoogleInputMethodService.onConfigurationChanged():1557 onConfigurationChanged() : NewConfig = {1.0 310mcc260mnc [en_US] ldltr sw859dp w859dp h812dp 280dpi lrg port finger qwerty/v/v -nav/h winConfig={ mBounds=Rect(0, 0 - 1503, 1568) mAppBounds=Rect(0, 0 - 1503, 1463) mMaxBounds=Rect(0, 0 - 1503, 1568) mDisplayRotation=ROTATION_0 mWindowingMode=fullscreen mDisplayWindowingMode=fullscreen mActivityType=undefined mAlwaysOnTop=undefined mRotation=ROTATION_0} as.2 s.59543 fontWeightAdjustment=0}
+12-24 22:07:19.893  1461  1461 I GoogleInputMethodService: GoogleInputMethodService.onConfigurationChanged():1575 changedMask : 20000400
+12-24 22:07:19.893  1461  1461 I DeviceModeUtil: DeviceModeUtil.getDeviceMode():122 Get device mode tablet_large by ui mode:1 and smallestScreenWidthDp:859
+12-24 22:07:19.893  1461  1461 I KeyboardModeManager: KeyboardModeManager.setInputView():364 setInputView() : supportsOneHandedMode=false
+12-24 22:07:19.893  1461  1461 I NormalModeController: NormalModeController.getKeyboardBodyViewHolderPaddingBottom():116 currentPrimeKeyboardType:SOFT systemPaddingBottom:-1
+12-24 22:07:19.894  1461  1461 I KeyboardModeManager: KeyboardModeManager.setInputView():356 setInputView() : entry=hwn{languageTag=en-US, variant=qwerty, hasLocalizedResources=true, conditionCacheKey=_device=tablet_device_size=large_enable_adaptive_text_editing=true_enable_inline_suggestions_on_client_side=false_enable_large_tablet_batch_1=false_enable_large_tablet_batch_2=false_enable_more_candidates_view_for_multilingual=false_enable_nav_redesign=false_enable_number_row=false_enable_preemptive_decode=true_enable_secondary_symbols=false_expressions=normal_four_or_more_letter_rows=false_keyboard_mode=normal_language=en-US_orientation=portrait_physical_keyboard=qwerty_show_secondary_digits=true_show_suggestions=true_split_with_duplicate_keys=true_variant=qwerty, imeDef.stringId=ime_english_united_states, imeDef.className=com.google.android.apps.inputmethod.libs.latin5.LatinIme, imeDef.languageTag=en-US}
+12-24 22:07:19.894  1461  1461 I StyledKeyboardTheme: StyledKeyboardTheme.<init>():87 Pref: [], themeName: [silk:], darkMode: [false], cacheKey: [overlay_builtin_dynamic_color_light_base.binarypb:dynamic-light-fff0f0f3-ff76d1ff-ce191c6173d879ea127e4e40bfd70d3c]
+12-24 22:07:19.894  1461  1461 I DeviceModeUtil: DeviceModeUtil.getDeviceMode():122 Get device mode tablet_large by ui mode:1 and smallestScreenWidthDp:859
+12-24 22:07:19.894  1461  1461 I DeviceModeUtil: DeviceModeUtil.getDeviceMode():122 Get device mode tablet_large by ui mode:1 and smallestScreenWidthDp:859
+12-24 22:07:19.894  1461  1461 I DeviceModeUtil: DeviceModeUtil.getDeviceMode():122 Get device mode tablet_large by ui mode:1 and smallestScreenWidthDp:859
+12-24 22:07:19.894  1461  1461 I DeviceModeUtil: DeviceModeUtil.getDeviceMode():122 Get device mode tablet_large by ui mode:1 and smallestScreenWidthDp:859
+12-24 22:07:19.895  1461  1461 I DeviceModeUtil: DeviceModeUtil.getDeviceMode():122 Get device mode tablet_large by ui mode:1 and smallestScreenWidthDp:859
+12-24 22:07:19.895  1461  1461 I GoogleInputMethodService: GoogleInputMethodService.initializeKeyboardTheme():1343 Apply keyboard theme: theme_border_stylesheet_noshadow_gsans_pillkey_silkpopup_materiallight_tablet_large_overlay_builtin_dynamic_color_light_base.binarypb:dynamic-light-fff0f0f3-ff76d1ff-ce191c6173d879ea127e4e40bfd70d3c_port
+12-24 22:07:19.896  1461  1461 I DeviceModeUtil: DeviceModeUtil.getDeviceMode():122 Get device mode tablet_large by ui mode:1 and smallestScreenWidthDp:859
+12-24 22:07:19.896  1461  1461 I DeviceModeUtil: DeviceModeUtil.getDeviceMode():122 Get device mode tablet_large by ui mode:1 and smallestScreenWidthDp:859
+12-24 22:07:19.897  1461  1461 I KeyboardViewUtil: KeyboardViewUtil.getKeyboardHeightRatio():189 systemKeyboardHeightRatio:1.000000; userKeyboardHeightRatio:1.000000.
+12-24 22:07:19.897  1461  1461 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1877 onStartInput(EditorInfo{inputType=0x0(NULL) imeOptions=0x0 privateImeOptions=null actionName=UNSPECIFIED actionLabel=null actionId=0 initialSelStart=-1 initialSelEnd=-1 initialCapsMode=0x0 hintText=null label=null packageName=com.fergusonconsultancy.foldtaskbar fieldId=-1 fieldName=null extras=null}, true)
+12-24 22:07:19.897  1461  1461 I GoogleInputMethodService: GoogleInputMethodService.shouldHideHeaderOnInitialState():4008 ShouldHideHeaderOnInitialState = false
+12-24 22:07:19.900  1461  1461 I GoogleInputMethodService: GoogleInputMethodService.updateDeviceLockedStatus():2087 repeatCheckTimes = 2, unlocked = true
+12-24 22:07:19.900  1461  1461 W SessionManager: SessionManager.beginSession():53 Try to begin an already begun session [INPUT_SESSION], end it first
+12-24 22:07:19.921   765   834 V WindowManagerShell: Display changed: 0
+12-24 22:07:19.933   765   765 I NoBackGesture: NavbarController: newConfig={1.0 310mcc260mnc [en_US] ldltr sw859dp w859dp h812dp 280dpi lrg port finger qwerty/v/v -nav/h winConfig={ mBounds=Rect(0, 0 - 1503, 1568) mAppBounds=Rect(0, 0 - 1503, 1463) mMaxBounds=Rect(0, 0 - 1503, 1568) mDisplayRotation=ROTATION_0 mWindowingMode=fullscreen mDisplayWindowingMode=fullscreen mActivityType=undefined mAlwaysOnTop=undefined mRotation=ROTATION_0} as.2 s.59614 fontWeightAdjustment=0} mTaskbarDelegate initialized=true willApplyConfigToNavbars=false navBarCount=0
+12-24 22:07:19.933   765   765 I NoBackGesture: Config changed: newConfig={1.0 310mcc260mnc [en_US] ldltr sw859dp w859dp h812dp 280dpi lrg port finger qwerty/v/v -nav/h winConfig={ mBounds=Rect(0, 0 - 1503, 1568) mAppBounds=Rect(0, 0 - 1503, 1463) mMaxBounds=Rect(0, 0 - 1503, 1568) mDisplayRotation=ROTATION_0 mWindowingMode=fullscreen mDisplayWindowingMode=fullscreen mActivityType=undefined mAlwaysOnTop=undefined mRotation=ROTATION_0} as.2 s.59614 fontWeightAdjustment=0} lastReportedConfig={1.0 310mcc260mnc [en_US] ldltr sw859dp w859dp h872dp 280dpi lrg port finger qwerty/v/v -nav/h winConfig={ mBounds=Rect(0, 0 - 1503, 1568) mAppBounds=Rect(0, 0 - 1503, 1568) mMaxBounds=Rect(0, 0 - 1503, 1568) mDisplayRotation=ROTATION_0 mWindowingMode=fullscreen mDisplayWindowingMode=fullscreen mActivityType=undefined mAlwaysOnTop=undefined mRotation=ROTATION_0} as.2 s.59539 fontWeightAdjustment=0}
+12-24 22:07:19.942   938   957 E SystemServiceRegistry: No service published for: ethernet
+12-24 22:07:19.942   938   957 E SystemServiceRegistry: android.os.ServiceManager$ServiceNotFoundException: No service published for: ethernet
+12-24 22:07:19.942   938   957 E SystemServiceRegistry: 	at android.os.ServiceManager.getServiceOrThrow(ServiceManager.java:166)
+12-24 22:07:19.942   938   957 E SystemServiceRegistry: 	at android.app.SystemServiceRegistry$136.createService(SystemServiceRegistry.java:1809)
+12-24 22:07:19.942   938   957 E SystemServiceRegistry: 	at android.app.SystemServiceRegistry$CachedServiceFetcher.getService(SystemServiceRegistry.java:1908)
+12-24 22:07:19.942   938   957 E SystemServiceRegistry: 	at android.app.SystemServiceRegistry.getSystemService(SystemServiceRegistry.java:1585)
+12-24 22:07:19.942   938   957 E SystemServiceRegistry: 	at android.app.ContextImpl.getSystemService(ContextImpl.java:2120)
+12-24 22:07:19.942   938   957 E SystemServiceRegistry: 	at android.content.ContextWrapper.getSystemService(ContextWrapper.java:900)
+12-24 22:07:19.942   938   957 E SystemServiceRegistry: 	at com.android.networkstack.tethering.Tethering.isEthernetSupported(Tethering.java:1590)
+12-24 22:07:19.942   938   957 E SystemServiceRegistry: 	at com.android.networkstack.tethering.Tethering.makeSupportedDownstreams(Tethering.java:2556)
+12-24 22:07:19.942   938   957 E SystemServiceRegistry: 	at com.android.networkstack.tethering.Tethering.updateSupportedDownstreams(Tethering.java:2530)
+12-24 22:07:19.942   938   957 E SystemServiceRegistry: 	at com.android.networkstack.tethering.Tethering.updateConfiguration(Tethering.java:545)
+12-24 22:07:19.942   938   957 E SystemServiceRegistry: 	at com.android.networkstack.tethering.Tethering.-$$Nest$mupdateConfiguration(Unknown Source:0)
+12-24 22:07:19.942   938   957 E SystemServiceRegistry: 	at com.android.networkstack.tethering.Tethering$StateReceiver.onReceive(Tethering.java:1192)
+12-24 22:07:19.942   938   957 E SystemServiceRegistry: 	at android.app.LoadedApk$ReceiverDispatcher$Args.lambda$getRunnable$0$android-app-LoadedApk$ReceiverDispatcher$Args(LoadedApk.java:1790)
+12-24 22:07:19.942   938   957 E SystemServiceRegistry: 	at android.app.LoadedApk$ReceiverDispatcher$Args$$ExternalSyntheticLambda0.run(Unknown Source:2)
+12-24 22:07:19.942   938   957 E SystemServiceRegistry: 	at android.os.Handler.handleCallback(Handler.java:942)
+12-24 22:07:19.942   938   957 E SystemServiceRegistry: 	at android.os.Handler.dispatchMessage(Handler.java:99)
+12-24 22:07:19.942   938   957 E SystemServiceRegistry: 	at android.os.Looper.loopOnce(Looper.java:201)
+12-24 22:07:19.942   938   957 E SystemServiceRegistry: 	at android.os.Looper.loop(Looper.java:288)
+12-24 22:07:19.942   938   957 E SystemServiceRegistry: 	at android.os.HandlerThread.run(HandlerThread.java:67)
+12-24 22:07:19.964   484  1559 D CoreBackPreview: Window{4f0cce u0 Taskbar}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@84a65e7, mPriority=0}
+12-24 22:07:19.967  1025  1025 D b/260135164: updateIconAlphaForHome - setIconsAlpha(0), isTaskbarPresent: true
+12-24 22:07:19.967  1025  1025 D b/260135164: updateIconAlphaForHome - setIconsAlpha(0), isTaskbarPresent: true
+12-24 22:07:19.968  1025  1025 D b/260135164: updateIconAlphaForHome - setIconsAlpha(1), isTaskbarPresent: true
+12-24 22:07:20.059  1025  2032 E IPCThreadState: binder thread pool (15 threads) starved for 148 ms
+12-24 22:07:20.070  1025  1025 D b/254119092: DisplayController#onConfigurationChanged: {1.0 310mcc260mnc [en_US] ldltr sw859dp w859dp h872dp 280dpi lrg port finger qwerty/v/v -nav/h winConfig={ mBounds=Rect(0, 0 - 1503, 1568) mAppBounds=Rect(0, 0 - 1503, 1568) mMaxBounds=Rect(0, 0 - 1503, 1568) mDisplayRotation=ROTATION_0 mWindowingMode=fullscreen mDisplayWindowingMode=fullscreen mActivityType=undefined mAlwaysOnTop=undefined mRotation=ROTATION_0} as.2 s.43868 fontWeightAdjustment=0}
+12-24 22:07:20.085  1025  1025 D b/254119092: TaskbarManager#mComponentCallbacks.onConfigurationChanged: {1.0 310mcc260mnc [en_US] ldltr sw859dp w859dp h812dp 280dpi lrg port finger qwerty/v/v -nav/h winConfig={ mBounds=Rect(0, 0 - 1503, 1568) mAppBounds=Rect(0, 0 - 1503, 1463) mMaxBounds=Rect(0, 0 - 1503, 1568) mDisplayRotation=ROTATION_0 mWindowingMode=fullscreen mDisplayWindowingMode=fullscreen mActivityType=undefined mAlwaysOnTop=undefined mRotation=ROTATION_0} as.2 s.43943 fontWeightAdjustment=0}
+12-24 22:07:20.085  1025  1025 D b/254119092: mActivity and mContext agree taskbarIsPresent=true
+12-24 22:07:20.087  1025  1025 D b/254119092: ComponentCallbacks#onConfigurationChanged() configDiffForRecreate={CONFIG_SCREEN_SIZE, CONFIG_WINDOW_CONFIGURATION}
+12-24 22:07:20.087  1025  1025 D b/254119092: mActivity and mContext agree taskbarIsPresent=true
+12-24 22:07:20.087  1025  1025 D b/254119092: destroyExistingTaskbar: com.android.launcher3.taskbar.TaskbarActivityContext@3ec359
+12-24 22:07:20.087  1025  1025 D b/254119092: mActivity and mContext agree taskbarIsPresent=true
+12-24 22:07:20.088  1025  1025 D b/260135164: onDestroy - updateIconAlphaForHome(1)
+12-24 22:07:20.143   484  2227 D CoreBackPreview: Window{4f0cce u0 Taskbar}: Setting back callback null
+12-24 22:07:20.150   484  2227 W InputManager-JNI: Input channel object '4f0cce Taskbar (client)' was disposed without first being removed with the input manager!
+12-24 22:07:20.156   484  2227 I ActivityTaskManager: Config changes=20000400 {1.0 310mcc260mnc [en_US] ldltr sw859dp w859dp h872dp 280dpi lrg port finger qwerty/v/v -nav/h winConfig={ mBounds=Rect(0, 0 - 1503, 1568) mAppBounds=Rect(0, 0 - 1503, 1568) mMaxBounds=Rect(0, 0 - 1503, 1568) mDisplayRotation=ROTATION_0 mWindowingMode=fullscreen mDisplayWindowingMode=fullscreen mActivityType=undefined mAlwaysOnTop=undefined mRotation=ROTATION_0} as.2 s.59618 fontWeightAdjustment=0}
+12-24 22:07:20.157   484  2227 W ActivityTaskManager: Current config: {1.0 310mcc260mnc [en_US] ldltr sw859dp w859dp h812dp 280dpi lrg port finger qwerty/v/v -nav/h winConfig={ mBounds=Rect(0, 0 - 1503, 1568) mAppBounds=Rect(0, 0 - 1503, 1463) mMaxBounds=Rect(0, 0 - 1503, 1568) mDisplayRotation=ROTATION_0 mWindowingMode=fullscreen mDisplayWindowingMode=fullscreen mActivityType=undefined mAlwaysOnTop=undefined mRotation=ROTATION_0} as.2 s.59618 fontWeightAdjustment=0} unchanged for IME proc com.google.android.inputmethod.latin
+12-24 22:07:20.157   484  2227 I WindowManager: Override config changes=20000400 {1.0 310mcc260mnc [en_US] ldltr sw859dp w859dp h872dp 280dpi lrg port finger qwerty/v/v -nav/h winConfig={ mBounds=Rect(0, 0 - 1503, 1568) mAppBounds=Rect(0, 0 - 1503, 1568) mMaxBounds=Rect(0, 0 - 1503, 1568) mDisplayRotation=ROTATION_0 mWindowingMode=fullscreen mDisplayWindowingMode=fullscreen mActivityType=undefined mAlwaysOnTop=undefined mRotation=ROTATION_0} as.2 s.59618 fontWeightAdjustment=0} for displayId=0
+12-24 22:07:20.158   484  2227 V ActivityTaskManager: Sending to IME proc com.google.android.inputmethod.latin new config {1.0 310mcc260mnc [en_US] ldltr sw859dp w859dp h872dp 280dpi lrg port finger qwerty/v/v -nav/h winConfig={ mBounds=Rect(0, 0 - 1503, 1568) mAppBounds=Rect(0, 0 - 1503, 1568) mMaxBounds=Rect(0, 0 - 1503, 1568) mDisplayRotation=ROTATION_0 mWindowingMode=fullscreen mDisplayWindowingMode=fullscreen mActivityType=undefined mAlwaysOnTop=undefined mRotation=ROTATION_0} as.2 s.59691 fontWeightAdjustment=0}
+12-24 22:07:20.182  1438  1637 W TimedProcessReaper: Scheduling killing of process to refresh configuration
+12-24 22:07:20.185  1461  1461 I DeviceModeUtil: DeviceModeUtil.getDeviceMode():122 Get device mode tablet_large by ui mode:1 and smallestScreenWidthDp:859
+12-24 22:07:20.186  1461  1461 W GoogleInputMethodService: GoogleInputMethodService.onConfigurationChanged():1557 onConfigurationChanged() : NewConfig = {1.0 310mcc260mnc [en_US] ldltr sw859dp w859dp h872dp 280dpi lrg port finger qwerty/v/v -nav/h winConfig={ mBounds=Rect(0, 0 - 1503, 1568) mAppBounds=Rect(0, 0 - 1503, 1568) mMaxBounds=Rect(0, 0 - 1503, 1568) mDisplayRotation=ROTATION_0 mWindowingMode=fullscreen mDisplayWindowingMode=fullscreen mActivityType=undefined mAlwaysOnTop=undefined mRotation=ROTATION_0} as.2 s.59618 fontWeightAdjustment=0}
+12-24 22:07:20.186  1461  1461 I GoogleInputMethodService: GoogleInputMethodService.onConfigurationChanged():1575 changedMask : 20000400
+12-24 22:07:20.186  1461  1461 I DeviceModeUtil: DeviceModeUtil.getDeviceMode():122 Get device mode tablet_large by ui mode:1 and smallestScreenWidthDp:859
+12-24 22:07:20.186  1461  1461 I KeyboardModeManager: KeyboardModeManager.setInputView():364 setInputView() : supportsOneHandedMode=false
+12-24 22:07:20.186  1461  1461 I NormalModeController: NormalModeController.getKeyboardBodyViewHolderPaddingBottom():116 currentPrimeKeyboardType:SOFT systemPaddingBottom:-1
+12-24 22:07:20.186  1461  1461 I KeyboardModeManager: KeyboardModeManager.setInputView():356 setInputView() : entry=hwn{languageTag=en-US, variant=qwerty, hasLocalizedResources=true, conditionCacheKey=_device=tablet_device_size=large_enable_adaptive_text_editing=true_enable_inline_suggestions_on_client_side=false_enable_large_tablet_batch_1=false_enable_large_tablet_batch_2=false_enable_more_candidates_view_for_multilingual=false_enable_nav_redesign=false_enable_number_row=false_enable_preemptive_decode=true_enable_secondary_symbols=false_expressions=normal_four_or_more_letter_rows=false_keyboard_mode=normal_language=en-US_orientation=portrait_physical_keyboard=qwerty_show_secondary_digits=true_show_suggestions=true_split_with_duplicate_keys=true_variant=qwerty, imeDef.stringId=ime_english_united_states, imeDef.className=com.google.android.apps.inputmethod.libs.latin5.LatinIme, imeDef.languageTag=en-US}
+12-24 22:07:20.187  1461  1461 I StyledKeyboardTheme: StyledKeyboardTheme.<init>():87 Pref: [], themeName: [silk:], darkMode: [false], cacheKey: [overlay_builtin_dynamic_color_light_base.binarypb:dynamic-light-fff0f0f3-ff76d1ff-ce191c6173d879ea127e4e40bfd70d3c]
+12-24 22:07:20.187  1461  1461 I DeviceModeUtil: DeviceModeUtil.getDeviceMode():122 Get device mode tablet_large by ui mode:1 and smallestScreenWidthDp:859
+12-24 22:07:20.187  1461  1461 I DeviceModeUtil: DeviceModeUtil.getDeviceMode():122 Get device mode tablet_large by ui mode:1 and smallestScreenWidthDp:859
+12-24 22:07:20.187  1461  1461 I DeviceModeUtil: DeviceModeUtil.getDeviceMode():122 Get device mode tablet_large by ui mode:1 and smallestScreenWidthDp:859
+12-24 22:07:20.187  1461  1461 I DeviceModeUtil: DeviceModeUtil.getDeviceMode():122 Get device mode tablet_large by ui mode:1 and smallestScreenWidthDp:859
+12-24 22:07:20.187  1461  1461 I DeviceModeUtil: DeviceModeUtil.getDeviceMode():122 Get device mode tablet_large by ui mode:1 and smallestScreenWidthDp:859
+12-24 22:07:20.187  1461  1461 I GoogleInputMethodService: GoogleInputMethodService.initializeKeyboardTheme():1343 Apply keyboard theme: theme_border_stylesheet_noshadow_gsans_pillkey_silkpopup_materiallight_tablet_large_overlay_builtin_dynamic_color_light_base.binarypb:dynamic-light-fff0f0f3-ff76d1ff-ce191c6173d879ea127e4e40bfd70d3c_port
+12-24 22:07:20.193   765   834 W Looper  : Slow delivery took 33ms wmshell.main h=android.os.Handler c=android.window.DisplayAreaOrganizer$1$$ExternalSyntheticLambda1@75ded19 m=0
+12-24 22:07:20.193   765   834 W Looper  : Drained
+12-24 22:07:20.194   765   834 V WindowManagerShell: Display changed: 0
+12-24 22:07:20.204   765   765 I NoBackGesture: NavbarController: newConfig={1.0 310mcc260mnc [en_US] ldltr sw859dp w859dp h872dp 280dpi lrg port finger qwerty/v/v -nav/h winConfig={ mBounds=Rect(0, 0 - 1503, 1568) mAppBounds=Rect(0, 0 - 1503, 1568) mMaxBounds=Rect(0, 0 - 1503, 1568) mDisplayRotation=ROTATION_0 mWindowingMode=fullscreen mDisplayWindowingMode=fullscreen mActivityType=undefined mAlwaysOnTop=undefined mRotation=ROTATION_0} as.2 s.59689 fontWeightAdjustment=0} mTaskbarDelegate initialized=true willApplyConfigToNavbars=false navBarCount=0
+12-24 22:07:20.204   765   765 I NoBackGesture: Config changed: newConfig={1.0 310mcc260mnc [en_US] ldltr sw859dp w859dp h872dp 280dpi lrg port finger qwerty/v/v -nav/h winConfig={ mBounds=Rect(0, 0 - 1503, 1568) mAppBounds=Rect(0, 0 - 1503, 1568) mMaxBounds=Rect(0, 0 - 1503, 1568) mDisplayRotation=ROTATION_0 mWindowingMode=fullscreen mDisplayWindowingMode=fullscreen mActivityType=undefined mAlwaysOnTop=undefined mRotation=ROTATION_0} as.2 s.59689 fontWeightAdjustment=0} lastReportedConfig={1.0 310mcc260mnc [en_US] ldltr sw859dp w859dp h812dp 280dpi lrg port finger qwerty/v/v -nav/h winConfig={ mBounds=Rect(0, 0 - 1503, 1568) mAppBounds=Rect(0, 0 - 1503, 1463) mMaxBounds=Rect(0, 0 - 1503, 1568) mDisplayRotation=ROTATION_0 mWindowingMode=fullscreen mDisplayWindowingMode=fullscreen mActivityType=undefined mAlwaysOnTop=undefined mRotation=ROTATION_0} as.2 s.59614 fontWeightAdjustment=0}
+12-24 22:07:20.209  1461  1461 I DeviceModeUtil: DeviceModeUtil.getDeviceMode():122 Get device mode tablet_large by ui mode:1 and smallestScreenWidthDp:859
+12-24 22:07:20.209  1461  1461 I DeviceModeUtil: DeviceModeUtil.getDeviceMode():122 Get device mode tablet_large by ui mode:1 and smallestScreenWidthDp:859
+12-24 22:07:20.209  1461  1461 I KeyboardViewUtil: KeyboardViewUtil.getKeyboardHeightRatio():189 systemKeyboardHeightRatio:1.000000; userKeyboardHeightRatio:1.000000.
+12-24 22:07:20.210  1461  1461 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1877 onStartInput(EditorInfo{inputType=0x0(NULL) imeOptions=0x0 privateImeOptions=null actionName=UNSPECIFIED actionLabel=null actionId=0 initialSelStart=-1 initialSelEnd=-1 initialCapsMode=0x0 hintText=null label=null packageName=com.fergusonconsultancy.foldtaskbar fieldId=-1 fieldName=null extras=null}, true)
+12-24 22:07:20.210  1461  1461 I GoogleInputMethodService: GoogleInputMethodService.shouldHideHeaderOnInitialState():4008 ShouldHideHeaderOnInitialState = false
+12-24 22:07:20.211   341   372 W TransactionTracing: Could not find layer handle 0x7da7732a7730
+12-24 22:07:20.211   341   372 W TransactionTracing: Could not find layer handle 0x7da7732a8870
+12-24 22:07:20.211   341   372 W TransactionTracing: Could not find layer handle 0x7da7732a7730
+12-24 22:07:20.217  1461  1461 I GoogleInputMethodService: GoogleInputMethodService.updateDeviceLockedStatus():2087 repeatCheckTimes = 2, unlocked = true
+12-24 22:07:20.218  1461  1461 W SessionManager: SessionManager.beginSession():53 Try to begin an already begun session [INPUT_SESSION], end it first
+12-24 22:07:20.259   938   957 E SystemServiceRegistry: No service published for: ethernet
+12-24 22:07:20.259   938   957 E SystemServiceRegistry: android.os.ServiceManager$ServiceNotFoundException: No service published for: ethernet
+12-24 22:07:20.259   938   957 E SystemServiceRegistry: 	at android.os.ServiceManager.getServiceOrThrow(ServiceManager.java:166)
+12-24 22:07:20.259   938   957 E SystemServiceRegistry: 	at android.app.SystemServiceRegistry$136.createService(SystemServiceRegistry.java:1809)
+12-24 22:07:20.259   938   957 E SystemServiceRegistry: 	at android.app.SystemServiceRegistry$CachedServiceFetcher.getService(SystemServiceRegistry.java:1908)
+12-24 22:07:20.259   938   957 E SystemServiceRegistry: 	at android.app.SystemServiceRegistry.getSystemService(SystemServiceRegistry.java:1585)
+12-24 22:07:20.259   938   957 E SystemServiceRegistry: 	at android.app.ContextImpl.getSystemService(ContextImpl.java:2120)
+12-24 22:07:20.259   938   957 E SystemServiceRegistry: 	at android.content.ContextWrapper.getSystemService(ContextWrapper.java:900)
+12-24 22:07:20.259   938   957 E SystemServiceRegistry: 	at com.android.networkstack.tethering.Tethering.isEthernetSupported(Tethering.java:1590)
+12-24 22:07:20.259   938   957 E SystemServiceRegistry: 	at com.android.networkstack.tethering.Tethering.makeSupportedDownstreams(Tethering.java:2556)
+12-24 22:07:20.259   938   957 E SystemServiceRegistry: 	at com.android.networkstack.tethering.Tethering.updateSupportedDownstreams(Tethering.java:2530)
+12-24 22:07:20.259   938   957 E SystemServiceRegistry: 	at com.android.networkstack.tethering.Tethering.updateConfiguration(Tethering.java:545)
+12-24 22:07:20.259   938   957 E SystemServiceRegistry: 	at com.android.networkstack.tethering.Tethering.-$$Nest$mupdateConfiguration(Unknown Source:0)
+12-24 22:07:20.259   938   957 E SystemServiceRegistry: 	at com.android.networkstack.tethering.Tethering$StateReceiver.onReceive(Tethering.java:1192)
+12-24 22:07:20.259   938   957 E SystemServiceRegistry: 	at android.app.LoadedApk$ReceiverDispatcher$Args.lambda$getRunnable$0$android-app-LoadedApk$ReceiverDispatcher$Args(LoadedApk.java:1790)
+12-24 22:07:20.259   938   957 E SystemServiceRegistry: 	at android.app.LoadedApk$ReceiverDispatcher$Args$$ExternalSyntheticLambda0.run(Unknown Source:2)
+12-24 22:07:20.259   938   957 E SystemServiceRegistry: 	at android.os.Handler.handleCallback(Handler.java:942)
+12-24 22:07:20.259   938   957 E SystemServiceRegistry: 	at android.os.Handler.dispatchMessage(Handler.java:99)
+12-24 22:07:20.259   938   957 E SystemServiceRegistry: 	at android.os.Looper.loopOnce(Looper.java:201)
+12-24 22:07:20.259   938   957 E SystemServiceRegistry: 	at android.os.Looper.loop(Looper.java:288)
+12-24 22:07:20.259   938   957 E SystemServiceRegistry: 	at android.os.HandlerThread.run(HandlerThread.java:67)
+12-24 22:07:20.336  7398  7468 I NearbySharing: Screen is already unlocked, skipping invalidate [CONTEXT service_id=194 ]
+12-24 22:07:20.455  1025  1025 D b/254119092: recreateTaskbar: isTaskbarEnabled=true [dp != null (i.e. mUserUnlocked)]=true FLAG_HIDE_NAVBAR_WINDOW=false dp.isTaskbarPresent=true
+12-24 22:07:20.455  1025  1025 D b/254119092: mActivity and mContext agree taskbarIsPresent=true
+12-24 22:07:20.461  1025  1861 W Parcel  : Expecting binder but got null!
+12-24 22:07:20.470  1025  1861 E FrameEvents: updateAcquireFence: Did not find frame.
+12-24 22:07:20.476  1025  5444 W s.nexuslauncher: Long monitor contention with owner binder:1025_7 (4600) at boolean android.os.MessageQueue.enqueueMessage(android.os.Message, long)(MessageQueue.java:600) waiters=12 in boolean android.os.MessageQueue.enqueueMessage(android.os.Message, long) for 105ms
+12-24 22:07:20.479  8452  8452 W ProcessState: Extra binder thread started, but 0 threads requested. Do not use *startThreadPool when zero threads are requested.
+12-24 22:07:20.522   127   127 I hwservicemanager: getTransport: Cannot find entry android.hardware.graphics.mapper@4.0::IMapper/default in either framework or device VINTF manifest.
+12-24 22:07:20.525   484  2248 I RescueParty: Starting to observe: [android], updated namespace: appsearch
+12-24 22:07:20.526   484   515 I PackageWatchdog: Syncing state, reason: observing new packages
+12-24 22:07:20.533   484   515 D PackageWatchdog: rescue-party-observer added the following packages to monitor [android]
+12-24 22:07:20.533   484   515 I PackageWatchdog: Syncing state, reason: updated observers
+12-24 22:07:20.533   484   515 I PackageWatchdog: Not pruning observers, elapsed time: 0ms
+12-24 22:07:20.533   484   515 I PackageWatchdog: Saving observer state to file
+12-24 22:07:20.533   484   484 I PackageWatchdog: Syncing health check requests for packages: {}
+12-24 22:07:20.533   484   484 I ExplicitHealthCheckController: Service not ready to get health check supported packages. Binding...
+12-24 22:07:20.536   484   484 I ExplicitHealthCheckController: Explicit health check service is bound
+12-24 22:07:20.538  8452  8455 I Gralloc4: mapper 4.x is not supported
+12-24 22:07:20.548   484   484 I PackageWatchdog: Syncing health check requests for packages: {}
+12-24 22:07:20.548   484   484 I ExplicitHealthCheckController: Service not ready to get health check supported packages. Binding...
+12-24 22:07:20.548   484   484 I ExplicitHealthCheckController: Not binding to service, service already connecting
+12-24 22:07:20.549   484   484 I ExplicitHealthCheckController: Explicit health check service is connected ComponentInfo{com.google.android.ext.services/android.ext.services.watchdog.ExplicitHealthCheckServiceImpl}
+12-24 22:07:20.549   484   484 I ExplicitHealthCheckController: Service initialized, syncing requests
+12-24 22:07:20.549   484   484 I PackageWatchdog: Syncing health check requests for packages: {}
+12-24 22:07:20.549   484   484 D ExplicitHealthCheckController: Getting health check supported packages
+12-24 22:07:20.549   484  2248 I ExplicitHealthCheckController: Explicit health check supported packages [PackageConfig{com.google.android.networkstack, 86400000}]
+12-24 22:07:20.549   484  2248 D PackageWatchdog: Received supported packages [PackageConfig{com.google.android.networkstack, 86400000}]
+12-24 22:07:20.549   484  2248 D ExplicitHealthCheckController: Getting health check requested packages
+12-24 22:07:20.550   484  2248 I ExplicitHealthCheckController: Explicit health check requested packages []
+12-24 22:07:20.550   484  2248 I ExplicitHealthCheckController: No more health check requests, unbinding...
+12-24 22:07:20.551   341   372 W TransactionTracing: Could not find layer id -1
+12-24 22:07:20.551   341   372 W TransactionTracing: Could not find layer id -1
+12-24 22:07:20.551   341   372 W TransactionTracing: Could not find layer id -1
+12-24 22:07:20.555   484  2248 I ExplicitHealthCheckController: Explicit health check service is unbound
+12-24 22:07:20.556  1025  1861 W Parcel  : Expecting binder but got null!
+12-24 22:07:20.617   484  2248 I ActivityTaskManager: Config changes=20000400 {1.0 310mcc260mnc [en_US] ldltr sw859dp w859dp h812dp 280dpi lrg port finger qwerty/v/v -nav/h winConfig={ mBounds=Rect(0, 0 - 1503, 1568) mAppBounds=Rect(0, 0 - 1503, 1463) mMaxBounds=Rect(0, 0 - 1503, 1568) mDisplayRotation=ROTATION_0 mWindowingMode=fullscreen mDisplayWindowingMode=fullscreen mActivityType=undefined mAlwaysOnTop=undefined mRotation=ROTATION_0} as.2 s.59693 fontWeightAdjustment=0}
+12-24 22:07:20.622  8452  8455 D HostConnection: HostComposition ext ANDROID_EMU_CHECKSUM_HELPER_v1 ANDROID_EMU_native_sync_v2 ANDROID_EMU_dma_v1 ANDROID_EMU_direct_mem ANDROID_EMU_host_composition_v1 ANDROID_EMU_host_composition_v2 ANDROID_EMU_vulkan ANDROID_EMU_deferred_vulkan_commands ANDROID_EMU_vulkan_null_optional_strings ANDROID_EMU_vulkan_create_resources_with_requirements ANDROID_EMU_YUV_Cache ANDROID_EMU_vulkan_ignored_handles ANDROID_EMU_has_shared_slots_host_memory_allocator ANDROID_EMU_vulkan_free_memory_sync ANDROID_EMU_vulkan_shader_float16_int8 ANDROID_EMU_vulkan_async_queue_submit ANDROID_EMU_vulkan_queue_submit_with_commands ANDROID_EMU_sync_buffer_data ANDROID_EMU_vulkan_async_qsri ANDROID_EMU_read_color_buffer_dma ANDROID_EMU_hwc_multi_configs ANDROID_EMU_hwc_color_transform ANDROID_EMU_hwc_display_power_mode GL_OES_EGL_image_external_essl3 GL_OES_vertex_array_object GL_KHR_texture_compression_astc_ldr ANDROID_EMU_host_side_tracing ANDROID_EMU_gles_max_version_3_1 
+12-24 22:07:20.698   484  2248 W ActivityTaskManager: Current config: {1.0 310mcc260mnc [en_US] ldltr sw859dp w859dp h872dp 280dpi lrg port finger qwerty/v/v -nav/h winConfig={ mBounds=Rect(0, 0 - 1503, 1568) mAppBounds=Rect(0, 0 - 1503, 1568) mMaxBounds=Rect(0, 0 - 1503, 1568) mDisplayRotation=ROTATION_0 mWindowingMode=fullscreen mDisplayWindowingMode=fullscreen mActivityType=undefined mAlwaysOnTop=undefined mRotation=ROTATION_0} as.2 s.59693 fontWeightAdjustment=0} unchanged for IME proc com.google.android.inputmethod.latin
+12-24 22:07:20.702   484  2248 I WindowManager: Override config changes=20000400 {1.0 310mcc260mnc [en_US] ldltr sw859dp w859dp h812dp 280dpi lrg port finger qwerty/v/v -nav/h winConfig={ mBounds=Rect(0, 0 - 1503, 1568) mAppBounds=Rect(0, 0 - 1503, 1463) mMaxBounds=Rect(0, 0 - 1503, 1568) mDisplayRotation=ROTATION_0 mWindowingMode=fullscreen mDisplayWindowingMode=fullscreen mActivityType=undefined mAlwaysOnTop=undefined mRotation=ROTATION_0} as.2 s.59693 fontWeightAdjustment=0} for displayId=0
+12-24 22:07:20.718   484  2248 V ActivityTaskManager: Sending to IME proc com.google.android.inputmethod.latin new config {1.0 310mcc260mnc [en_US] ldltr sw859dp w859dp h812dp 280dpi lrg port finger qwerty/v/v -nav/h winConfig={ mBounds=Rect(0, 0 - 1503, 1568) mAppBounds=Rect(0, 0 - 1503, 1463) mMaxBounds=Rect(0, 0 - 1503, 1568) mDisplayRotation=ROTATION_0 mWindowingMode=fullscreen mDisplayWindowingMode=fullscreen mActivityType=undefined mAlwaysOnTop=undefined mRotation=ROTATION_0} as.2 s.59766 fontWeightAdjustment=0}
+12-24 22:07:20.722  1461  1461 I DeviceModeUtil: DeviceModeUtil.getDeviceMode():122 Get device mode tablet_large by ui mode:1 and smallestScreenWidthDp:859
+12-24 22:07:20.724  1461  1461 W GoogleInputMethodService: GoogleInputMethodService.onConfigurationChanged():1557 onConfigurationChanged() : NewConfig = {1.0 310mcc260mnc [en_US] ldltr sw859dp w859dp h812dp 280dpi lrg port finger qwerty/v/v -nav/h winConfig={ mBounds=Rect(0, 0 - 1503, 1568) mAppBounds=Rect(0, 0 - 1503, 1463) mMaxBounds=Rect(0, 0 - 1503, 1568) mDisplayRotation=ROTATION_0 mWindowingMode=fullscreen mDisplayWindowingMode=fullscreen mActivityType=undefined mAlwaysOnTop=undefined mRotation=ROTATION_0} as.2 s.59693 fontWeightAdjustment=0}
+12-24 22:07:20.725  1461  1461 I GoogleInputMethodService: GoogleInputMethodService.onConfigurationChanged():1575 changedMask : 20000400
+12-24 22:07:20.725  1461  1461 I DeviceModeUtil: DeviceModeUtil.getDeviceMode():122 Get device mode tablet_large by ui mode:1 and smallestScreenWidthDp:859
+12-24 22:07:20.725  1461  1461 I KeyboardModeManager: KeyboardModeManager.setInputView():364 setInputView() : supportsOneHandedMode=false
+12-24 22:07:20.725  1461  1461 I NormalModeController: NormalModeController.getKeyboardBodyViewHolderPaddingBottom():116 currentPrimeKeyboardType:SOFT systemPaddingBottom:-1
+12-24 22:07:20.726  1461  1461 I KeyboardModeManager: KeyboardModeManager.setInputView():356 setInputView() : entry=hwn{languageTag=en-US, variant=qwerty, hasLocalizedResources=true, conditionCacheKey=_device=tablet_device_size=large_enable_adaptive_text_editing=true_enable_inline_suggestions_on_client_side=false_enable_large_tablet_batch_1=false_enable_large_tablet_batch_2=false_enable_more_candidates_view_for_multilingual=false_enable_nav_redesign=false_enable_number_row=false_enable_preemptive_decode=true_enable_secondary_symbols=false_expressions=normal_four_or_more_letter_rows=false_keyboard_mode=normal_language=en-US_orientation=portrait_physical_keyboard=qwerty_show_secondary_digits=true_show_suggestions=true_split_with_duplicate_keys=true_variant=qwerty, imeDef.stringId=ime_english_united_states, imeDef.className=com.google.android.apps.inputmethod.libs.latin5.LatinIme, imeDef.languageTag=en-US}
+12-24 22:07:20.728  1461  1461 I StyledKeyboardTheme: StyledKeyboardTheme.<init>():87 Pref: [], themeName: [silk:], darkMode: [false], cacheKey: [overlay_builtin_dynamic_color_light_base.binarypb:dynamic-light-fff0f0f3-ff76d1ff-ce191c6173d879ea127e4e40bfd70d3c]
+12-24 22:07:20.728  1461  1461 I DeviceModeUtil: DeviceModeUtil.getDeviceMode():122 Get device mode tablet_large by ui mode:1 and smallestScreenWidthDp:859
+12-24 22:07:20.728  1461  1461 I DeviceModeUtil: DeviceModeUtil.getDeviceMode():122 Get device mode tablet_large by ui mode:1 and smallestScreenWidthDp:859
+12-24 22:07:20.728  1461  1461 I DeviceModeUtil: DeviceModeUtil.getDeviceMode():122 Get device mode tablet_large by ui mode:1 and smallestScreenWidthDp:859
+12-24 22:07:20.733  1461  1461 I DeviceModeUtil: DeviceModeUtil.getDeviceMode():122 Get device mode tablet_large by ui mode:1 and smallestScreenWidthDp:859
+12-24 22:07:20.733  1461  1461 I DeviceModeUtil: DeviceModeUtil.getDeviceMode():122 Get device mode tablet_large by ui mode:1 and smallestScreenWidthDp:859
+12-24 22:07:20.733  1461  1461 I GoogleInputMethodService: GoogleInputMethodService.initializeKeyboardTheme():1343 Apply keyboard theme: theme_border_stylesheet_noshadow_gsans_pillkey_silkpopup_materiallight_tablet_large_overlay_builtin_dynamic_color_light_base.binarypb:dynamic-light-fff0f0f3-ff76d1ff-ce191c6173d879ea127e4e40bfd70d3c_port
+12-24 22:07:20.749  1461  1461 I DeviceModeUtil: DeviceModeUtil.getDeviceMode():122 Get device mode tablet_large by ui mode:1 and smallestScreenWidthDp:859
+12-24 22:07:20.753  1461  1461 I DeviceModeUtil: DeviceModeUtil.getDeviceMode():122 Get device mode tablet_large by ui mode:1 and smallestScreenWidthDp:859
+12-24 22:07:20.753  1461  1461 I KeyboardViewUtil: KeyboardViewUtil.getKeyboardHeightRatio():189 systemKeyboardHeightRatio:1.000000; userKeyboardHeightRatio:1.000000.
+12-24 22:07:20.754  1461  1461 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1877 onStartInput(EditorInfo{inputType=0x0(NULL) imeOptions=0x0 privateImeOptions=null actionName=UNSPECIFIED actionLabel=null actionId=0 initialSelStart=-1 initialSelEnd=-1 initialCapsMode=0x0 hintText=null label=null packageName=com.fergusonconsultancy.foldtaskbar fieldId=-1 fieldName=null extras=null}, true)
+12-24 22:07:20.754  1461  1461 I GoogleInputMethodService: GoogleInputMethodService.shouldHideHeaderOnInitialState():4008 ShouldHideHeaderOnInitialState = false
+12-24 22:07:20.761  1461  1461 I GoogleInputMethodService: GoogleInputMethodService.updateDeviceLockedStatus():2087 repeatCheckTimes = 2, unlocked = true
+12-24 22:07:20.761  1461  1461 W SessionManager: SessionManager.beginSession():53 Try to begin an already begun session [INPUT_SESSION], end it first
+12-24 22:07:20.782   765   834 V WindowManagerShell: Display changed: 0
+12-24 22:07:20.784  6056  6162 D EGL_emulation: app_time_stats: avg=89.26ms min=16.10ms max=151.58ms count=9
+12-24 22:07:20.785  7398  7467 I NearbySharing: Screen is already unlocked, skipping invalidate [CONTEXT service_id=194 ]
+12-24 22:07:20.913   484   509 W system_server: Long monitor contention with owner binder:484_19 (2248) at android.window.TaskSnapshot com.android.server.wm.TaskSnapshotCache.getSnapshot(int, int, boolean, boolean)(TaskSnapshotCache.java:68) waiters=0 in void com.android.server.wm.InputMonitor$UpdateInputWindows.run() for 351ms
+12-24 22:07:20.917   484   508 W system_server: Long monitor contention with owner binder:484_19 (2248) at android.window.TaskSnapshot com.android.server.wm.TaskSnapshotCache.getSnapshot(int, int, boolean, boolean)(TaskSnapshotCache.java:68) waiters=2 in void com.android.server.wm.WindowManagerService$LocalService.requestTraversalFromDisplayManager() for 355ms
+12-24 22:07:20.917   484  1577 W system_server: Long monitor contention with owner binder:484_19 (2248) at android.window.TaskSnapshot com.android.server.wm.TaskSnapshotCache.getSnapshot(int, int, boolean, boolean)(TaskSnapshotCache.java:68) waiters=3 in boolean com.android.server.wm.WindowManagerService.getWindowInsets(android.view.WindowManager$LayoutParams, int, android.view.InsetsState) for 304ms
+12-24 22:07:20.919   484   506 W Looper  : Slow dispatch took 358ms android.ui h=android.hardware.display.DisplayManagerGlobal$DisplayListenerDelegate c=null m=2
+12-24 22:07:20.919   484   506 W Looper  : Slow delivery took 222ms android.ui h=com.android.server.am.ActivityManagerService$UiHandler c=com.android.server.am.UidObserverController$$ExternalSyntheticLambda0@2d85320 m=0
+12-24 22:07:20.925   484  1581 W system_server: Long monitor contention with owner binder:484_19 (2248) at android.window.TaskSnapshot com.android.server.wm.TaskSnapshotCache.getSnapshot(int, int, boolean, boolean)(TaskSnapshotCache.java:68) waiters=4 in boolean com.android.server.wm.WindowManagerService.getWindowInsets(android.view.WindowManager$LayoutParams, int, android.view.InsetsState) for 149ms
+12-24 22:07:20.946   938   957 E SystemServiceRegistry: No service published for: ethernet
+12-24 22:07:20.946   938   957 E SystemServiceRegistry: android.os.ServiceManager$ServiceNotFoundException: No service published for: ethernet
+12-24 22:07:20.946   938   957 E SystemServiceRegistry: 	at android.os.ServiceManager.getServiceOrThrow(ServiceManager.java:166)
+12-24 22:07:20.946   938   957 E SystemServiceRegistry: 	at android.app.SystemServiceRegistry$136.createService(SystemServiceRegistry.java:1809)
+12-24 22:07:20.946   938   957 E SystemServiceRegistry: 	at android.app.SystemServiceRegistry$CachedServiceFetcher.getService(SystemServiceRegistry.java:1908)
+12-24 22:07:20.946   938   957 E SystemServiceRegistry: 	at android.app.SystemServiceRegistry.getSystemService(SystemServiceRegistry.java:1585)
+12-24 22:07:20.946   938   957 E SystemServiceRegistry: 	at android.app.ContextImpl.getSystemService(ContextImpl.java:2120)
+12-24 22:07:20.946   938   957 E SystemServiceRegistry: 	at android.content.ContextWrapper.getSystemService(ContextWrapper.java:900)
+12-24 22:07:20.946   938   957 E SystemServiceRegistry: 	at com.android.networkstack.tethering.Tethering.isEthernetSupported(Tethering.java:1590)
+12-24 22:07:20.946   938   957 E SystemServiceRegistry: 	at com.android.networkstack.tethering.Tethering.makeSupportedDownstreams(Tethering.java:2556)
+12-24 22:07:20.946   938   957 E SystemServiceRegistry: 	at com.android.networkstack.tethering.Tethering.updateSupportedDownstreams(Tethering.java:2530)
+12-24 22:07:20.946   938   957 E SystemServiceRegistry: 	at com.android.networkstack.tethering.Tethering.updateConfiguration(Tethering.java:545)
+12-24 22:07:20.946   938   957 E SystemServiceRegistry: 	at com.android.networkstack.tethering.Tethering.-$$Nest$mupdateConfiguration(Unknown Source:0)
+12-24 22:07:20.946   938   957 E SystemServiceRegistry: 	at com.android.networkstack.tethering.Tethering$StateReceiver.onReceive(Tethering.java:1192)
+12-24 22:07:20.946   938   957 E SystemServiceRegistry: 	at android.app.LoadedApk$ReceiverDispatcher$Args.lambda$getRunnable$0$android-app-LoadedApk$ReceiverDispatcher$Args(LoadedApk.java:1790)
+12-24 22:07:20.946   938   957 E SystemServiceRegistry: 	at android.app.LoadedApk$ReceiverDispatcher$Args$$ExternalSyntheticLambda0.run(Unknown Source:2)
+12-24 22:07:20.946   938   957 E SystemServiceRegistry: 	at android.os.Handler.handleCallback(Handler.java:942)
+12-24 22:07:20.946   938   957 E SystemServiceRegistry: 	at android.os.Handler.dispatchMessage(Handler.java:99)
+12-24 22:07:20.946   938   957 E SystemServiceRegistry: 	at android.os.Looper.loopOnce(Looper.java:201)
+12-24 22:07:20.946   938   957 E SystemServiceRegistry: 	at android.os.Looper.loop(Looper.java:288)
+12-24 22:07:20.946   938   957 E SystemServiceRegistry: 	at android.os.HandlerThread.run(HandlerThread.java:67)
+12-24 22:07:20.960   765   765 I NoBackGesture: NavbarController: newConfig={1.0 310mcc260mnc [en_US] ldltr sw859dp w859dp h812dp 280dpi lrg port finger qwerty/v/v -nav/h winConfig={ mBounds=Rect(0, 0 - 1503, 1568) mAppBounds=Rect(0, 0 - 1503, 1463) mMaxBounds=Rect(0, 0 - 1503, 1568) mDisplayRotation=ROTATION_0 mWindowingMode=fullscreen mDisplayWindowingMode=fullscreen mActivityType=undefined mAlwaysOnTop=undefined mRotation=ROTATION_0} as.2 s.59764 fontWeightAdjustment=0} mTaskbarDelegate initialized=true willApplyConfigToNavbars=false navBarCount=0
+12-24 22:07:20.962   765   765 I NoBackGesture: Config changed: newConfig={1.0 310mcc260mnc [en_US] ldltr sw859dp w859dp h812dp 280dpi lrg port finger qwerty/v/v -nav/h winConfig={ mBounds=Rect(0, 0 - 1503, 1568) mAppBounds=Rect(0, 0 - 1503, 1463) mMaxBounds=Rect(0, 0 - 1503, 1568) mDisplayRotation=ROTATION_0 mWindowingMode=fullscreen mDisplayWindowingMode=fullscreen mActivityType=undefined mAlwaysOnTop=undefined mRotation=ROTATION_0} as.2 s.59764 fontWeightAdjustment=0} lastReportedConfig={1.0 310mcc260mnc [en_US] ldltr sw859dp w859dp h872dp 280dpi lrg port finger qwerty/v/v -nav/h winConfig={ mBounds=Rect(0, 0 - 1503, 1568) mAppBounds=Rect(0, 0 - 1503, 1568) mMaxBounds=Rect(0, 0 - 1503, 1568) mDisplayRotation=ROTATION_0 mWindowingMode=fullscreen mDisplayWindowingMode=fullscreen mActivityType=undefined mAlwaysOnTop=undefined mRotation=ROTATION_0} as.2 s.59689 fontWeightAdjustment=0}
+12-24 22:07:20.973   484  2232 D CoreBackPreview: Window{a4d391d u0 Taskbar}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@4f146ea, mPriority=0}
+12-24 22:07:20.985  1025  1025 D b/260135164: updateIconAlphaForHome - setIconsAlpha(0), isTaskbarPresent: true
+12-24 22:07:20.986  1025  1025 D b/260135164: updateIconAlphaForHome - setIconsAlpha(0), isTaskbarPresent: true
+12-24 22:07:21.049  7398  7455 W .gms.persistent: Long monitor contention with owner highpool[3] (7468) at boolean android.os.MessageQueue.enqueueMessage(android.os.Message, long)(MessageQueue.java:600) waiters=1 in boolean android.os.MessageQueue.enqueueMessage(android.os.Message, long) for 103ms
+12-24 22:07:21.065   765   834 W Looper  : Slow dispatch took 44ms wmshell.main h=android.os.Handler c=com.android.wm.shell.bubbles.BubbleViewInfoTask$$ExternalSyntheticLambda0@fbd137c m=0
+12-24 22:07:21.066   765   834 W Looper  : Slow delivery took 43ms wmshell.main h=android.os.Handler c=com.android.systemui.qs.customize.TileQueryHelper$$ExternalSyntheticLambda0@d594405 m=0
+12-24 22:07:21.067  1025  1025 D b/260135164: updateIconAlphaForHome - setIconsAlpha(1), isTaskbarPresent: true
+12-24 22:07:21.067   765   850 D EGL_emulation: app_time_stats: avg=424.64ms min=213.94ms max=678.02ms count=3
+12-24 22:07:21.097  1025  1025 D b/254119092: DisplayController#onConfigurationChanged: {1.0 310mcc260mnc [en_US] ldltr sw859dp w859dp h812dp 280dpi lrg port finger qwerty/v/v -nav/h winConfig={ mBounds=Rect(0, 0 - 1503, 1568) mAppBounds=Rect(0, 0 - 1503, 1463) mMaxBounds=Rect(0, 0 - 1503, 1568) mDisplayRotation=ROTATION_0 mWindowingMode=fullscreen mDisplayWindowingMode=fullscreen mActivityType=undefined mAlwaysOnTop=undefined mRotation=ROTATION_0} as.2 s.43943 fontWeightAdjustment=0}
+12-24 22:07:21.159  1025  1025 D b/254119092: TaskbarManager#mComponentCallbacks.onConfigurationChanged: {1.0 310mcc260mnc [en_US] ldltr sw859dp w859dp h872dp 280dpi lrg port finger qwerty/v/v -nav/h winConfig={ mBounds=Rect(0, 0 - 1503, 1568) mAppBounds=Rect(0, 0 - 1503, 1568) mMaxBounds=Rect(0, 0 - 1503, 1568) mDisplayRotation=ROTATION_0 mWindowingMode=fullscreen mDisplayWindowingMode=fullscreen mActivityType=undefined mAlwaysOnTop=undefined mRotation=ROTATION_0} as.2 s.44018 fontWeightAdjustment=0}
+12-24 22:07:21.159  1025  1025 D b/254119092: mActivity and mContext agree taskbarIsPresent=true
+12-24 22:07:21.162  1025  1025 D b/254119092: ComponentCallbacks#onConfigurationChanged() configDiffForRecreate={CONFIG_SCREEN_SIZE, CONFIG_WINDOW_CONFIGURATION}
+12-24 22:07:21.162  1025  1025 D b/254119092: mActivity and mContext agree taskbarIsPresent=true
+12-24 22:07:21.176  1025  1025 D b/254119092: destroyExistingTaskbar: com.android.launcher3.taskbar.TaskbarActivityContext@5a6a531
+12-24 22:07:21.176  1025  1025 D b/254119092: mActivity and mContext agree taskbarIsPresent=true
+12-24 22:07:21.176  1025  1025 D b/260135164: onDestroy - updateIconAlphaForHome(1)
+12-24 22:07:21.182  6056  6162 D EGL_emulation: app_time_stats: avg=1648.95ms min=1648.95ms max=1648.95ms count=1
+12-24 22:07:21.184   484  2250 D CoreBackPreview: Window{a4d391d u0 Taskbar}: Setting back callback null
+12-24 22:07:21.187   484  2250 W InputManager-JNI: Input channel object 'a4d391d Taskbar (client)' was disposed without first being removed with the input manager!
+12-24 22:07:21.191   765   834 W Looper  : Drained
+12-24 22:07:21.192   484  2250 I ActivityTaskManager: Config changes=20000400 {1.0 310mcc260mnc [en_US] ldltr sw859dp w859dp h872dp 280dpi lrg port finger qwerty/v/v -nav/h winConfig={ mBounds=Rect(0, 0 - 1503, 1568) mAppBounds=Rect(0, 0 - 1503, 1568) mMaxBounds=Rect(0, 0 - 1503, 1568) mDisplayRotation=ROTATION_0 mWindowingMode=fullscreen mDisplayWindowingMode=fullscreen mActivityType=undefined mAlwaysOnTop=undefined mRotation=ROTATION_0} as.2 s.59768 fontWeightAdjustment=0}
+12-24 22:07:21.201   341   372 W TransactionTracing: Could not find layer handle 0x7da7732a5510
+12-24 22:07:21.203  6056  6162 D EGL_emulation: app_time_stats: avg=447.92ms min=75.68ms max=1695.30ms count=6
+12-24 22:07:21.204   341   372 W TransactionTracing: Could not find layer handle 0x7da7732a4670
+12-24 22:07:21.205   341   372 W TransactionTracing: Could not find layer handle 0x7da7732a5510
+12-24 22:07:21.210   484  2250 W ActivityTaskManager: Current config: {1.0 310mcc260mnc [en_US] ldltr sw859dp w859dp h812dp 280dpi lrg port finger qwerty/v/v -nav/h winConfig={ mBounds=Rect(0, 0 - 1503, 1568) mAppBounds=Rect(0, 0 - 1503, 1463) mMaxBounds=Rect(0, 0 - 1503, 1568) mDisplayRotation=ROTATION_0 mWindowingMode=fullscreen mDisplayWindowingMode=fullscreen mActivityType=undefined mAlwaysOnTop=undefined mRotation=ROTATION_0} as.2 s.59768 fontWeightAdjustment=0} unchanged for IME proc com.google.android.inputmethod.latin
+12-24 22:07:21.210   484  2250 I WindowManager: Override config changes=20000400 {1.0 310mcc260mnc [en_US] ldltr sw859dp w859dp h872dp 280dpi lrg port finger qwerty/v/v -nav/h winConfig={ mBounds=Rect(0, 0 - 1503, 1568) mAppBounds=Rect(0, 0 - 1503, 1568) mMaxBounds=Rect(0, 0 - 1503, 1568) mDisplayRotation=ROTATION_0 mWindowingMode=fullscreen mDisplayWindowingMode=fullscreen mActivityType=undefined mAlwaysOnTop=undefined mRotation=ROTATION_0} as.2 s.59768 fontWeightAdjustment=0} for displayId=0
+12-24 22:07:21.210   484  2250 V ActivityTaskManager: Sending to IME proc com.google.android.inputmethod.latin new config {1.0 310mcc260mnc [en_US] ldltr sw859dp w859dp h872dp 280dpi lrg port finger qwerty/v/v -nav/h winConfig={ mBounds=Rect(0, 0 - 1503, 1568) mAppBounds=Rect(0, 0 - 1503, 1568) mMaxBounds=Rect(0, 0 - 1503, 1568) mDisplayRotation=ROTATION_0 mWindowingMode=fullscreen mDisplayWindowingMode=fullscreen mActivityType=undefined mAlwaysOnTop=undefined mRotation=ROTATION_0} as.2 s.59841 fontWeightAdjustment=0}
+12-24 22:07:21.211  1461  1461 I DeviceModeUtil: DeviceModeUtil.getDeviceMode():122 Get device mode tablet_large by ui mode:1 and smallestScreenWidthDp:859
+12-24 22:07:21.212  1461  1461 W GoogleInputMethodService: GoogleInputMethodService.onConfigurationChanged():1557 onConfigurationChanged() : NewConfig = {1.0 310mcc260mnc [en_US] ldltr sw859dp w859dp h872dp 280dpi lrg port finger qwerty/v/v -nav/h winConfig={ mBounds=Rect(0, 0 - 1503, 1568) mAppBounds=Rect(0, 0 - 1503, 1568) mMaxBounds=Rect(0, 0 - 1503, 1568) mDisplayRotation=ROTATION_0 mWindowingMode=fullscreen mDisplayWindowingMode=fullscreen mActivityType=undefined mAlwaysOnTop=undefined mRotation=ROTATION_0} as.2 s.59768 fontWeightAdjustment=0}
+12-24 22:07:21.212  1461  1461 I GoogleInputMethodService: GoogleInputMethodService.onConfigurationChanged():1575 changedMask : 20000400
+12-24 22:07:21.212  1461  1461 I DeviceModeUtil: DeviceModeUtil.getDeviceMode():122 Get device mode tablet_large by ui mode:1 and smallestScreenWidthDp:859
+12-24 22:07:21.212  1461  1461 I KeyboardModeManager: KeyboardModeManager.setInputView():364 setInputView() : supportsOneHandedMode=false
+12-24 22:07:21.212  1461  1461 I NormalModeController: NormalModeController.getKeyboardBodyViewHolderPaddingBottom():116 currentPrimeKeyboardType:SOFT systemPaddingBottom:-1
+12-24 22:07:21.212  1461  1461 I KeyboardModeManager: KeyboardModeManager.setInputView():356 setInputView() : entry=hwn{languageTag=en-US, variant=qwerty, hasLocalizedResources=true, conditionCacheKey=_device=tablet_device_size=large_enable_adaptive_text_editing=true_enable_inline_suggestions_on_client_side=false_enable_large_tablet_batch_1=false_enable_large_tablet_batch_2=false_enable_more_candidates_view_for_multilingual=false_enable_nav_redesign=false_enable_number_row=false_enable_preemptive_decode=true_enable_secondary_symbols=false_expressions=normal_four_or_more_letter_rows=false_keyboard_mode=normal_language=en-US_orientation=portrait_physical_keyboard=qwerty_show_secondary_digits=true_show_suggestions=true_split_with_duplicate_keys=true_variant=qwerty, imeDef.stringId=ime_english_united_states, imeDef.className=com.google.android.apps.inputmethod.libs.latin5.LatinIme, imeDef.languageTag=en-US}
+12-24 22:07:21.213  1461  1461 I StyledKeyboardTheme: StyledKeyboardTheme.<init>():87 Pref: [], themeName: [silk:], darkMode: [false], cacheKey: [overlay_builtin_dynamic_color_light_base.binarypb:dynamic-light-fff0f0f3-ff76d1ff-ce191c6173d879ea127e4e40bfd70d3c]
+12-24 22:07:21.214  1461  1461 I DeviceModeUtil: DeviceModeUtil.getDeviceMode():122 Get device mode tablet_large by ui mode:1 and smallestScreenWidthDp:859
+12-24 22:07:21.214  1461  1461 I DeviceModeUtil: DeviceModeUtil.getDeviceMode():122 Get device mode tablet_large by ui mode:1 and smallestScreenWidthDp:859
+12-24 22:07:21.214  1461  1461 I DeviceModeUtil: DeviceModeUtil.getDeviceMode():122 Get device mode tablet_large by ui mode:1 and smallestScreenWidthDp:859
+12-24 22:07:21.214  1461  1461 I DeviceModeUtil: DeviceModeUtil.getDeviceMode():122 Get device mode tablet_large by ui mode:1 and smallestScreenWidthDp:859
+12-24 22:07:21.214  1461  1461 I DeviceModeUtil: DeviceModeUtil.getDeviceMode():122 Get device mode tablet_large by ui mode:1 and smallestScreenWidthDp:859
+12-24 22:07:21.214  1461  1461 I GoogleInputMethodService: GoogleInputMethodService.initializeKeyboardTheme():1343 Apply keyboard theme: theme_border_stylesheet_noshadow_gsans_pillkey_silkpopup_materiallight_tablet_large_overlay_builtin_dynamic_color_light_base.binarypb:dynamic-light-fff0f0f3-ff76d1ff-ce191c6173d879ea127e4e40bfd70d3c_port
+12-24 22:07:21.222   765   834 V WindowManagerShell: Display changed: 0
+12-24 22:07:21.223  1461  1461 I DeviceModeUtil: DeviceModeUtil.getDeviceMode():122 Get device mode tablet_large by ui mode:1 and smallestScreenWidthDp:859
+12-24 22:07:21.224  1461  1461 I DeviceModeUtil: DeviceModeUtil.getDeviceMode():122 Get device mode tablet_large by ui mode:1 and smallestScreenWidthDp:859
+12-24 22:07:21.224  1461  1461 I KeyboardViewUtil: KeyboardViewUtil.getKeyboardHeightRatio():189 systemKeyboardHeightRatio:1.000000; userKeyboardHeightRatio:1.000000.
+12-24 22:07:21.224  1461  1461 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1877 onStartInput(EditorInfo{inputType=0x0(NULL) imeOptions=0x0 privateImeOptions=null actionName=UNSPECIFIED actionLabel=null actionId=0 initialSelStart=-1 initialSelEnd=-1 initialCapsMode=0x0 hintText=null label=null packageName=com.fergusonconsultancy.foldtaskbar fieldId=-1 fieldName=null extras=null}, true)
+12-24 22:07:21.224  1461  1461 I GoogleInputMethodService: GoogleInputMethodService.shouldHideHeaderOnInitialState():4008 ShouldHideHeaderOnInitialState = false
+12-24 22:07:21.224   484   506 W Looper  : Drained
+12-24 22:07:21.224  1461  1461 I GoogleInputMethodService: GoogleInputMethodService.updateDeviceLockedStatus():2087 repeatCheckTimes = 2, unlocked = true
+12-24 22:07:21.225  1461  1461 W SessionManager: SessionManager.beginSession():53 Try to begin an already begun session [INPUT_SESSION], end it first
+12-24 22:07:21.227  1025  1025 D b/254119092: recreateTaskbar: isTaskbarEnabled=true [dp != null (i.e. mUserUnlocked)]=true FLAG_HIDE_NAVBAR_WINDOW=false dp.isTaskbarPresent=true
+12-24 22:07:21.227  1025  1025 D b/254119092: mActivity and mContext agree taskbarIsPresent=true
+12-24 22:07:21.240   765   765 I NoBackGesture: NavbarController: newConfig={1.0 310mcc260mnc [en_US] ldltr sw859dp w859dp h872dp 280dpi lrg port finger qwerty/v/v -nav/h winConfig={ mBounds=Rect(0, 0 - 1503, 1568) mAppBounds=Rect(0, 0 - 1503, 1568) mMaxBounds=Rect(0, 0 - 1503, 1568) mDisplayRotation=ROTATION_0 mWindowingMode=fullscreen mDisplayWindowingMode=fullscreen mActivityType=undefined mAlwaysOnTop=undefined mRotation=ROTATION_0} as.2 s.59839 fontWeightAdjustment=0} mTaskbarDelegate initialized=true willApplyConfigToNavbars=false navBarCount=0
+12-24 22:07:21.240   765   765 I NoBackGesture: Config changed: newConfig={1.0 310mcc260mnc [en_US] ldltr sw859dp w859dp h872dp 280dpi lrg port finger qwerty/v/v -nav/h winConfig={ mBounds=Rect(0, 0 - 1503, 1568) mAppBounds=Rect(0, 0 - 1503, 1568) mMaxBounds=Rect(0, 0 - 1503, 1568) mDisplayRotation=ROTATION_0 mWindowingMode=fullscreen mDisplayWindowingMode=fullscreen mActivityType=undefined mAlwaysOnTop=undefined mRotation=ROTATION_0} as.2 s.59839 fontWeightAdjustment=0} lastReportedConfig={1.0 310mcc260mnc [en_US] ldltr sw859dp w859dp h812dp 280dpi lrg port finger qwerty/v/v -nav/h winConfig={ mBounds=Rect(0, 0 - 1503, 1568) mAppBounds=Rect(0, 0 - 1503, 1463) mMaxBounds=Rect(0, 0 - 1503, 1568) mDisplayRotation=ROTATION_0 mWindowingMode=fullscreen mDisplayWindowingMode=fullscreen mActivityType=undefined mAlwaysOnTop=undefined mRotation=ROTATION_0} as.2 s.59764 fontWeightAdjustment=0}
+12-24 22:07:21.242  7398  7468 I NearbySharing: Screen is already unlocked, skipping invalidate [CONTEXT service_id=194 ]
+12-24 22:07:21.245  1025  1861 W Parcel  : Expecting binder but got null!
+12-24 22:07:21.253  1025  1861 E FrameEvents: updateAcquireFence: Did not find frame.
+12-24 22:07:21.314   938   957 E SystemServiceRegistry: No service published for: ethernet
+12-24 22:07:21.314   938   957 E SystemServiceRegistry: android.os.ServiceManager$ServiceNotFoundException: No service published for: ethernet
+12-24 22:07:21.314   938   957 E SystemServiceRegistry: 	at android.os.ServiceManager.getServiceOrThrow(ServiceManager.java:166)
+12-24 22:07:21.314   938   957 E SystemServiceRegistry: 	at android.app.SystemServiceRegistry$136.createService(SystemServiceRegistry.java:1809)
+12-24 22:07:21.314   938   957 E SystemServiceRegistry: 	at android.app.SystemServiceRegistry$CachedServiceFetcher.getService(SystemServiceRegistry.java:1908)
+12-24 22:07:21.314   938   957 E SystemServiceRegistry: 	at android.app.SystemServiceRegistry.getSystemService(SystemServiceRegistry.java:1585)
+12-24 22:07:21.314   938   957 E SystemServiceRegistry: 	at android.app.ContextImpl.getSystemService(ContextImpl.java:2120)
+12-24 22:07:21.314   938   957 E SystemServiceRegistry: 	at android.content.ContextWrapper.getSystemService(ContextWrapper.java:900)
+12-24 22:07:21.314   938   957 E SystemServiceRegistry: 	at com.android.networkstack.tethering.Tethering.isEthernetSupported(Tethering.java:1590)
+12-24 22:07:21.314   938   957 E SystemServiceRegistry: 	at com.android.networkstack.tethering.Tethering.makeSupportedDownstreams(Tethering.java:2556)
+12-24 22:07:21.314   938   957 E SystemServiceRegistry: 	at com.android.networkstack.tethering.Tethering.updateSupportedDownstreams(Tethering.java:2530)
+12-24 22:07:21.314   938   957 E SystemServiceRegistry: 	at com.android.networkstack.tethering.Tethering.updateConfiguration(Tethering.java:545)
+12-24 22:07:21.314   938   957 E SystemServiceRegistry: 	at com.android.networkstack.tethering.Tethering.-$$Nest$mupdateConfiguration(Unknown Source:0)
+12-24 22:07:21.314   938   957 E SystemServiceRegistry: 	at com.android.networkstack.tethering.Tethering$StateReceiver.onReceive(Tethering.java:1192)
+12-24 22:07:21.314   938   957 E SystemServiceRegistry: 	at android.app.LoadedApk$ReceiverDispatcher$Args.lambda$getRunnable$0$android-app-LoadedApk$ReceiverDispatcher$Args(LoadedApk.java:1790)
+12-24 22:07:21.314   938   957 E SystemServiceRegistry: 	at android.app.LoadedApk$ReceiverDispatcher$Args$$ExternalSyntheticLambda0.run(Unknown Source:2)
+12-24 22:07:21.314   938   957 E SystemServiceRegistry: 	at android.os.Handler.handleCallback(Handler.java:942)
+12-24 22:07:21.314   938   957 E SystemServiceRegistry: 	at android.os.Handler.dispatchMessage(Handler.java:99)
+12-24 22:07:21.314   938   957 E SystemServiceRegistry: 	at android.os.Looper.loopOnce(Looper.java:201)
+12-24 22:07:21.314   938   957 E SystemServiceRegistry: 	at android.os.Looper.loop(Looper.java:288)
+12-24 22:07:21.314   938   957 E SystemServiceRegistry: 	at android.os.HandlerThread.run(HandlerThread.java:67)
+12-24 22:07:21.350  1025  5440 E IPCThreadState: binder thread pool (15 threads) starved for 132 ms
+12-24 22:07:21.409   484  2027 I RescueParty: Starting to observe: [com.google.android.apps.nexuslauncher, com.android.settings, com.android.systemui], updated namespace: interaction_jank_monitor
+12-24 22:07:21.410   484   515 I PackageWatchdog: Syncing state, reason: observing new packages
+12-24 22:07:21.418   484   515 D PackageWatchdog: rescue-party-observer added the following packages to monitor [com.google.android.apps.nexuslauncher, com.android.settings, com.android.systemui]
+12-24 22:07:21.418   484   484 I PackageWatchdog: Syncing health check requests for packages: {}
+12-24 22:07:21.419   484   484 I ExplicitHealthCheckController: Service not ready to get health check supported packages. Binding...
+12-24 22:07:21.423   484   484 D OomAdjuster: Not killing cached processes
+12-24 22:07:21.425   484   484 I ExplicitHealthCheckController: Explicit health check service is bound
+12-24 22:07:21.425   484   484 I ExplicitHealthCheckController: Explicit health check service is connected ComponentInfo{com.google.android.ext.services/android.ext.services.watchdog.ExplicitHealthCheckServiceImpl}
+12-24 22:07:21.426   484   484 I ExplicitHealthCheckController: Service initialized, syncing requests
+12-24 22:07:21.426   484   484 I PackageWatchdog: Syncing health check requests for packages: {}
+12-24 22:07:21.426   484   484 D ExplicitHealthCheckController: Getting health check supported packages
+12-24 22:07:21.427   484  2027 I ExplicitHealthCheckController: Explicit health check supported packages [PackageConfig{com.google.android.networkstack, 86400000}]
+12-24 22:07:21.427   484  2027 D PackageWatchdog: Received supported packages [PackageConfig{com.google.android.networkstack, 86400000}]
+12-24 22:07:21.428   484  2027 D ExplicitHealthCheckController: Getting health check requested packages
+12-24 22:07:21.429   484  2027 I ExplicitHealthCheckController: Explicit health check requested packages []
+12-24 22:07:21.429   484  2027 I ExplicitHealthCheckController: No more health check requests, unbinding...
+12-24 22:07:21.430   484   515 I PackageWatchdog: Syncing state, reason: updated observers
+12-24 22:07:21.431   484   515 I PackageWatchdog: Saving observer state to file
+12-24 22:07:21.433   484   484 I PackageWatchdog: Syncing health check requests for packages: {}
+12-24 22:07:21.433   484  2027 I ExplicitHealthCheckController: Explicit health check service is unbound
+12-24 22:07:21.433   484   484 I ExplicitHealthCheckController: Service not ready to get health check supported packages. Binding...
+12-24 22:07:21.436   484   484 I ExplicitHealthCheckController: Explicit health check service is bound
+12-24 22:07:21.437   484   484 I ExplicitHealthCheckController: Explicit health check service is connected ComponentInfo{com.google.android.ext.services/android.ext.services.watchdog.ExplicitHealthCheckServiceImpl}
+12-24 22:07:21.437   484   484 I ExplicitHealthCheckController: Service initialized, syncing requests
+12-24 22:07:21.439  1025  1861 W Parcel  : Expecting binder but got null!
+12-24 22:07:21.440   484   484 I PackageWatchdog: Syncing health check requests for packages: {}
+12-24 22:07:21.440   484   484 D ExplicitHealthCheckController: Getting health check supported packages
+12-24 22:07:21.441   484  2027 I ExplicitHealthCheckController: Explicit health check supported packages [PackageConfig{com.google.android.networkstack, 86400000}]
+12-24 22:07:21.441   484  2027 D PackageWatchdog: Received supported packages [PackageConfig{com.google.android.networkstack, 86400000}]
+12-24 22:07:21.441   484  2027 D ExplicitHealthCheckController: Getting health check requested packages
+12-24 22:07:21.444   484  2027 I ExplicitHealthCheckController: Explicit health check requested packages []
+12-24 22:07:21.444   484  2027 I ExplicitHealthCheckController: No more health check requests, unbinding...
+12-24 22:07:21.446   484  2027 I ExplicitHealthCheckController: Explicit health check service is unbound
+12-24 22:07:21.452   484  2027 I ActivityTaskManager: Config changes=20000400 {1.0 310mcc260mnc [en_US] ldltr sw859dp w859dp h812dp 280dpi lrg port finger qwerty/v/v -nav/h winConfig={ mBounds=Rect(0, 0 - 1503, 1568) mAppBounds=Rect(0, 0 - 1503, 1463) mMaxBounds=Rect(0, 0 - 1503, 1568) mDisplayRotation=ROTATION_0 mWindowingMode=fullscreen mDisplayWindowingMode=fullscreen mActivityType=undefined mAlwaysOnTop=undefined mRotation=ROTATION_0} as.2 s.59843 fontWeightAdjustment=0}
+12-24 22:07:21.462   484  2027 W ActivityTaskManager: Current config: {1.0 310mcc260mnc [en_US] ldltr sw859dp w859dp h872dp 280dpi lrg port finger qwerty/v/v -nav/h winConfig={ mBounds=Rect(0, 0 - 1503, 1568) mAppBounds=Rect(0, 0 - 1503, 1568) mMaxBounds=Rect(0, 0 - 1503, 1568) mDisplayRotation=ROTATION_0 mWindowingMode=fullscreen mDisplayWindowingMode=fullscreen mActivityType=undefined mAlwaysOnTop=undefined mRotation=ROTATION_0} as.2 s.59843 fontWeightAdjustment=0} unchanged for IME proc com.google.android.inputmethod.latin
+12-24 22:07:21.483   484  2027 I WindowManager: Override config changes=20000400 {1.0 310mcc260mnc [en_US] ldltr sw859dp w859dp h812dp 280dpi lrg port finger qwerty/v/v -nav/h winConfig={ mBounds=Rect(0, 0 - 1503, 1568) mAppBounds=Rect(0, 0 - 1503, 1463) mMaxBounds=Rect(0, 0 - 1503, 1568) mDisplayRotation=ROTATION_0 mWindowingMode=fullscreen mDisplayWindowingMode=fullscreen mActivityType=undefined mAlwaysOnTop=undefined mRotation=ROTATION_0} as.2 s.59843 fontWeightAdjustment=0} for displayId=0
+12-24 22:07:21.484   484  2027 V ActivityTaskManager: Sending to IME proc com.google.android.inputmethod.latin new config {1.0 310mcc260mnc [en_US] ldltr sw859dp w859dp h812dp 280dpi lrg port finger qwerty/v/v -nav/h winConfig={ mBounds=Rect(0, 0 - 1503, 1568) mAppBounds=Rect(0, 0 - 1503, 1463) mMaxBounds=Rect(0, 0 - 1503, 1568) mDisplayRotation=ROTATION_0 mWindowingMode=fullscreen mDisplayWindowingMode=fullscreen mActivityType=undefined mAlwaysOnTop=undefined mRotation=ROTATION_0} as.2 s.59916 fontWeightAdjustment=0}
+12-24 22:07:21.485  1461  1461 I DeviceModeUtil: DeviceModeUtil.getDeviceMode():122 Get device mode tablet_large by ui mode:1 and smallestScreenWidthDp:859
+12-24 22:07:21.486  1461  1461 W GoogleInputMethodService: GoogleInputMethodService.onConfigurationChanged():1557 onConfigurationChanged() : NewConfig = {1.0 310mcc260mnc [en_US] ldltr sw859dp w859dp h812dp 280dpi lrg port finger qwerty/v/v -nav/h winConfig={ mBounds=Rect(0, 0 - 1503, 1568) mAppBounds=Rect(0, 0 - 1503, 1463) mMaxBounds=Rect(0, 0 - 1503, 1568) mDisplayRotation=ROTATION_0 mWindowingMode=fullscreen mDisplayWindowingMode=fullscreen mActivityType=undefined mAlwaysOnTop=undefined mRotation=ROTATION_0} as.2 s.59843 fontWeightAdjustment=0}
+12-24 22:07:21.486  1461  1461 I GoogleInputMethodService: GoogleInputMethodService.onConfigurationChanged():1575 changedMask : 20000400
+12-24 22:07:21.486  1461  1461 I DeviceModeUtil: DeviceModeUtil.getDeviceMode():122 Get device mode tablet_large by ui mode:1 and smallestScreenWidthDp:859
+12-24 22:07:21.486  1461  1461 I KeyboardModeManager: KeyboardModeManager.setInputView():364 setInputView() : supportsOneHandedMode=false
+12-24 22:07:21.486  1461  1461 I NormalModeController: NormalModeController.getKeyboardBodyViewHolderPaddingBottom():116 currentPrimeKeyboardType:SOFT systemPaddingBottom:-1
+12-24 22:07:21.486  1461  1461 I KeyboardModeManager: KeyboardModeManager.setInputView():356 setInputView() : entry=hwn{languageTag=en-US, variant=qwerty, hasLocalizedResources=true, conditionCacheKey=_device=tablet_device_size=large_enable_adaptive_text_editing=true_enable_inline_suggestions_on_client_side=false_enable_large_tablet_batch_1=false_enable_large_tablet_batch_2=false_enable_more_candidates_view_for_multilingual=false_enable_nav_redesign=false_enable_number_row=false_enable_preemptive_decode=true_enable_secondary_symbols=false_expressions=normal_four_or_more_letter_rows=false_keyboard_mode=normal_language=en-US_orientation=portrait_physical_keyboard=qwerty_show_secondary_digits=true_show_suggestions=true_split_with_duplicate_keys=true_variant=qwerty, imeDef.stringId=ime_english_united_states, imeDef.className=com.google.android.apps.inputmethod.libs.latin5.LatinIme, imeDef.languageTag=en-US}
+12-24 22:07:21.487  1461  1461 I StyledKeyboardTheme: StyledKeyboardTheme.<init>():87 Pref: [], themeName: [silk:], darkMode: [false], cacheKey: [overlay_builtin_dynamic_color_light_base.binarypb:dynamic-light-fff0f0f3-ff76d1ff-ce191c6173d879ea127e4e40bfd70d3c]
+12-24 22:07:21.487  1461  1461 I DeviceModeUtil: DeviceModeUtil.getDeviceMode():122 Get device mode tablet_large by ui mode:1 and smallestScreenWidthDp:859
+12-24 22:07:21.487  1461  1461 I DeviceModeUtil: DeviceModeUtil.getDeviceMode():122 Get device mode tablet_large by ui mode:1 and smallestScreenWidthDp:859
+12-24 22:07:21.487  1461  1461 I DeviceModeUtil: DeviceModeUtil.getDeviceMode():122 Get device mode tablet_large by ui mode:1 and smallestScreenWidthDp:859
+12-24 22:07:21.487  1461  1461 I DeviceModeUtil: DeviceModeUtil.getDeviceMode():122 Get device mode tablet_large by ui mode:1 and smallestScreenWidthDp:859
+12-24 22:07:21.488  1461  1461 I DeviceModeUtil: DeviceModeUtil.getDeviceMode():122 Get device mode tablet_large by ui mode:1 and smallestScreenWidthDp:859
+12-24 22:07:21.488  1461  1461 I GoogleInputMethodService: GoogleInputMethodService.initializeKeyboardTheme():1343 Apply keyboard theme: theme_border_stylesheet_noshadow_gsans_pillkey_silkpopup_materiallight_tablet_large_overlay_builtin_dynamic_color_light_base.binarypb:dynamic-light-fff0f0f3-ff76d1ff-ce191c6173d879ea127e4e40bfd70d3c_port
+12-24 22:07:21.489  1461  1461 I DeviceModeUtil: DeviceModeUtil.getDeviceMode():122 Get device mode tablet_large by ui mode:1 and smallestScreenWidthDp:859
+12-24 22:07:21.491  1461  1461 I DeviceModeUtil: DeviceModeUtil.getDeviceMode():122 Get device mode tablet_large by ui mode:1 and smallestScreenWidthDp:859
+12-24 22:07:21.494  1461  1461 I KeyboardViewUtil: KeyboardViewUtil.getKeyboardHeightRatio():189 systemKeyboardHeightRatio:1.000000; userKeyboardHeightRatio:1.000000.
+12-24 22:07:21.495  1461  1461 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1877 onStartInput(EditorInfo{inputType=0x0(NULL) imeOptions=0x0 privateImeOptions=null actionName=UNSPECIFIED actionLabel=null actionId=0 initialSelStart=-1 initialSelEnd=-1 initialCapsMode=0x0 hintText=null label=null packageName=com.fergusonconsultancy.foldtaskbar fieldId=-1 fieldName=null extras=null}, true)
+12-24 22:07:21.495  1461  1461 I GoogleInputMethodService: GoogleInputMethodService.shouldHideHeaderOnInitialState():4008 ShouldHideHeaderOnInitialState = false
+12-24 22:07:21.496   765   834 V WindowManagerShell: Display changed: 0
+12-24 22:07:21.499  1461  1461 I GoogleInputMethodService: GoogleInputMethodService.updateDeviceLockedStatus():2087 repeatCheckTimes = 2, unlocked = true
+12-24 22:07:21.499  1461  1461 W SessionManager: SessionManager.beginSession():53 Try to begin an already begun session [INPUT_SESSION], end it first
+12-24 22:07:21.529   938   957 E SystemServiceRegistry: No service published for: ethernet
+12-24 22:07:21.529   938   957 E SystemServiceRegistry: android.os.ServiceManager$ServiceNotFoundException: No service published for: ethernet
+12-24 22:07:21.529   938   957 E SystemServiceRegistry: 	at android.os.ServiceManager.getServiceOrThrow(ServiceManager.java:166)
+12-24 22:07:21.529   938   957 E SystemServiceRegistry: 	at android.app.SystemServiceRegistry$136.createService(SystemServiceRegistry.java:1809)
+12-24 22:07:21.529   938   957 E SystemServiceRegistry: 	at android.app.SystemServiceRegistry$CachedServiceFetcher.getService(SystemServiceRegistry.java:1908)
+12-24 22:07:21.529   938   957 E SystemServiceRegistry: 	at android.app.SystemServiceRegistry.getSystemService(SystemServiceRegistry.java:1585)
+12-24 22:07:21.529   938   957 E SystemServiceRegistry: 	at android.app.ContextImpl.getSystemService(ContextImpl.java:2120)
+12-24 22:07:21.529   938   957 E SystemServiceRegistry: 	at android.content.ContextWrapper.getSystemService(ContextWrapper.java:900)
+12-24 22:07:21.529   938   957 E SystemServiceRegistry: 	at com.android.networkstack.tethering.Tethering.isEthernetSupported(Tethering.java:1590)
+12-24 22:07:21.529   938   957 E SystemServiceRegistry: 	at com.android.networkstack.tethering.Tethering.makeSupportedDownstreams(Tethering.java:2556)
+12-24 22:07:21.529   938   957 E SystemServiceRegistry: 	at com.android.networkstack.tethering.Tethering.updateSupportedDownstreams(Tethering.java:2530)
+12-24 22:07:21.529   938   957 E SystemServiceRegistry: 	at com.android.networkstack.tethering.Tethering.updateConfiguration(Tethering.java:545)
+12-24 22:07:21.529   938   957 E SystemServiceRegistry: 	at com.android.networkstack.tethering.Tethering.-$$Nest$mupdateConfiguration(Unknown Source:0)
+12-24 22:07:21.529   938   957 E SystemServiceRegistry: 	at com.android.networkstack.tethering.Tethering$StateReceiver.onReceive(Tethering.java:1192)
+12-24 22:07:21.529   938   957 E SystemServiceRegistry: 	at android.app.LoadedApk$ReceiverDispatcher$Args.lambda$getRunnable$0$android-app-LoadedApk$ReceiverDispatcher$Args(LoadedApk.java:1790)
+12-24 22:07:21.529   938   957 E SystemServiceRegistry: 	at android.app.LoadedApk$ReceiverDispatcher$Args$$ExternalSyntheticLambda0.run(Unknown Source:2)
+12-24 22:07:21.529   938   957 E SystemServiceRegistry: 	at android.os.Handler.handleCallback(Handler.java:942)
+12-24 22:07:21.529   938   957 E SystemServiceRegistry: 	at android.os.Handler.dispatchMessage(Handler.java:99)
+12-24 22:07:21.529   938   957 E SystemServiceRegistry: 	at android.os.Looper.loopOnce(Looper.java:201)
+12-24 22:07:21.529   938   957 E SystemServiceRegistry: 	at android.os.Looper.loop(Looper.java:288)
+12-24 22:07:21.529   938   957 E SystemServiceRegistry: 	at android.os.HandlerThread.run(HandlerThread.java:67)
+12-24 22:07:21.532   765   765 I NoBackGesture: NavbarController: newConfig={1.0 310mcc260mnc [en_US] ldltr sw859dp w859dp h812dp 280dpi lrg port finger qwerty/v/v -nav/h winConfig={ mBounds=Rect(0, 0 - 1503, 1568) mAppBounds=Rect(0, 0 - 1503, 1463) mMaxBounds=Rect(0, 0 - 1503, 1568) mDisplayRotation=ROTATION_0 mWindowingMode=fullscreen mDisplayWindowingMode=fullscreen mActivityType=undefined mAlwaysOnTop=undefined mRotation=ROTATION_0} as.2 s.59914 fontWeightAdjustment=0} mTaskbarDelegate initialized=true willApplyConfigToNavbars=false navBarCount=0
+12-24 22:07:21.532   765   765 I NoBackGesture: Config changed: newConfig={1.0 310mcc260mnc [en_US] ldltr sw859dp w859dp h812dp 280dpi lrg port finger qwerty/v/v -nav/h winConfig={ mBounds=Rect(0, 0 - 1503, 1568) mAppBounds=Rect(0, 0 - 1503, 1463) mMaxBounds=Rect(0, 0 - 1503, 1568) mDisplayRotation=ROTATION_0 mWindowingMode=fullscreen mDisplayWindowingMode=fullscreen mActivityType=undefined mAlwaysOnTop=undefined mRotation=ROTATION_0} as.2 s.59914 fontWeightAdjustment=0} lastReportedConfig={1.0 310mcc260mnc [en_US] ldltr sw859dp w859dp h872dp 280dpi lrg port finger qwerty/v/v -nav/h winConfig={ mBounds=Rect(0, 0 - 1503, 1568) mAppBounds=Rect(0, 0 - 1503, 1568) mMaxBounds=Rect(0, 0 - 1503, 1568) mDisplayRotation=ROTATION_0 mWindowingMode=fullscreen mDisplayWindowingMode=fullscreen mActivityType=undefined mAlwaysOnTop=undefined mRotation=ROTATION_0} as.2 s.59839 fontWeightAdjustment=0}
+12-24 22:07:21.538  7398  7468 I NearbySharing: Screen is already unlocked, skipping invalidate [CONTEXT service_id=194 ]
+12-24 22:07:21.585   484  2232 D CoreBackPreview: Window{122fc84 u0 Taskbar}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@68b581c, mPriority=0}
+12-24 22:07:21.588  1025  1025 D b/260135164: updateIconAlphaForHome - setIconsAlpha(0), isTaskbarPresent: true
+12-24 22:07:21.589   484  2027 I RescueParty: Starting to observe: [android], updated namespace: runtime_native
+12-24 22:07:21.589   484   515 I PackageWatchdog: Syncing state, reason: observing new packages
+12-24 22:07:21.590   484   515 D PackageWatchdog: rescue-party-observer added the following packages to monitor [android]
+12-24 22:07:21.592  1025  1025 D b/260135164: updateIconAlphaForHome - setIconsAlpha(0), isTaskbarPresent: true
+12-24 22:07:21.592   484   515 I PackageWatchdog: Syncing state, reason: updated observers
+12-24 22:07:21.594   484   515 I PackageWatchdog: Saving observer state to file
+12-24 22:07:21.594  1025  1025 D b/260135164: updateIconAlphaForHome - setIconsAlpha(1), isTaskbarPresent: true
+12-24 22:07:21.595  1025  1025 D TaplEvents: TIS / TouchInteractionService.onInputEvent: MotionEvent { action=ACTION_DOWN, actionButton=0, id[0]=0, x[0]=400.0, y[0]=1200.0, toolType[0]=TOOL_TYPE_FINGER, buttonState=0, classification=NONE, metaState=0, flags=0x0, edgeFlags=0x0, pointerCount=1, historySize=0, eventTime=310696, downTime=310696, deviceId=-1, source=0x1002, displayId=0, eventId=-553409309 }
+12-24 22:07:21.596   484   484 I PackageWatchdog: Syncing health check requests for packages: {}
+12-24 22:07:21.596   484   484 I ExplicitHealthCheckController: Service not ready to get health check supported packages. Binding...
+12-24 22:07:21.599   484   484 I ExplicitHealthCheckController: Explicit health check service is bound
+12-24 22:07:21.615  1025  1037 W s.nexuslauncher: Long monitor contention with owner binder:1025_10 (5449) at boolean android.os.MessageQueue.enqueueMessage(android.os.Message, long)(MessageQueue.java:600) waiters=12 in boolean android.os.MessageQueue.enqueueMessage(android.os.Message, long) for 177ms
+12-24 22:07:21.652   484   484 I PackageWatchdog: Syncing health check requests for packages: {}
+12-24 22:07:21.653   484   484 I ExplicitHealthCheckController: Service not ready to get health check supported packages. Binding...
+12-24 22:07:21.653   484   484 I ExplicitHealthCheckController: Not binding to service, service already connecting
+12-24 22:07:21.653   484   484 I ExplicitHealthCheckController: Explicit health check service is connected ComponentInfo{com.google.android.ext.services/android.ext.services.watchdog.ExplicitHealthCheckServiceImpl}
+12-24 22:07:21.653   484   484 I ExplicitHealthCheckController: Service initialized, syncing requests
+12-24 22:07:21.654   484   484 I PackageWatchdog: Syncing health check requests for packages: {}
+12-24 22:07:21.654   484   484 D ExplicitHealthCheckController: Getting health check supported packages
+12-24 22:07:21.655   484  2232 I ExplicitHealthCheckController: Explicit health check supported packages [PackageConfig{com.google.android.networkstack, 86400000}]
+12-24 22:07:21.655   484  2232 D PackageWatchdog: Received supported packages [PackageConfig{com.google.android.networkstack, 86400000}]
+12-24 22:07:21.655   484  2232 D ExplicitHealthCheckController: Getting health check requested packages
+12-24 22:07:21.655   484  2232 I ExplicitHealthCheckController: Explicit health check requested packages []
+12-24 22:07:21.655   484  2232 I ExplicitHealthCheckController: No more health check requests, unbinding...
+12-24 22:07:21.657   484  2232 I ExplicitHealthCheckController: Explicit health check service is unbound
+12-24 22:07:21.701  1025  1038 E IPCThreadState: binder thread pool (15 threads) starved for 121 ms
+12-24 22:07:21.742  1025  1025 D TaplEvents: TIS / TouchInteractionService.onInputEvent: MotionEvent { action=ACTION_UP, actionButton=0, id[0]=0, x[0]=400.0, y[0]=400.0, toolType[0]=TOOL_TYPE_FINGER, buttonState=0, classification=NONE, metaState=0, flags=0x0, edgeFlags=0x0, pointerCount=1, historySize=0, eventTime=311201, downTime=310696, deviceId=-1, source=0x1002, displayId=0, eventId=-459871276 }
+12-24 22:07:21.748  1025  1025 D b/254119092: DisplayController#onConfigurationChanged: {1.0 310mcc260mnc [en_US] ldltr sw859dp w859dp h872dp 280dpi lrg port finger qwerty/v/v -nav/h winConfig={ mBounds=Rect(0, 0 - 1503, 1568) mAppBounds=Rect(0, 0 - 1503, 1568) mMaxBounds=Rect(0, 0 - 1503, 1568) mDisplayRotation=ROTATION_0 mWindowingMode=fullscreen mDisplayWindowingMode=fullscreen mActivityType=undefined mAlwaysOnTop=undefined mRotation=ROTATION_0} as.2 s.44018 fontWeightAdjustment=0}
+12-24 22:07:21.759  1025  1025 D b/254119092: TaskbarManager#mComponentCallbacks.onConfigurationChanged: {1.0 310mcc260mnc [en_US] ldltr sw859dp w859dp h812dp 280dpi lrg port finger qwerty/v/v -nav/h winConfig={ mBounds=Rect(0, 0 - 1503, 1568) mAppBounds=Rect(0, 0 - 1503, 1463) mMaxBounds=Rect(0, 0 - 1503, 1568) mDisplayRotation=ROTATION_0 mWindowingMode=fullscreen mDisplayWindowingMode=fullscreen mActivityType=undefined mAlwaysOnTop=undefined mRotation=ROTATION_0} as.2 s.44093 fontWeightAdjustment=0}
+12-24 22:07:21.759  1025  1025 D b/254119092: mActivity and mContext agree taskbarIsPresent=true
+12-24 22:07:21.760  1025  1025 D b/254119092: ComponentCallbacks#onConfigurationChanged() configDiffForRecreate={CONFIG_SCREEN_SIZE, CONFIG_WINDOW_CONFIGURATION}
+12-24 22:07:21.760  1025  1025 D b/254119092: mActivity and mContext agree taskbarIsPresent=true
+12-24 22:07:21.760  1025  1025 D b/254119092: destroyExistingTaskbar: com.android.launcher3.taskbar.TaskbarActivityContext@c5fbcf8
+12-24 22:07:21.760  1025  1025 D b/254119092: mActivity and mContext agree taskbarIsPresent=true
+12-24 22:07:21.761  1025  1025 D b/260135164: onDestroy - updateIconAlphaForHome(1)
+12-24 22:07:21.764   484  2027 D CoreBackPreview: Window{122fc84 u0 Taskbar}: Setting back callback null
+12-24 22:07:21.767   484  2027 W InputManager-JNI: Input channel object '122fc84 Taskbar (client)' was disposed without first being removed with the input manager!
+12-24 22:07:21.784   484  2027 I ActivityTaskManager: Config changes=20000400 {1.0 310mcc260mnc [en_US] ldltr sw859dp w859dp h872dp 280dpi lrg port finger qwerty/v/v -nav/h winConfig={ mBounds=Rect(0, 0 - 1503, 1568) mAppBounds=Rect(0, 0 - 1503, 1568) mMaxBounds=Rect(0, 0 - 1503, 1568) mDisplayRotation=ROTATION_0 mWindowingMode=fullscreen mDisplayWindowingMode=fullscreen mActivityType=undefined mAlwaysOnTop=undefined mRotation=ROTATION_0} as.2 s.59918 fontWeightAdjustment=0}
+12-24 22:07:21.789  6056  6162 D EGL_emulation: app_time_stats: avg=143.44ms min=79.86ms max=198.99ms count=7
+12-24 22:07:21.801  7398  7467 I NearbySharing: Screen is already unlocked, skipping invalidate [CONTEXT service_id=194 ]
+12-24 22:07:21.802   484  2027 W ActivityTaskManager: Current config: {1.0 310mcc260mnc [en_US] ldltr sw859dp w859dp h812dp 280dpi lrg port finger qwerty/v/v -nav/h winConfig={ mBounds=Rect(0, 0 - 1503, 1568) mAppBounds=Rect(0, 0 - 1503, 1463) mMaxBounds=Rect(0, 0 - 1503, 1568) mDisplayRotation=ROTATION_0 mWindowingMode=fullscreen mDisplayWindowingMode=fullscreen mActivityType=undefined mAlwaysOnTop=undefined mRotation=ROTATION_0} as.2 s.59918 fontWeightAdjustment=0} unchanged for IME proc com.google.android.inputmethod.latin
+12-24 22:07:21.807   484  2027 I WindowManager: Override config changes=20000400 {1.0 310mcc260mnc [en_US] ldltr sw859dp w859dp h872dp 280dpi lrg port finger qwerty/v/v -nav/h winConfig={ mBounds=Rect(0, 0 - 1503, 1568) mAppBounds=Rect(0, 0 - 1503, 1568) mMaxBounds=Rect(0, 0 - 1503, 1568) mDisplayRotation=ROTATION_0 mWindowingMode=fullscreen mDisplayWindowingMode=fullscreen mActivityType=undefined mAlwaysOnTop=undefined mRotation=ROTATION_0} as.2 s.59918 fontWeightAdjustment=0} for displayId=0
+12-24 22:07:21.810   484  2027 V ActivityTaskManager: Sending to IME proc com.google.android.inputmethod.latin new config {1.0 310mcc260mnc [en_US] ldltr sw859dp w859dp h872dp 280dpi lrg port finger qwerty/v/v -nav/h winConfig={ mBounds=Rect(0, 0 - 1503, 1568) mAppBounds=Rect(0, 0 - 1503, 1568) mMaxBounds=Rect(0, 0 - 1503, 1568) mDisplayRotation=ROTATION_0 mWindowingMode=fullscreen mDisplayWindowingMode=fullscreen mActivityType=undefined mAlwaysOnTop=undefined mRotation=ROTATION_0} as.2 s.59991 fontWeightAdjustment=0}
+12-24 22:07:21.811  1461  1461 I DeviceModeUtil: DeviceModeUtil.getDeviceMode():122 Get device mode tablet_large by ui mode:1 and smallestScreenWidthDp:859
+12-24 22:07:21.812  1461  1461 W GoogleInputMethodService: GoogleInputMethodService.onConfigurationChanged():1557 onConfigurationChanged() : NewConfig = {1.0 310mcc260mnc [en_US] ldltr sw859dp w859dp h872dp 280dpi lrg port finger qwerty/v/v -nav/h winConfig={ mBounds=Rect(0, 0 - 1503, 1568) mAppBounds=Rect(0, 0 - 1503, 1568) mMaxBounds=Rect(0, 0 - 1503, 1568) mDisplayRotation=ROTATION_0 mWindowingMode=fullscreen mDisplayWindowingMode=fullscreen mActivityType=undefined mAlwaysOnTop=undefined mRotation=ROTATION_0} as.2 s.59918 fontWeightAdjustment=0}
+12-24 22:07:21.812  1461  1461 I GoogleInputMethodService: GoogleInputMethodService.onConfigurationChanged():1575 changedMask : 20000400
+12-24 22:07:21.812  1461  1461 I DeviceModeUtil: DeviceModeUtil.getDeviceMode():122 Get device mode tablet_large by ui mode:1 and smallestScreenWidthDp:859
+12-24 22:07:21.812  1461  1461 I KeyboardModeManager: KeyboardModeManager.setInputView():364 setInputView() : supportsOneHandedMode=false
+12-24 22:07:21.812  1461  1461 I NormalModeController: NormalModeController.getKeyboardBodyViewHolderPaddingBottom():116 currentPrimeKeyboardType:SOFT systemPaddingBottom:-1
+12-24 22:07:21.812  1461  1461 I KeyboardModeManager: KeyboardModeManager.setInputView():356 setInputView() : entry=hwn{languageTag=en-US, variant=qwerty, hasLocalizedResources=true, conditionCacheKey=_device=tablet_device_size=large_enable_adaptive_text_editing=true_enable_inline_suggestions_on_client_side=false_enable_large_tablet_batch_1=false_enable_large_tablet_batch_2=false_enable_more_candidates_view_for_multilingual=false_enable_nav_redesign=false_enable_number_row=false_enable_preemptive_decode=true_enable_secondary_symbols=false_expressions=normal_four_or_more_letter_rows=false_keyboard_mode=normal_language=en-US_orientation=portrait_physical_keyboard=qwerty_show_secondary_digits=true_show_suggestions=true_split_with_duplicate_keys=true_variant=qwerty, imeDef.stringId=ime_english_united_states, imeDef.className=com.google.android.apps.inputmethod.libs.latin5.LatinIme, imeDef.languageTag=en-US}
+12-24 22:07:21.813  1461  1461 I StyledKeyboardTheme: StyledKeyboardTheme.<init>():87 Pref: [], themeName: [silk:], darkMode: [false], cacheKey: [overlay_builtin_dynamic_color_light_base.binarypb:dynamic-light-fff0f0f3-ff76d1ff-ce191c6173d879ea127e4e40bfd70d3c]
+12-24 22:07:21.813  1461  1461 I DeviceModeUtil: DeviceModeUtil.getDeviceMode():122 Get device mode tablet_large by ui mode:1 and smallestScreenWidthDp:859
+12-24 22:07:21.813  1461  1461 I DeviceModeUtil: DeviceModeUtil.getDeviceMode():122 Get device mode tablet_large by ui mode:1 and smallestScreenWidthDp:859
+12-24 22:07:21.813  1461  1461 I DeviceModeUtil: DeviceModeUtil.getDeviceMode():122 Get device mode tablet_large by ui mode:1 and smallestScreenWidthDp:859
+12-24 22:07:21.813  1461  1461 I DeviceModeUtil: DeviceModeUtil.getDeviceMode():122 Get device mode tablet_large by ui mode:1 and smallestScreenWidthDp:859
+12-24 22:07:21.813  1461  1461 I DeviceModeUtil: DeviceModeUtil.getDeviceMode():122 Get device mode tablet_large by ui mode:1 and smallestScreenWidthDp:859
+12-24 22:07:21.813  1461  1461 I GoogleInputMethodService: GoogleInputMethodService.initializeKeyboardTheme():1343 Apply keyboard theme: theme_border_stylesheet_noshadow_gsans_pillkey_silkpopup_materiallight_tablet_large_overlay_builtin_dynamic_color_light_base.binarypb:dynamic-light-fff0f0f3-ff76d1ff-ce191c6173d879ea127e4e40bfd70d3c_port
+12-24 22:07:21.826   765   834 V WindowManagerShell: Display changed: 0
+12-24 22:07:21.837  1461  1461 I DeviceModeUtil: DeviceModeUtil.getDeviceMode():122 Get device mode tablet_large by ui mode:1 and smallestScreenWidthDp:859
+12-24 22:07:21.837  1461  1461 I DeviceModeUtil: DeviceModeUtil.getDeviceMode():122 Get device mode tablet_large by ui mode:1 and smallestScreenWidthDp:859
+12-24 22:07:21.837  1461  1461 I KeyboardViewUtil: KeyboardViewUtil.getKeyboardHeightRatio():189 systemKeyboardHeightRatio:1.000000; userKeyboardHeightRatio:1.000000.
+12-24 22:07:21.837  1461  1461 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1877 onStartInput(EditorInfo{inputType=0x0(NULL) imeOptions=0x0 privateImeOptions=null actionName=UNSPECIFIED actionLabel=null actionId=0 initialSelStart=-1 initialSelEnd=-1 initialCapsMode=0x0 hintText=null label=null packageName=com.fergusonconsultancy.foldtaskbar fieldId=-1 fieldName=null extras=null}, true)
+12-24 22:07:21.838  1461  1461 I GoogleInputMethodService: GoogleInputMethodService.shouldHideHeaderOnInitialState():4008 ShouldHideHeaderOnInitialState = false
+12-24 22:07:21.850  1461  1461 I GoogleInputMethodService: GoogleInputMethodService.updateDeviceLockedStatus():2087 repeatCheckTimes = 2, unlocked = true
+12-24 22:07:21.850  1461  1461 W SessionManager: SessionManager.beginSession():53 Try to begin an already begun session [INPUT_SESSION], end it first
+12-24 22:07:21.893   484   506 W Looper  : Slow dispatch took 110ms android.ui h=android.hardware.display.DisplayManagerGlobal$DisplayListenerDelegate c=null m=2
+12-24 22:07:21.912   938   957 E SystemServiceRegistry: No service published for: ethernet
+12-24 22:07:21.912   938   957 E SystemServiceRegistry: android.os.ServiceManager$ServiceNotFoundException: No service published for: ethernet
+12-24 22:07:21.912   938   957 E SystemServiceRegistry: 	at android.os.ServiceManager.getServiceOrThrow(ServiceManager.java:166)
+12-24 22:07:21.912   938   957 E SystemServiceRegistry: 	at android.app.SystemServiceRegistry$136.createService(SystemServiceRegistry.java:1809)
+12-24 22:07:21.912   938   957 E SystemServiceRegistry: 	at android.app.SystemServiceRegistry$CachedServiceFetcher.getService(SystemServiceRegistry.java:1908)
+12-24 22:07:21.912   938   957 E SystemServiceRegistry: 	at android.app.SystemServiceRegistry.getSystemService(SystemServiceRegistry.java:1585)
+12-24 22:07:21.912   938   957 E SystemServiceRegistry: 	at android.app.ContextImpl.getSystemService(ContextImpl.java:2120)
+12-24 22:07:21.912   938   957 E SystemServiceRegistry: 	at android.content.ContextWrapper.getSystemService(ContextWrapper.java:900)
+12-24 22:07:21.912   938   957 E SystemServiceRegistry: 	at com.android.networkstack.tethering.Tethering.isEthernetSupported(Tethering.java:1590)
+12-24 22:07:21.912   938   957 E SystemServiceRegistry: 	at com.android.networkstack.tethering.Tethering.makeSupportedDownstreams(Tethering.java:2556)
+12-24 22:07:21.912   938   957 E SystemServiceRegistry: 	at com.android.networkstack.tethering.Tethering.updateSupportedDownstreams(Tethering.java:2530)
+12-24 22:07:21.912   938   957 E SystemServiceRegistry: 	at com.android.networkstack.tethering.Tethering.updateConfiguration(Tethering.java:545)
+12-24 22:07:21.912   938   957 E SystemServiceRegistry: 	at com.android.networkstack.tethering.Tethering.-$$Nest$mupdateConfiguration(Unknown Source:0)
+12-24 22:07:21.912   938   957 E SystemServiceRegistry: 	at com.android.networkstack.tethering.Tethering$StateReceiver.onReceive(Tethering.java:1192)
+12-24 22:07:21.912   938   957 E SystemServiceRegistry: 	at android.app.LoadedApk$ReceiverDispatcher$Args.lambda$getRunnable$0$android-app-LoadedApk$ReceiverDispatcher$Args(LoadedApk.java:1790)
+12-24 22:07:21.912   938   957 E SystemServiceRegistry: 	at android.app.LoadedApk$ReceiverDispatcher$Args$$ExternalSyntheticLambda0.run(Unknown Source:2)
+12-24 22:07:21.912   938   957 E SystemServiceRegistry: 	at android.os.Handler.handleCallback(Handler.java:942)
+12-24 22:07:21.912   938   957 E SystemServiceRegistry: 	at android.os.Handler.dispatchMessage(Handler.java:99)
+12-24 22:07:21.912   938   957 E SystemServiceRegistry: 	at android.os.Looper.loopOnce(Looper.java:201)
+12-24 22:07:21.912   938   957 E SystemServiceRegistry: 	at android.os.Looper.loop(Looper.java:288)
+12-24 22:07:21.912   938   957 E SystemServiceRegistry: 	at android.os.HandlerThread.run(HandlerThread.java:67)
+12-24 22:07:21.917   765   765 I NoBackGesture: NavbarController: newConfig={1.0 310mcc260mnc [en_US] ldltr sw859dp w859dp h872dp 280dpi lrg port finger qwerty/v/v -nav/h winConfig={ mBounds=Rect(0, 0 - 1503, 1568) mAppBounds=Rect(0, 0 - 1503, 1568) mMaxBounds=Rect(0, 0 - 1503, 1568) mDisplayRotation=ROTATION_0 mWindowingMode=fullscreen mDisplayWindowingMode=fullscreen mActivityType=undefined mAlwaysOnTop=undefined mRotation=ROTATION_0} as.2 s.59989 fontWeightAdjustment=0} mTaskbarDelegate initialized=true willApplyConfigToNavbars=false navBarCount=0
+12-24 22:07:21.918   765   765 I NoBackGesture: Config changed: newConfig={1.0 310mcc260mnc [en_US] ldltr sw859dp w859dp h872dp 280dpi lrg port finger qwerty/v/v -nav/h winConfig={ mBounds=Rect(0, 0 - 1503, 1568) mAppBounds=Rect(0, 0 - 1503, 1568) mMaxBounds=Rect(0, 0 - 1503, 1568) mDisplayRotation=ROTATION_0 mWindowingMode=fullscreen mDisplayWindowingMode=fullscreen mActivityType=undefined mAlwaysOnTop=undefined mRotation=ROTATION_0} as.2 s.59989 fontWeightAdjustment=0} lastReportedConfig={1.0 310mcc260mnc [en_US] ldltr sw859dp w859dp h812dp 280dpi lrg port finger qwerty/v/v -nav/h winConfig={ mBounds=Rect(0, 0 - 1503, 1568) mAppBounds=Rect(0, 0 - 1503, 1463) mMaxBounds=Rect(0, 0 - 1503, 1568) mDisplayRotation=ROTATION_0 mWindowingMode=fullscreen mDisplayWindowingMode=fullscreen mActivityType=undefined mAlwaysOnTop=undefined mRotation=ROTATION_0} as.2 s.59914 fontWeightAdjustment=0}
+12-24 22:07:21.950  1025  5406 E IPCThreadState: binder thread pool (15 threads) starved for 130 ms
+12-24 22:07:21.977  1025  1025 D b/254119092: recreateTaskbar: isTaskbarEnabled=true [dp != null (i.e. mUserUnlocked)]=true FLAG_HIDE_NAVBAR_WINDOW=false dp.isTaskbarPresent=true
+12-24 22:07:21.977  1025  1025 D b/254119092: mActivity and mContext agree taskbarIsPresent=true
+12-24 22:07:22.031  1025  1861 W Parcel  : Expecting binder but got null!
+12-24 22:07:22.114  1025  1861 E FrameEvents: updateAcquireFence: Did not find frame.
+12-24 22:07:22.226  1025  1861 W Parcel  : Expecting binder but got null!
+12-24 22:07:22.237   484  2232 I ActivityTaskManager: Config changes=20000400 {1.0 310mcc260mnc [en_US] ldltr sw859dp w859dp h812dp 280dpi lrg port finger qwerty/v/v -nav/h winConfig={ mBounds=Rect(0, 0 - 1503, 1568) mAppBounds=Rect(0, 0 - 1503, 1463) mMaxBounds=Rect(0, 0 - 1503, 1568) mDisplayRotation=ROTATION_0 mWindowingMode=fullscreen mDisplayWindowingMode=fullscreen mActivityType=undefined mAlwaysOnTop=undefined mRotation=ROTATION_0} as.2 s.59993 fontWeightAdjustment=0}
+12-24 22:07:22.245  7398  7468 I NearbySharing: Screen is already unlocked, skipping invalidate [CONTEXT service_id=194 ]
+12-24 22:07:22.249   484  2232 W ActivityTaskManager: Current config: {1.0 310mcc260mnc [en_US] ldltr sw859dp w859dp h872dp 280dpi lrg port finger qwerty/v/v -nav/h winConfig={ mBounds=Rect(0, 0 - 1503, 1568) mAppBounds=Rect(0, 0 - 1503, 1568) mMaxBounds=Rect(0, 0 - 1503, 1568) mDisplayRotation=ROTATION_0 mWindowingMode=fullscreen mDisplayWindowingMode=fullscreen mActivityType=undefined mAlwaysOnTop=undefined mRotation=ROTATION_0} as.2 s.59993 fontWeightAdjustment=0} unchanged for IME proc com.google.android.inputmethod.latin
+12-24 22:07:22.257   484  2232 I WindowManager: Override config changes=20000400 {1.0 310mcc260mnc [en_US] ldltr sw859dp w859dp h812dp 280dpi lrg port finger qwerty/v/v -nav/h winConfig={ mBounds=Rect(0, 0 - 1503, 1568) mAppBounds=Rect(0, 0 - 1503, 1463) mMaxBounds=Rect(0, 0 - 1503, 1568) mDisplayRotation=ROTATION_0 mWindowingMode=fullscreen mDisplayWindowingMode=fullscreen mActivityType=undefined mAlwaysOnTop=undefined mRotation=ROTATION_0} as.2 s.59993 fontWeightAdjustment=0} for displayId=0
+12-24 22:07:22.259   484  2232 V ActivityTaskManager: Sending to IME proc com.google.android.inputmethod.latin new config {1.0 310mcc260mnc [en_US] ldltr sw859dp w859dp h812dp 280dpi lrg port finger qwerty/v/v -nav/h winConfig={ mBounds=Rect(0, 0 - 1503, 1568) mAppBounds=Rect(0, 0 - 1503, 1463) mMaxBounds=Rect(0, 0 - 1503, 1568) mDisplayRotation=ROTATION_0 mWindowingMode=fullscreen mDisplayWindowingMode=fullscreen mActivityType=undefined mAlwaysOnTop=undefined mRotation=ROTATION_0} as.2 s.60066 fontWeightAdjustment=0}
+12-24 22:07:22.264  1461  1461 I DeviceModeUtil: DeviceModeUtil.getDeviceMode():122 Get device mode tablet_large by ui mode:1 and smallestScreenWidthDp:859
+12-24 22:07:22.267  1461  1461 W GoogleInputMethodService: GoogleInputMethodService.onConfigurationChanged():1557 onConfigurationChanged() : NewConfig = {1.0 310mcc260mnc [en_US] ldltr sw859dp w859dp h812dp 280dpi lrg port finger qwerty/v/v -nav/h winConfig={ mBounds=Rect(0, 0 - 1503, 1568) mAppBounds=Rect(0, 0 - 1503, 1463) mMaxBounds=Rect(0, 0 - 1503, 1568) mDisplayRotation=ROTATION_0 mWindowingMode=fullscreen mDisplayWindowingMode=fullscreen mActivityType=undefined mAlwaysOnTop=undefined mRotation=ROTATION_0} as.2 s.59993 fontWeightAdjustment=0}
+12-24 22:07:22.267  1461  1461 I GoogleInputMethodService: GoogleInputMethodService.onConfigurationChanged():1575 changedMask : 20000400
+12-24 22:07:22.267  1461  1461 I DeviceModeUtil: DeviceModeUtil.getDeviceMode():122 Get device mode tablet_large by ui mode:1 and smallestScreenWidthDp:859
+12-24 22:07:22.268  1461  1461 I KeyboardModeManager: KeyboardModeManager.setInputView():364 setInputView() : supportsOneHandedMode=false
+12-24 22:07:22.268  1461  1461 I NormalModeController: NormalModeController.getKeyboardBodyViewHolderPaddingBottom():116 currentPrimeKeyboardType:SOFT systemPaddingBottom:-1
+12-24 22:07:22.268  1461  1461 I KeyboardModeManager: KeyboardModeManager.setInputView():356 setInputView() : entry=hwn{languageTag=en-US, variant=qwerty, hasLocalizedResources=true, conditionCacheKey=_device=tablet_device_size=large_enable_adaptive_text_editing=true_enable_inline_suggestions_on_client_side=false_enable_large_tablet_batch_1=false_enable_large_tablet_batch_2=false_enable_more_candidates_view_for_multilingual=false_enable_nav_redesign=false_enable_number_row=false_enable_preemptive_decode=true_enable_secondary_symbols=false_expressions=normal_four_or_more_letter_rows=false_keyboard_mode=normal_language=en-US_orientation=portrait_physical_keyboard=qwerty_show_secondary_digits=true_show_suggestions=true_split_with_duplicate_keys=true_variant=qwerty, imeDef.stringId=ime_english_united_states, imeDef.className=com.google.android.apps.inputmethod.libs.latin5.LatinIme, imeDef.languageTag=en-US}
+12-24 22:07:22.271  1461  1461 I StyledKeyboardTheme: StyledKeyboardTheme.<init>():87 Pref: [], themeName: [silk:], darkMode: [false], cacheKey: [overlay_builtin_dynamic_color_light_base.binarypb:dynamic-light-fff0f0f3-ff76d1ff-ce191c6173d879ea127e4e40bfd70d3c]
+12-24 22:07:22.271  1461  1461 I DeviceModeUtil: DeviceModeUtil.getDeviceMode():122 Get device mode tablet_large by ui mode:1 and smallestScreenWidthDp:859
+12-24 22:07:22.271  1461  1461 I DeviceModeUtil: DeviceModeUtil.getDeviceMode():122 Get device mode tablet_large by ui mode:1 and smallestScreenWidthDp:859
+12-24 22:07:22.271  1461  1461 I DeviceModeUtil: DeviceModeUtil.getDeviceMode():122 Get device mode tablet_large by ui mode:1 and smallestScreenWidthDp:859
+12-24 22:07:22.271  1461  1461 I DeviceModeUtil: DeviceModeUtil.getDeviceMode():122 Get device mode tablet_large by ui mode:1 and smallestScreenWidthDp:859
+12-24 22:07:22.271  1461  1461 I DeviceModeUtil: DeviceModeUtil.getDeviceMode():122 Get device mode tablet_large by ui mode:1 and smallestScreenWidthDp:859
+12-24 22:07:22.271  1461  1461 I GoogleInputMethodService: GoogleInputMethodService.initializeKeyboardTheme():1343 Apply keyboard theme: theme_border_stylesheet_noshadow_gsans_pillkey_silkpopup_materiallight_tablet_large_overlay_builtin_dynamic_color_light_base.binarypb:dynamic-light-fff0f0f3-ff76d1ff-ce191c6173d879ea127e4e40bfd70d3c_port
+12-24 22:07:22.285  1461  1461 I DeviceModeUtil: DeviceModeUtil.getDeviceMode():122 Get device mode tablet_large by ui mode:1 and smallestScreenWidthDp:859
+12-24 22:07:22.285  1461  1461 I DeviceModeUtil: DeviceModeUtil.getDeviceMode():122 Get device mode tablet_large by ui mode:1 and smallestScreenWidthDp:859
+12-24 22:07:22.285  1461  1461 I KeyboardViewUtil: KeyboardViewUtil.getKeyboardHeightRatio():189 systemKeyboardHeightRatio:1.000000; userKeyboardHeightRatio:1.000000.
+12-24 22:07:22.286  1461  1461 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1877 onStartInput(EditorInfo{inputType=0x0(NULL) imeOptions=0x0 privateImeOptions=null actionName=UNSPECIFIED actionLabel=null actionId=0 initialSelStart=-1 initialSelEnd=-1 initialCapsMode=0x0 hintText=null label=null packageName=com.fergusonconsultancy.foldtaskbar fieldId=-1 fieldName=null extras=null}, true)
+12-24 22:07:22.286  1461  1461 I GoogleInputMethodService: GoogleInputMethodService.shouldHideHeaderOnInitialState():4008 ShouldHideHeaderOnInitialState = false
+12-24 22:07:22.288  1461  1461 I GoogleInputMethodService: GoogleInputMethodService.updateDeviceLockedStatus():2087 repeatCheckTimes = 2, unlocked = true
+12-24 22:07:22.288  1461  1461 W SessionManager: SessionManager.beginSession():53 Try to begin an already begun session [INPUT_SESSION], end it first
+12-24 22:07:22.291   765   834 V WindowManagerShell: Display changed: 0
+12-24 22:07:22.301   341   372 W TransactionTracing: Could not find layer id -1
+12-24 22:07:22.303   341   372 W TransactionTracing: Could not find layer id -1
+12-24 22:07:22.303   341   372 W TransactionTracing: Could not find layer id -1
+12-24 22:07:22.305   341   372 W TransactionTracing: Could not find layer id -1
+12-24 22:07:22.314   938   957 E SystemServiceRegistry: No service published for: ethernet
+12-24 22:07:22.314   938   957 E SystemServiceRegistry: android.os.ServiceManager$ServiceNotFoundException: No service published for: ethernet
+12-24 22:07:22.314   938   957 E SystemServiceRegistry: 	at android.os.ServiceManager.getServiceOrThrow(ServiceManager.java:166)
+12-24 22:07:22.314   938   957 E SystemServiceRegistry: 	at android.app.SystemServiceRegistry$136.createService(SystemServiceRegistry.java:1809)
+12-24 22:07:22.314   938   957 E SystemServiceRegistry: 	at android.app.SystemServiceRegistry$CachedServiceFetcher.getService(SystemServiceRegistry.java:1908)
+12-24 22:07:22.314   938   957 E SystemServiceRegistry: 	at android.app.SystemServiceRegistry.getSystemService(SystemServiceRegistry.java:1585)
+12-24 22:07:22.314   938   957 E SystemServiceRegistry: 	at android.app.ContextImpl.getSystemService(ContextImpl.java:2120)
+12-24 22:07:22.314   938   957 E SystemServiceRegistry: 	at android.content.ContextWrapper.getSystemService(ContextWrapper.java:900)
+12-24 22:07:22.314   938   957 E SystemServiceRegistry: 	at com.android.networkstack.tethering.Tethering.isEthernetSupported(Tethering.java:1590)
+12-24 22:07:22.314   938   957 E SystemServiceRegistry: 	at com.android.networkstack.tethering.Tethering.makeSupportedDownstreams(Tethering.java:2556)
+12-24 22:07:22.314   938   957 E SystemServiceRegistry: 	at com.android.networkstack.tethering.Tethering.updateSupportedDownstreams(Tethering.java:2530)
+12-24 22:07:22.314   938   957 E SystemServiceRegistry: 	at com.android.networkstack.tethering.Tethering.updateConfiguration(Tethering.java:545)
+12-24 22:07:22.314   938   957 E SystemServiceRegistry: 	at com.android.networkstack.tethering.Tethering.-$$Nest$mupdateConfiguration(Unknown Source:0)
+12-24 22:07:22.314   938   957 E SystemServiceRegistry: 	at com.android.networkstack.tethering.Tethering$StateReceiver.onReceive(Tethering.java:1192)
+12-24 22:07:22.314   938   957 E SystemServiceRegistry: 	at android.app.LoadedApk$ReceiverDispatcher$Args.lambda$getRunnable$0$android-app-LoadedApk$ReceiverDispatcher$Args(LoadedApk.java:1790)
+12-24 22:07:22.314   938   957 E SystemServiceRegistry: 	at android.app.LoadedApk$ReceiverDispatcher$Args$$ExternalSyntheticLambda0.run(Unknown Source:2)
+12-24 22:07:22.314   938   957 E SystemServiceRegistry: 	at android.os.Handler.handleCallback(Handler.java:942)
+12-24 22:07:22.314   938   957 E SystemServiceRegistry: 	at android.os.Handler.dispatchMessage(Handler.java:99)
+12-24 22:07:22.314   938   957 E SystemServiceRegistry: 	at android.os.Looper.loopOnce(Looper.java:201)
+12-24 22:07:22.314   938   957 E SystemServiceRegistry: 	at android.os.Looper.loop(Looper.java:288)
+12-24 22:07:22.314   938   957 E SystemServiceRegistry: 	at android.os.HandlerThread.run(HandlerThread.java:67)
+12-24 22:07:22.316   765   765 I NoBackGesture: NavbarController: newConfig={1.0 310mcc260mnc [en_US] ldltr sw859dp w859dp h812dp 280dpi lrg port finger qwerty/v/v -nav/h winConfig={ mBounds=Rect(0, 0 - 1503, 1568) mAppBounds=Rect(0, 0 - 1503, 1463) mMaxBounds=Rect(0, 0 - 1503, 1568) mDisplayRotation=ROTATION_0 mWindowingMode=fullscreen mDisplayWindowingMode=fullscreen mActivityType=undefined mAlwaysOnTop=undefined mRotation=ROTATION_0} as.2 s.60064 fontWeightAdjustment=0} mTaskbarDelegate initialized=true willApplyConfigToNavbars=false navBarCount=0
+12-24 22:07:22.316   765   765 I NoBackGesture: Config changed: newConfig={1.0 310mcc260mnc [en_US] ldltr sw859dp w859dp h812dp 280dpi lrg port finger qwerty/v/v -nav/h winConfig={ mBounds=Rect(0, 0 - 1503, 1568) mAppBounds=Rect(0, 0 - 1503, 1463) mMaxBounds=Rect(0, 0 - 1503, 1568) mDisplayRotation=ROTATION_0 mWindowingMode=fullscreen mDisplayWindowingMode=fullscreen mActivityType=undefined mAlwaysOnTop=undefined mRotation=ROTATION_0} as.2 s.60064 fontWeightAdjustment=0} lastReportedConfig={1.0 310mcc260mnc [en_US] ldltr sw859dp w859dp h872dp 280dpi lrg port finger qwerty/v/v -nav/h winConfig={ mBounds=Rect(0, 0 - 1503, 1568) mAppBounds=Rect(0, 0 - 1503, 1568) mMaxBounds=Rect(0, 0 - 1503, 1568) mDisplayRotation=ROTATION_0 mWindowingMode=fullscreen mDisplayWindowingMode=fullscreen mActivityType=undefined mAlwaysOnTop=undefined mRotation=ROTATION_0} as.2 s.59989 fontWeightAdjustment=0}
+12-24 22:07:22.373  1461  1991 I PhenotypeBackgroundRecv: Successfully updated snapshot for com.google.android.gms.clearcut_client#com.google.android.inputmethod.latin
+12-24 22:07:22.381  1461  1461 I PhenotypeBackgroundRecv: Skipping com.google.android.inputmethod.latin#com.google.android.inputmethod.latin which doesn't use ProcessStable flags.
+12-24 22:07:22.432   484   760 D CoreBackPreview: Window{224325f u0 Taskbar}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@3ad2f62, mPriority=0}
+12-24 22:07:22.447  1025  1025 D b/260135164: updateIconAlphaForHome - setIconsAlpha(0), isTaskbarPresent: true
+12-24 22:07:22.448  1025  1025 D b/260135164: updateIconAlphaForHome - setIconsAlpha(0), isTaskbarPresent: true
+12-24 22:07:22.449  1025  1025 D b/260135164: updateIconAlphaForHome - setIconsAlpha(1), isTaskbarPresent: true
+12-24 22:07:22.455   765   850 D EGL_emulation: app_time_stats: avg=347.05ms min=211.10ms max=472.30ms count=4
+12-24 22:07:22.592  1025  1042 E IPCThreadState: binder thread pool (15 threads) starved for 305 ms
+12-24 22:07:22.607  1025  1025 D b/254119092: DisplayController#onConfigurationChanged: {1.0 310mcc260mnc [en_US] ldltr sw859dp w859dp h812dp 280dpi lrg port finger qwerty/v/v -nav/h winConfig={ mBounds=Rect(0, 0 - 1503, 1568) mAppBounds=Rect(0, 0 - 1503, 1463) mMaxBounds=Rect(0, 0 - 1503, 1568) mDisplayRotation=ROTATION_0 mWindowingMode=fullscreen mDisplayWindowingMode=fullscreen mActivityType=undefined mAlwaysOnTop=undefined mRotation=ROTATION_0} as.2 s.44093 fontWeightAdjustment=0}
+12-24 22:07:22.630   484  1577 I RescueParty: Starting to observe: [android], updated namespace: adservices
+12-24 22:07:22.630   484   515 I PackageWatchdog: Syncing state, reason: observing new packages
+12-24 22:07:22.630   484   515 D PackageWatchdog: rescue-party-observer added the following packages to monitor [android]
+12-24 22:07:22.630   484   515 I PackageWatchdog: Syncing state, reason: updated observers
+12-24 22:07:22.630   484   515 I PackageWatchdog: Not pruning observers, elapsed time: 0ms
+12-24 22:07:22.631   484   515 I PackageWatchdog: Saving observer state to file
+12-24 22:07:22.672   484  1577 I RescueParty: Starting to observe: [android], updated namespace: lmkd_native
+12-24 22:07:22.672   484   515 I PackageWatchdog: Syncing state, reason: observing new packages
+12-24 22:07:22.672   484   515 D PackageWatchdog: rescue-party-observer added the following packages to monitor [android]
+12-24 22:07:22.672   484   515 I PackageWatchdog: Syncing state, reason: updated observers
+12-24 22:07:22.672   484   515 I PackageWatchdog: Not pruning observers, elapsed time: 0ms
+12-24 22:07:22.672   484   515 I PackageWatchdog: Saving observer state to file
+12-24 22:07:22.721   484   484 W Looper  : Slow dispatch took 134ms main h=com.android.server.accessibility.AccessibilityManagerService$MainHandler c=<recycled PooledLambda@c45ac03> m=0
+12-24 22:07:22.723   484  1559 W system_server: Long monitor contention with owner binder:484_18 (2232) at int com.android.server.wm.WindowManagerService.relayoutWindow(com.android.server.wm.Session, android.view.IWindow, android.view.WindowManager$LayoutParams, int, int, int, int, int, int, android.window.ClientWindowFrames, android.util.MergedConfiguration, android.view.SurfaceControl, android.view.InsetsState, android.view.InsetsSourceControl[], android.os.Bundle)(WindowManagerService.java:2630) waiters=1 in boolean com.android.server.wm.WindowManagerService.getWindowInsets(android.view.WindowManager$LayoutParams, int, android.view.InsetsState) for 113ms
+12-24 22:07:22.731   484   484 I PackageWatchdog: Syncing health check requests for packages: {}
+12-24 22:07:22.745   484   484 I ExplicitHealthCheckController: Service not ready to get health check supported packages. Binding...
+12-24 22:07:22.746   484   484 I ExplicitHealthCheckController: Explicit health check service is bound
+--------- beginning of kernel
+12-24 22:07:23.269     0     0 I init    : processing action (persist.device_config.lmkd_native.thrashing_limit_critical=*) from (/system/etc/init/lmkd.rc:44)
+12-24 22:07:23.285     0     0 I init    : processing action (lmkd.reinit=1) from (/system/etc/init/lmkd.rc:10)
+12-24 22:07:22.757   484   484 I ExplicitHealthCheckController: Explicit health check service is connected ComponentInfo{com.google.android.ext.services/android.ext.services.watchdog.ExplicitHealthCheckServiceImpl}
+12-24 22:07:22.757   484   484 I ExplicitHealthCheckController: Service initialized, syncing requests
+12-24 22:07:22.757   484   484 I PackageWatchdog: Syncing health check requests for packages: {}
+12-24 22:07:22.757   484   484 D ExplicitHealthCheckController: Getting health check supported packages
+12-24 22:07:22.759  1025  1025 D b/254119092: TaskbarManager#mComponentCallbacks.onConfigurationChanged: {1.0 310mcc260mnc [en_US] ldltr sw859dp w859dp h872dp 280dpi lrg port finger qwerty/v/v -nav/h winConfig={ mBounds=Rect(0, 0 - 1503, 1568) mAppBounds=Rect(0, 0 - 1503, 1568) mMaxBounds=Rect(0, 0 - 1503, 1568) mDisplayRotation=ROTATION_0 mWindowingMode=fullscreen mDisplayWindowingMode=fullscreen mActivityType=undefined mAlwaysOnTop=undefined mRotation=ROTATION_0} as.2 s.44168 fontWeightAdjustment=0}
+12-24 22:07:22.759  1025  1025 D b/254119092: mActivity and mContext agree taskbarIsPresent=true
+12-24 22:07:22.759  1025  1025 D b/254119092: ComponentCallbacks#onConfigurationChanged() configDiffForRecreate={CONFIG_SCREEN_SIZE, CONFIG_WINDOW_CONFIGURATION}
+12-24 22:07:22.759  1025  1025 D b/254119092: mActivity and mContext agree taskbarIsPresent=true
+12-24 22:07:22.759  1025  1025 D b/254119092: destroyExistingTaskbar: com.android.launcher3.taskbar.TaskbarActivityContext@d01630
+12-24 22:07:22.759  1025  1025 D b/254119092: mActivity and mContext agree taskbarIsPresent=true
+12-24 22:07:22.759  1025  1025 D b/260135164: onDestroy - updateIconAlphaForHome(1)
+12-24 22:07:23.293     0     0 I init    : starting service 'exec 24 (/system/bin/lmkd --reinit)'...
+12-24 22:07:22.763   484  3158 D CoreBackPreview: Window{224325f u0 Taskbar}: Setting back callback null
+12-24 22:07:22.781   125   125 I lowmemorykiller: lmkd data connection established
+12-24 22:07:22.816   125   125 I lowmemorykiller: Using psi monitors for memory pressure detection
+12-24 22:07:22.816   125   125 I lowmemorykiller: Properties reinitilized
+12-24 22:07:22.817  8465  8465 I lowmemorykiller: lmkd updated properties successfully
+12-24 22:07:22.817   125   125 I lowmemorykiller: lmkd data connection dropped
+12-24 22:07:22.817   125   125 I lowmemorykiller: closing lmkd data connection
+12-24 22:07:22.828   484  3158 I ExplicitHealthCheckController: Explicit health check supported packages [PackageConfig{com.google.android.networkstack, 86400000}]
+12-24 22:07:22.828   484  3158 D PackageWatchdog: Received supported packages [PackageConfig{com.google.android.networkstack, 86400000}]
+12-24 22:07:22.828   484  3158 D ExplicitHealthCheckController: Getting health check requested packages
+12-24 22:07:22.829   484  3158 W InputManager-JNI: Input channel object '224325f Taskbar (client)' was disposed without first being removed with the input manager!
+12-24 22:07:22.829   484  1577 I ExplicitHealthCheckController: Explicit health check requested packages []
+12-24 22:07:22.829   484  1577 I ExplicitHealthCheckController: No more health check requests, unbinding...
+12-24 22:07:22.831   484  1577 I ExplicitHealthCheckController: Explicit health check service is unbound
+12-24 22:07:23.356     0     0 I init    : Service 'exec 24 (/system/bin/lmkd --reinit)' (pid 8465) exited with status 0 oneshot service took 0.052000 seconds in background
+12-24 22:07:23.369     0     0 I init    : Sending signal 9 to service 'exec 24 (/system/bin/lmkd --reinit)' (pid 8465) process group...
+12-24 22:07:22.843   484  3158 I ActivityTaskManager: Config changes=20000400 {1.0 310mcc260mnc [en_US] ldltr sw859dp w859dp h872dp 280dpi lrg port finger qwerty/v/v -nav/h winConfig={ mBounds=Rect(0, 0 - 1503, 1568) mAppBounds=Rect(0, 0 - 1503, 1568) mMaxBounds=Rect(0, 0 - 1503, 1568) mDisplayRotation=ROTATION_0 mWindowingMode=fullscreen mDisplayWindowingMode=fullscreen mActivityType=undefined mAlwaysOnTop=undefined mRotation=ROTATION_0} as.2 s.60068 fontWeightAdjustment=0}
+12-24 22:07:23.378     0     0 I libprocessgroup: Successfully killed process cgroup uid 0 pid 8465 in 0ms
+12-24 22:07:22.880   484  3158 W ActivityTaskManager: Current config: {1.0 310mcc260mnc [en_US] ldltr sw859dp w859dp h812dp 280dpi lrg port finger qwerty/v/v -nav/h winConfig={ mBounds=Rect(0, 0 - 1503, 1568) mAppBounds=Rect(0, 0 - 1503, 1463) mMaxBounds=Rect(0, 0 - 1503, 1568) mDisplayRotation=ROTATION_0 mWindowingMode=fullscreen mDisplayWindowingMode=fullscreen mActivityType=undefined mAlwaysOnTop=undefined mRotation=ROTATION_0} as.2 s.60068 fontWeightAdjustment=0} unchanged for IME proc com.google.android.inputmethod.latin
+12-24 22:07:22.881   484  3158 I WindowManager: Override config changes=20000400 {1.0 310mcc260mnc [en_US] ldltr sw859dp w859dp h872dp 280dpi lrg port finger qwerty/v/v -nav/h winConfig={ mBounds=Rect(0, 0 - 1503, 1568) mAppBounds=Rect(0, 0 - 1503, 1568) mMaxBounds=Rect(0, 0 - 1503, 1568) mDisplayRotation=ROTATION_0 mWindowingMode=fullscreen mDisplayWindowingMode=fullscreen mActivityType=undefined mAlwaysOnTop=undefined mRotation=ROTATION_0} as.2 s.60068 fontWeightAdjustment=0} for displayId=0
+12-24 22:07:22.883   484  3158 V ActivityTaskManager: Sending to IME proc com.google.android.inputmethod.latin new config {1.0 310mcc260mnc [en_US] ldltr sw859dp w859dp h872dp 280dpi lrg port finger qwerty/v/v -nav/h winConfig={ mBounds=Rect(0, 0 - 1503, 1568) mAppBounds=Rect(0, 0 - 1503, 1568) mMaxBounds=Rect(0, 0 - 1503, 1568) mDisplayRotation=ROTATION_0 mWindowingMode=fullscreen mDisplayWindowingMode=fullscreen mActivityType=undefined mAlwaysOnTop=undefined mRotation=ROTATION_0} as.2 s.60141 fontWeightAdjustment=0}
+12-24 22:07:22.905  1461  1461 I DeviceModeUtil: DeviceModeUtil.getDeviceMode():122 Get device mode tablet_large by ui mode:1 and smallestScreenWidthDp:859
+12-24 22:07:22.906  1461  1461 W GoogleInputMethodService: GoogleInputMethodService.onConfigurationChanged():1557 onConfigurationChanged() : NewConfig = {1.0 310mcc260mnc [en_US] ldltr sw859dp w859dp h872dp 280dpi lrg port finger qwerty/v/v -nav/h winConfig={ mBounds=Rect(0, 0 - 1503, 1568) mAppBounds=Rect(0, 0 - 1503, 1568) mMaxBounds=Rect(0, 0 - 1503, 1568) mDisplayRotation=ROTATION_0 mWindowingMode=fullscreen mDisplayWindowingMode=fullscreen mActivityType=undefined mAlwaysOnTop=undefined mRotation=ROTATION_0} as.2 s.60068 fontWeightAdjustment=0}
+12-24 22:07:22.906  1461  1461 I GoogleInputMethodService: GoogleInputMethodService.onConfigurationChanged():1575 changedMask : 20000400
+12-24 22:07:22.906  1461  1461 I DeviceModeUtil: DeviceModeUtil.getDeviceMode():122 Get device mode tablet_large by ui mode:1 and smallestScreenWidthDp:859
+12-24 22:07:22.906  1461  1461 I KeyboardModeManager: KeyboardModeManager.setInputView():364 setInputView() : supportsOneHandedMode=false
+12-24 22:07:22.906  1461  1461 I NormalModeController: NormalModeController.getKeyboardBodyViewHolderPaddingBottom():116 currentPrimeKeyboardType:SOFT systemPaddingBottom:-1
+12-24 22:07:22.906  1461  1461 I KeyboardModeManager: KeyboardModeManager.setInputView():356 setInputView() : entry=hwn{languageTag=en-US, variant=qwerty, hasLocalizedResources=true, conditionCacheKey=_device=tablet_device_size=large_enable_adaptive_text_editing=true_enable_inline_suggestions_on_client_side=false_enable_large_tablet_batch_1=false_enable_large_tablet_batch_2=false_enable_more_candidates_view_for_multilingual=false_enable_nav_redesign=false_enable_number_row=false_enable_preemptive_decode=true_enable_secondary_symbols=false_expressions=normal_four_or_more_letter_rows=false_keyboard_mode=normal_language=en-US_orientation=portrait_physical_keyboard=qwerty_show_secondary_digits=true_show_suggestions=true_split_with_duplicate_keys=true_variant=qwerty, imeDef.stringId=ime_english_united_states, imeDef.className=com.google.android.apps.inputmethod.libs.latin5.LatinIme, imeDef.languageTag=en-US}
+12-24 22:07:22.907  1461  1461 I StyledKeyboardTheme: StyledKeyboardTheme.<init>():87 Pref: [], themeName: [silk:], darkMode: [false], cacheKey: [overlay_builtin_dynamic_color_light_base.binarypb:dynamic-light-fff0f0f3-ff76d1ff-ce191c6173d879ea127e4e40bfd70d3c]
+12-24 22:07:22.907  1461  1461 I DeviceModeUtil: DeviceModeUtil.getDeviceMode():122 Get device mode tablet_large by ui mode:1 and smallestScreenWidthDp:859
+12-24 22:07:22.907  1461  1461 I DeviceModeUtil: DeviceModeUtil.getDeviceMode():122 Get device mode tablet_large by ui mode:1 and smallestScreenWidthDp:859
+12-24 22:07:22.907  1461  1461 I DeviceModeUtil: DeviceModeUtil.getDeviceMode():122 Get device mode tablet_large by ui mode:1 and smallestScreenWidthDp:859
+12-24 22:07:22.907  1461  1461 I DeviceModeUtil: DeviceModeUtil.getDeviceMode():122 Get device mode tablet_large by ui mode:1 and smallestScreenWidthDp:859
+12-24 22:07:22.907  1461  1461 I DeviceModeUtil: DeviceModeUtil.getDeviceMode():122 Get device mode tablet_large by ui mode:1 and smallestScreenWidthDp:859
+12-24 22:07:22.907  1461  1461 I GoogleInputMethodService: GoogleInputMethodService.initializeKeyboardTheme():1343 Apply keyboard theme: theme_border_stylesheet_noshadow_gsans_pillkey_silkpopup_materiallight_tablet_large_overlay_builtin_dynamic_color_light_base.binarypb:dynamic-light-fff0f0f3-ff76d1ff-ce191c6173d879ea127e4e40bfd70d3c_port
+12-24 22:07:22.909  1461  1461 I DeviceModeUtil: DeviceModeUtil.getDeviceMode():122 Get device mode tablet_large by ui mode:1 and smallestScreenWidthDp:859
+12-24 22:07:22.909  1461  1461 I DeviceModeUtil: DeviceModeUtil.getDeviceMode():122 Get device mode tablet_large by ui mode:1 and smallestScreenWidthDp:859
+12-24 22:07:22.910  1461  1461 I KeyboardViewUtil: KeyboardViewUtil.getKeyboardHeightRatio():189 systemKeyboardHeightRatio:1.000000; userKeyboardHeightRatio:1.000000.
+12-24 22:07:22.910  1461  1461 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1877 onStartInput(EditorInfo{inputType=0x0(NULL) imeOptions=0x0 privateImeOptions=null actionName=UNSPECIFIED actionLabel=null actionId=0 initialSelStart=-1 initialSelEnd=-1 initialCapsMode=0x0 hintText=null label=null packageName=com.fergusonconsultancy.foldtaskbar fieldId=-1 fieldName=null extras=null}, true)
+12-24 22:07:22.910  1461  1461 I GoogleInputMethodService: GoogleInputMethodService.shouldHideHeaderOnInitialState():4008 ShouldHideHeaderOnInitialState = false
+12-24 22:07:22.911  1461  1461 I GoogleInputMethodService: GoogleInputMethodService.updateDeviceLockedStatus():2087 repeatCheckTimes = 2, unlocked = true
+12-24 22:07:22.911  1461  1461 W SessionManager: SessionManager.beginSession():53 Try to begin an already begun session [INPUT_SESSION], end it first
+12-24 22:07:22.912   765   834 V WindowManagerShell: Display changed: 0
+12-24 22:07:22.918   765   765 I NoBackGesture: NavbarController: newConfig={1.0 310mcc260mnc [en_US] ldltr sw859dp w859dp h872dp 280dpi lrg port finger qwerty/v/v -nav/h winConfig={ mBounds=Rect(0, 0 - 1503, 1568) mAppBounds=Rect(0, 0 - 1503, 1568) mMaxBounds=Rect(0, 0 - 1503, 1568) mDisplayRotation=ROTATION_0 mWindowingMode=fullscreen mDisplayWindowingMode=fullscreen mActivityType=undefined mAlwaysOnTop=undefined mRotation=ROTATION_0} as.2 s.60139 fontWeightAdjustment=0} mTaskbarDelegate initialized=true willApplyConfigToNavbars=false navBarCount=0
+12-24 22:07:22.918   765   765 I NoBackGesture: Config changed: newConfig={1.0 310mcc260mnc [en_US] ldltr sw859dp w859dp h872dp 280dpi lrg port finger qwerty/v/v -nav/h winConfig={ mBounds=Rect(0, 0 - 1503, 1568) mAppBounds=Rect(0, 0 - 1503, 1568) mMaxBounds=Rect(0, 0 - 1503, 1568) mDisplayRotation=ROTATION_0 mWindowingMode=fullscreen mDisplayWindowingMode=fullscreen mActivityType=undefined mAlwaysOnTop=undefined mRotation=ROTATION_0} as.2 s.60139 fontWeightAdjustment=0} lastReportedConfig={1.0 310mcc260mnc [en_US] ldltr sw859dp w859dp h812dp 280dpi lrg port finger qwerty/v/v -nav/h winConfig={ mBounds=Rect(0, 0 - 1503, 1568) mAppBounds=Rect(0, 0 - 1503, 1463) mMaxBounds=Rect(0, 0 - 1503, 1568) mDisplayRotation=ROTATION_0 mWindowingMode=fullscreen mDisplayWindowingMode=fullscreen mActivityType=undefined mAlwaysOnTop=undefined mRotation=ROTATION_0} as.2 s.60064 fontWeightAdjustment=0}
+12-24 22:07:22.925  6056  6162 D EGL_emulation: app_time_stats: avg=76.18ms min=12.74ms max=170.78ms count=11
+12-24 22:07:22.966   938   957 E SystemServiceRegistry: No service published for: ethernet
+12-24 22:07:22.966   938   957 E SystemServiceRegistry: android.os.ServiceManager$ServiceNotFoundException: No service published for: ethernet
+12-24 22:07:22.966   938   957 E SystemServiceRegistry: 	at android.os.ServiceManager.getServiceOrThrow(ServiceManager.java:166)
+12-24 22:07:22.966   938   957 E SystemServiceRegistry: 	at android.app.SystemServiceRegistry$136.createService(SystemServiceRegistry.java:1809)
+12-24 22:07:22.966   938   957 E SystemServiceRegistry: 	at android.app.SystemServiceRegistry$CachedServiceFetcher.getService(SystemServiceRegistry.java:1908)
+12-24 22:07:22.966   938   957 E SystemServiceRegistry: 	at android.app.SystemServiceRegistry.getSystemService(SystemServiceRegistry.java:1585)
+12-24 22:07:22.966   938   957 E SystemServiceRegistry: 	at android.app.ContextImpl.getSystemService(ContextImpl.java:2120)
+12-24 22:07:22.966   938   957 E SystemServiceRegistry: 	at android.content.ContextWrapper.getSystemService(ContextWrapper.java:900)
+12-24 22:07:22.966   938   957 E SystemServiceRegistry: 	at com.android.networkstack.tethering.Tethering.isEthernetSupported(Tethering.java:1590)
+12-24 22:07:22.966   938   957 E SystemServiceRegistry: 	at com.android.networkstack.tethering.Tethering.makeSupportedDownstreams(Tethering.java:2556)
+12-24 22:07:22.966   938   957 E SystemServiceRegistry: 	at com.android.networkstack.tethering.Tethering.updateSupportedDownstreams(Tethering.java:2530)
+12-24 22:07:22.966   938   957 E SystemServiceRegistry: 	at com.android.networkstack.tethering.Tethering.updateConfiguration(Tethering.java:545)
+12-24 22:07:22.966   938   957 E SystemServiceRegistry: 	at com.android.networkstack.tethering.Tethering.-$$Nest$mupdateConfiguration(Unknown Source:0)
+12-24 22:07:22.966   938   957 E SystemServiceRegistry: 	at com.android.networkstack.tethering.Tethering$StateReceiver.onReceive(Tethering.java:1192)
+12-24 22:07:22.966   938   957 E SystemServiceRegistry: 	at android.app.LoadedApk$ReceiverDispatcher$Args.lambda$getRunnable$0$android-app-LoadedApk$ReceiverDispatcher$Args(LoadedApk.java:1790)
+12-24 22:07:22.966   938   957 E SystemServiceRegistry: 	at android.app.LoadedApk$ReceiverDispatcher$Args$$ExternalSyntheticLambda0.run(Unknown Source:2)
+12-24 22:07:22.966   938   957 E SystemServiceRegistry: 	at android.os.Handler.handleCallback(Handler.java:942)
+12-24 22:07:22.966   938   957 E SystemServiceRegistry: 	at android.os.Handler.dispatchMessage(Handler.java:99)
+12-24 22:07:22.966   938   957 E SystemServiceRegistry: 	at android.os.Looper.loopOnce(Looper.java:201)
+12-24 22:07:22.966   938   957 E SystemServiceRegistry: 	at android.os.Looper.loop(Looper.java:288)
+12-24 22:07:22.966   938   957 E SystemServiceRegistry: 	at android.os.HandlerThread.run(HandlerThread.java:67)
+12-24 22:07:22.968  7398  7468 I NearbySharing: Screen is already unlocked, skipping invalidate [CONTEXT service_id=194 ]
+12-24 22:07:22.978  1025  1025 D b/254119092: recreateTaskbar: isTaskbarEnabled=true [dp != null (i.e. mUserUnlocked)]=true FLAG_HIDE_NAVBAR_WINDOW=false dp.isTaskbarPresent=true
+12-24 22:07:22.978  1025  1025 D b/254119092: mActivity and mContext agree taskbarIsPresent=true
+12-24 22:07:22.981  1025  1861 W Parcel  : Expecting binder but got null!
+12-24 22:07:23.043  1025  5400 E IPCThreadState: binder thread pool (15 threads) starved for 144 ms
+12-24 22:07:23.079  1025  1861 E FrameEvents: updateAcquireFence: Did not find frame.
+12-24 22:07:23.128  6056  6066 I ncy.foldtaskbar: NativeAlloc concurrent copying GC freed 49976(2163KB) AllocSpace objects, 12(432KB) LOS objects, 49% free, 5279KB/10MB, paused 2.088ms,7us total 157.458ms
+12-24 22:07:23.172  1025  1861 W Parcel  : Expecting binder but got null!
+12-24 22:07:23.245   484   484 W Looper  : Slow dispatch took 103ms main h=com.android.server.accessibility.AccessibilityManagerService$MainHandler c=<recycled PooledLambda@c45ac03> m=0
+12-24 22:07:23.268   484  2232 I ActivityTaskManager: Config changes=20000400 {1.0 310mcc260mnc [en_US] ldltr sw859dp w859dp h812dp 280dpi lrg port finger qwerty/v/v -nav/h winConfig={ mBounds=Rect(0, 0 - 1503, 1568) mAppBounds=Rect(0, 0 - 1503, 1463) mMaxBounds=Rect(0, 0 - 1503, 1568) mDisplayRotation=ROTATION_0 mWindowingMode=fullscreen mDisplayWindowingMode=fullscreen mActivityType=undefined mAlwaysOnTop=undefined mRotation=ROTATION_0} as.2 s.60143 fontWeightAdjustment=0}
+12-24 22:07:23.280   484  2232 W ActivityTaskManager: Current config: {1.0 310mcc260mnc [en_US] ldltr sw859dp w859dp h872dp 280dpi lrg port finger qwerty/v/v -nav/h winConfig={ mBounds=Rect(0, 0 - 1503, 1568) mAppBounds=Rect(0, 0 - 1503, 1568) mMaxBounds=Rect(0, 0 - 1503, 1568) mDisplayRotation=ROTATION_0 mWindowingMode=fullscreen mDisplayWindowingMode=fullscreen mActivityType=undefined mAlwaysOnTop=undefined mRotation=ROTATION_0} as.2 s.60143 fontWeightAdjustment=0} unchanged for IME proc com.google.android.inputmethod.latin
+12-24 22:07:23.291   484  2232 I WindowManager: Override config changes=20000400 {1.0 310mcc260mnc [en_US] ldltr sw859dp w859dp h812dp 280dpi lrg port finger qwerty/v/v -nav/h winConfig={ mBounds=Rect(0, 0 - 1503, 1568) mAppBounds=Rect(0, 0 - 1503, 1463) mMaxBounds=Rect(0, 0 - 1503, 1568) mDisplayRotation=ROTATION_0 mWindowingMode=fullscreen mDisplayWindowingMode=fullscreen mActivityType=undefined mAlwaysOnTop=undefined mRotation=ROTATION_0} as.2 s.60143 fontWeightAdjustment=0} for displayId=0
+12-24 22:07:23.297   484  2232 V ActivityTaskManager: Sending to IME proc com.google.android.inputmethod.latin new config {1.0 310mcc260mnc [en_US] ldltr sw859dp w859dp h812dp 280dpi lrg port finger qwerty/v/v -nav/h winConfig={ mBounds=Rect(0, 0 - 1503, 1568) mAppBounds=Rect(0, 0 - 1503, 1463) mMaxBounds=Rect(0, 0 - 1503, 1568) mDisplayRotation=ROTATION_0 mWindowingMode=fullscreen mDisplayWindowingMode=fullscreen mActivityType=undefined mAlwaysOnTop=undefined mRotation=ROTATION_0} as.2 s.60216 fontWeightAdjustment=0}
+12-24 22:07:23.321  1461  1461 I DeviceModeUtil: DeviceModeUtil.getDeviceMode():122 Get device mode tablet_large by ui mode:1 and smallestScreenWidthDp:859
+12-24 22:07:23.323  1461  1461 W GoogleInputMethodService: GoogleInputMethodService.onConfigurationChanged():1557 onConfigurationChanged() : NewConfig = {1.0 310mcc260mnc [en_US] ldltr sw859dp w859dp h812dp 280dpi lrg port finger qwerty/v/v -nav/h winConfig={ mBounds=Rect(0, 0 - 1503, 1568) mAppBounds=Rect(0, 0 - 1503, 1463) mMaxBounds=Rect(0, 0 - 1503, 1568) mDisplayRotation=ROTATION_0 mWindowingMode=fullscreen mDisplayWindowingMode=fullscreen mActivityType=undefined mAlwaysOnTop=undefined mRotation=ROTATION_0} as.2 s.60143 fontWeightAdjustment=0}
+12-24 22:07:23.323  1461  1461 I GoogleInputMethodService: GoogleInputMethodService.onConfigurationChanged():1575 changedMask : 20000400
+12-24 22:07:23.323  1461  1461 I DeviceModeUtil: DeviceModeUtil.getDeviceMode():122 Get device mode tablet_large by ui mode:1 and smallestScreenWidthDp:859
+12-24 22:07:23.323  1461  1461 I KeyboardModeManager: KeyboardModeManager.setInputView():364 setInputView() : supportsOneHandedMode=false
+12-24 22:07:23.323  1461  1461 I NormalModeController: NormalModeController.getKeyboardBodyViewHolderPaddingBottom():116 currentPrimeKeyboardType:SOFT systemPaddingBottom:-1
+12-24 22:07:23.323  1461  1461 I KeyboardModeManager: KeyboardModeManager.setInputView():356 setInputView() : entry=hwn{languageTag=en-US, variant=qwerty, hasLocalizedResources=true, conditionCacheKey=_device=tablet_device_size=large_enable_adaptive_text_editing=true_enable_inline_suggestions_on_client_side=false_enable_large_tablet_batch_1=false_enable_large_tablet_batch_2=false_enable_more_candidates_view_for_multilingual=false_enable_nav_redesign=false_enable_number_row=false_enable_preemptive_decode=true_enable_secondary_symbols=false_expressions=normal_four_or_more_letter_rows=false_keyboard_mode=normal_language=en-US_orientation=portrait_physical_keyboard=qwerty_show_secondary_digits=true_show_suggestions=true_split_with_duplicate_keys=true_variant=qwerty, imeDef.stringId=ime_english_united_states, imeDef.className=com.google.android.apps.inputmethod.libs.latin5.LatinIme, imeDef.languageTag=en-US}
+12-24 22:07:23.324  1461  1461 I StyledKeyboardTheme: StyledKeyboardTheme.<init>():87 Pref: [], themeName: [silk:], darkMode: [false], cacheKey: [overlay_builtin_dynamic_color_light_base.binarypb:dynamic-light-fff0f0f3-ff76d1ff-ce191c6173d879ea127e4e40bfd70d3c]
+12-24 22:07:23.324  1461  1461 I DeviceModeUtil: DeviceModeUtil.getDeviceMode():122 Get device mode tablet_large by ui mode:1 and smallestScreenWidthDp:859
+12-24 22:07:23.324  1461  1461 I DeviceModeUtil: DeviceModeUtil.getDeviceMode():122 Get device mode tablet_large by ui mode:1 and smallestScreenWidthDp:859
+12-24 22:07:23.324  1461  1461 I DeviceModeUtil: DeviceModeUtil.getDeviceMode():122 Get device mode tablet_large by ui mode:1 and smallestScreenWidthDp:859
+12-24 22:07:23.324  1461  1461 I DeviceModeUtil: DeviceModeUtil.getDeviceMode():122 Get device mode tablet_large by ui mode:1 and smallestScreenWidthDp:859
+12-24 22:07:23.324  1461  1461 I DeviceModeUtil: DeviceModeUtil.getDeviceMode():122 Get device mode tablet_large by ui mode:1 and smallestScreenWidthDp:859
+12-24 22:07:23.325  1461  1461 I GoogleInputMethodService: GoogleInputMethodService.initializeKeyboardTheme():1343 Apply keyboard theme: theme_border_stylesheet_noshadow_gsans_pillkey_silkpopup_materiallight_tablet_large_overlay_builtin_dynamic_color_light_base.binarypb:dynamic-light-fff0f0f3-ff76d1ff-ce191c6173d879ea127e4e40bfd70d3c_port
+12-24 22:07:23.338   765   834 W Looper  : Slow dispatch took 30ms wmshell.main h=android.os.Handler c=android.window.DisplayAreaOrganizer$1$$ExternalSyntheticLambda1@a17b89f m=0
+12-24 22:07:23.338   765   834 V WindowManagerShell: Display changed: 0
+12-24 22:07:23.371  6056  6162 D EGL_emulation: app_time_stats: avg=722.72ms min=26.05ms max=1948.88ms count=3
+12-24 22:07:23.380  1461  1461 I DeviceModeUtil: DeviceModeUtil.getDeviceMode():122 Get device mode tablet_large by ui mode:1 and smallestScreenWidthDp:859
+12-24 22:07:23.386  1461  1461 I DeviceModeUtil: DeviceModeUtil.getDeviceMode():122 Get device mode tablet_large by ui mode:1 and smallestScreenWidthDp:859
+12-24 22:07:23.386  1461  1461 I KeyboardViewUtil: KeyboardViewUtil.getKeyboardHeightRatio():189 systemKeyboardHeightRatio:1.000000; userKeyboardHeightRatio:1.000000.
+12-24 22:07:23.389  1461  1461 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1877 onStartInput(EditorInfo{inputType=0x0(NULL) imeOptions=0x0 privateImeOptions=null actionName=UNSPECIFIED actionLabel=null actionId=0 initialSelStart=-1 initialSelEnd=-1 initialCapsMode=0x0 hintText=null label=null packageName=com.fergusonconsultancy.foldtaskbar fieldId=-1 fieldName=null extras=null}, true)
+12-24 22:07:23.389  1461  1461 I GoogleInputMethodService: GoogleInputMethodService.shouldHideHeaderOnInitialState():4008 ShouldHideHeaderOnInitialState = false
+12-24 22:07:23.400   765   834 W Looper  : Slow delivery took 50ms wmshell.main h=android.view.Choreographer$FrameHandler c=android.view.Choreographer$FrameDisplayEventReceiver@5ffc4fa m=0
+12-24 22:07:23.438   765   834 W Looper  : Drained
+12-24 22:07:23.439   765   765 I NoBackGesture: NavbarController: newConfig={1.0 310mcc260mnc [en_US] ldltr sw859dp w859dp h812dp 280dpi lrg port finger qwerty/v/v -nav/h winConfig={ mBounds=Rect(0, 0 - 1503, 1568) mAppBounds=Rect(0, 0 - 1503, 1463) mMaxBounds=Rect(0, 0 - 1503, 1568) mDisplayRotation=ROTATION_0 mWindowingMode=fullscreen mDisplayWindowingMode=fullscreen mActivityType=undefined mAlwaysOnTop=undefined mRotation=ROTATION_0} as.2 s.60214 fontWeightAdjustment=0} mTaskbarDelegate initialized=true willApplyConfigToNavbars=false navBarCount=0
+12-24 22:07:23.439   765   765 I NoBackGesture: Config changed: newConfig={1.0 310mcc260mnc [en_US] ldltr sw859dp w859dp h812dp 280dpi lrg port finger qwerty/v/v -nav/h winConfig={ mBounds=Rect(0, 0 - 1503, 1568) mAppBounds=Rect(0, 0 - 1503, 1463) mMaxBounds=Rect(0, 0 - 1503, 1568) mDisplayRotation=ROTATION_0 mWindowingMode=fullscreen mDisplayWindowingMode=fullscreen mActivityType=undefined mAlwaysOnTop=undefined mRotation=ROTATION_0} as.2 s.60214 fontWeightAdjustment=0} lastReportedConfig={1.0 310mcc260mnc [en_US] ldltr sw859dp w859dp h872dp 280dpi lrg port finger qwerty/v/v -nav/h winConfig={ mBounds=Rect(0, 0 - 1503, 1568) mAppBounds=Rect(0, 0 - 1503, 1568) mMaxBounds=Rect(0, 0 - 1503, 1568) mDisplayRotation=ROTATION_0 mWindowingMode=fullscreen mDisplayWindowingMode=fullscreen mActivityType=undefined mAlwaysOnTop=undefined mRotation=ROTATION_0} as.2 s.60139 fontWeightAdjustment=0}
+12-24 22:07:23.461   938   957 E SystemServiceRegistry: No service published for: ethernet
+12-24 22:07:23.461   938   957 E SystemServiceRegistry: android.os.ServiceManager$ServiceNotFoundException: No service published for: ethernet
+12-24 22:07:23.461   938   957 E SystemServiceRegistry: 	at android.os.ServiceManager.getServiceOrThrow(ServiceManager.java:166)
+12-24 22:07:23.461   938   957 E SystemServiceRegistry: 	at android.app.SystemServiceRegistry$136.createService(SystemServiceRegistry.java:1809)
+12-24 22:07:23.461   938   957 E SystemServiceRegistry: 	at android.app.SystemServiceRegistry$CachedServiceFetcher.getService(SystemServiceRegistry.java:1908)
+12-24 22:07:23.461   938   957 E SystemServiceRegistry: 	at android.app.SystemServiceRegistry.getSystemService(SystemServiceRegistry.java:1585)
+12-24 22:07:23.461   938   957 E SystemServiceRegistry: 	at android.app.ContextImpl.getSystemService(ContextImpl.java:2120)
+12-24 22:07:23.461   938   957 E SystemServiceRegistry: 	at android.content.ContextWrapper.getSystemService(ContextWrapper.java:900)
+12-24 22:07:23.461   938   957 E SystemServiceRegistry: 	at com.android.networkstack.tethering.Tethering.isEthernetSupported(Tethering.java:1590)
+12-24 22:07:23.461   938   957 E SystemServiceRegistry: 	at com.android.networkstack.tethering.Tethering.makeSupportedDownstreams(Tethering.java:2556)
+12-24 22:07:23.461   938   957 E SystemServiceRegistry: 	at com.android.networkstack.tethering.Tethering.updateSupportedDownstreams(Tethering.java:2530)
+12-24 22:07:23.461   938   957 E SystemServiceRegistry: 	at com.android.networkstack.tethering.Tethering.updateConfiguration(Tethering.java:545)
+12-24 22:07:23.461   938   957 E SystemServiceRegistry: 	at com.android.networkstack.tethering.Tethering.-$$Nest$mupdateConfiguration(Unknown Source:0)
+12-24 22:07:23.461   938   957 E SystemServiceRegistry: 	at com.android.networkstack.tethering.Tethering$StateReceiver.onReceive(Tethering.java:1192)
+12-24 22:07:23.461   938   957 E SystemServiceRegistry: 	at android.app.LoadedApk$ReceiverDispatcher$Args.lambda$getRunnable$0$android-app-LoadedApk$ReceiverDispatcher$Args(LoadedApk.java:1790)
+12-24 22:07:23.461   938   957 E SystemServiceRegistry: 	at android.app.LoadedApk$ReceiverDispatcher$Args$$ExternalSyntheticLambda0.run(Unknown Source:2)
+12-24 22:07:23.461   938   957 E SystemServiceRegistry: 	at android.os.Handler.handleCallback(Handler.java:942)
+12-24 22:07:23.461   938   957 E SystemServiceRegistry: 	at android.os.Handler.dispatchMessage(Handler.java:99)
+12-24 22:07:23.461   938   957 E SystemServiceRegistry: 	at android.os.Looper.loopOnce(Looper.java:201)
+12-24 22:07:23.461   938   957 E SystemServiceRegistry: 	at android.os.Looper.loop(Looper.java:288)
+12-24 22:07:23.461   938   957 E SystemServiceRegistry: 	at android.os.HandlerThread.run(HandlerThread.java:67)
+12-24 22:07:23.478  1025  1025 D b/260135164: updateIconAlphaForHome - setIconsAlpha(0), isTaskbarPresent: true
+12-24 22:07:23.478   484  3158 D CoreBackPreview: Window{4a3e927 u0 Taskbar}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@f6ccd6c, mPriority=0}
+12-24 22:07:23.480  1025  1025 D b/260135164: updateIconAlphaForHome - setIconsAlpha(0), isTaskbarPresent: true
+12-24 22:07:23.493   341   372 W TransactionTracing: Could not find layer id -1
+12-24 22:07:23.494  7416  7416 D BoundBrokerSvc: onUnbind: Intent { act=com.google.android.gms.constellation.service.START pkg=com.google.android.gms }
+12-24 22:07:23.496  1025  1025 D b/260135164: updateIconAlphaForHome - setIconsAlpha(1), isTaskbarPresent: true
+12-24 22:07:23.500  1461  1461 I GoogleInputMethodService: GoogleInputMethodService.updateDeviceLockedStatus():2087 repeatCheckTimes = 2, unlocked = true
+12-24 22:07:23.501  1461  1461 W SessionManager: SessionManager.beginSession():53 Try to begin an already begun session [INPUT_SESSION], end it first
+12-24 22:07:23.573   484  1577 I RescueParty: Starting to observe: [android], updated namespace: activity_manager
+12-24 22:07:23.576   484   515 I PackageWatchdog: Syncing state, reason: observing new packages
+12-24 22:07:23.576   484   515 D PackageWatchdog: rescue-party-observer added the following packages to monitor [android]
+12-24 22:07:23.576   484   515 I PackageWatchdog: Syncing state, reason: updated observers
+12-24 22:07:23.576   484   515 I PackageWatchdog: Not pruning observers, elapsed time: 0ms
+12-24 22:07:23.576   484   515 I PackageWatchdog: Saving observer state to file
+12-24 22:07:23.584  7398  7467 I NearbySharing: Screen is already unlocked, skipping invalidate [CONTEXT service_id=194 ]
+12-24 22:07:23.588   484   484 I PackageWatchdog: Syncing health check requests for packages: {}
+12-24 22:07:23.588  8472  8472 W ProcessState: Extra binder thread started, but 0 threads requested. Do not use *startThreadPool when zero threads are requested.
+12-24 22:07:23.590   484   484 I ExplicitHealthCheckController: Service not ready to get health check supported packages. Binding...
+12-24 22:07:23.617   484   484 I ExplicitHealthCheckController: Explicit health check service is bound
+12-24 22:07:23.633  1025  5338 E IPCThreadState: binder thread pool (15 threads) starved for 327 ms
+12-24 22:07:23.636   765   850 D EGL_emulation: app_time_stats: avg=590.36ms min=537.28ms max=643.44ms count=2
+12-24 22:07:23.639   127   127 I hwservicemanager: getTransport: Cannot find entry android.hardware.graphics.mapper@4.0::IMapper/default in either framework or device VINTF manifest.
+12-24 22:07:23.639  8472  8473 I Gralloc4: mapper 4.x is not supported
+12-24 22:07:23.645   484   484 I ExplicitHealthCheckController: Explicit health check service is connected ComponentInfo{com.google.android.ext.services/android.ext.services.watchdog.ExplicitHealthCheckServiceImpl}
+12-24 22:07:23.645   484   484 I ExplicitHealthCheckController: Service initialized, syncing requests
+12-24 22:07:23.645   484   484 I PackageWatchdog: Syncing health check requests for packages: {}
+12-24 22:07:23.645   484   484 D ExplicitHealthCheckController: Getting health check supported packages
+12-24 22:07:23.646   484  2027 I ExplicitHealthCheckController: Explicit health check supported packages [PackageConfig{com.google.android.networkstack, 86400000}]
+12-24 22:07:23.646   484  2027 D PackageWatchdog: Received supported packages [PackageConfig{com.google.android.networkstack, 86400000}]
+12-24 22:07:23.646   484  2027 D ExplicitHealthCheckController: Getting health check requested packages
+12-24 22:07:23.646   484  2027 I ExplicitHealthCheckController: Explicit health check requested packages []
+12-24 22:07:23.646   484  2027 I ExplicitHealthCheckController: No more health check requests, unbinding...
+12-24 22:07:23.647   484  2027 I ExplicitHealthCheckController: Explicit health check service is unbound
+12-24 22:07:23.690  8472  8473 D HostConnection: HostComposition ext ANDROID_EMU_CHECKSUM_HELPER_v1 ANDROID_EMU_native_sync_v2 ANDROID_EMU_dma_v1 ANDROID_EMU_direct_mem ANDROID_EMU_host_composition_v1 ANDROID_EMU_host_composition_v2 ANDROID_EMU_vulkan ANDROID_EMU_deferred_vulkan_commands ANDROID_EMU_vulkan_null_optional_strings ANDROID_EMU_vulkan_create_resources_with_requirements ANDROID_EMU_YUV_Cache ANDROID_EMU_vulkan_ignored_handles ANDROID_EMU_has_shared_slots_host_memory_allocator ANDROID_EMU_vulkan_free_memory_sync ANDROID_EMU_vulkan_shader_float16_int8 ANDROID_EMU_vulkan_async_queue_submit ANDROID_EMU_vulkan_queue_submit_with_commands ANDROID_EMU_sync_buffer_data ANDROID_EMU_vulkan_async_qsri ANDROID_EMU_read_color_buffer_dma ANDROID_EMU_hwc_multi_configs ANDROID_EMU_hwc_color_transform ANDROID_EMU_hwc_display_power_mode GL_OES_EGL_image_external_essl3 GL_OES_vertex_array_object GL_KHR_texture_compression_astc_ldr ANDROID_EMU_host_side_tracing ANDROID_EMU_gles_max_version_3_1 
+12-24 22:07:23.788  1025  1025 W s.nexuslauncher: Long monitor contention with owner binder:1025_B (5400) at boolean android.os.MessageQueue.enqueueMessage(android.os.Message, long)(MessageQueue.java:600) waiters=14 in android.os.Message android.os.MessageQueue.next() for 276ms
+12-24 22:07:23.815  1025  1025 D b/254119092: DisplayController#onConfigurationChanged: {1.0 310mcc260mnc [en_US] ldltr sw859dp w859dp h872dp 280dpi lrg port finger qwerty/v/v -nav/h winConfig={ mBounds=Rect(0, 0 - 1503, 1568) mAppBounds=Rect(0, 0 - 1503, 1568) mMaxBounds=Rect(0, 0 - 1503, 1568) mDisplayRotation=ROTATION_0 mWindowingMode=fullscreen mDisplayWindowingMode=fullscreen mActivityType=undefined mAlwaysOnTop=undefined mRotation=ROTATION_0} as.2 s.44168 fontWeightAdjustment=0}
+12-24 22:07:23.882  1025  1025 D b/254119092: TaskbarManager#mComponentCallbacks.onConfigurationChanged: {1.0 310mcc260mnc [en_US] ldltr sw859dp w859dp h812dp 280dpi lrg port finger qwerty/v/v -nav/h winConfig={ mBounds=Rect(0, 0 - 1503, 1568) mAppBounds=Rect(0, 0 - 1503, 1463) mMaxBounds=Rect(0, 0 - 1503, 1568) mDisplayRotation=ROTATION_0 mWindowingMode=fullscreen mDisplayWindowingMode=fullscreen mActivityType=undefined mAlwaysOnTop=undefined mRotation=ROTATION_0} as.2 s.44243 fontWeightAdjustment=0}
+12-24 22:07:23.882  1025  1025 D b/254119092: mActivity and mContext agree taskbarIsPresent=true
+12-24 22:07:23.883  1025  1025 D b/254119092: ComponentCallbacks#onConfigurationChanged() configDiffForRecreate={CONFIG_SCREEN_SIZE, CONFIG_WINDOW_CONFIGURATION}
+12-24 22:07:23.883  1025  1025 D b/254119092: mActivity and mContext agree taskbarIsPresent=true
+12-24 22:07:23.883  1025  1025 D b/254119092: destroyExistingTaskbar: com.android.launcher3.taskbar.TaskbarActivityContext@d7f6313
+12-24 22:07:23.883  1025  1025 D b/254119092: mActivity and mContext agree taskbarIsPresent=true
+12-24 22:07:23.883  1025  1025 D b/260135164: onDestroy - updateIconAlphaForHome(1)
+12-24 22:07:23.914   484   484 I AutofillManagerService: Ignoring change on augmented_autofill_mode
+12-24 22:07:23.919   484   484 D AutofillManagerServiceImpl: Set component for user 0 as ComponentInfo{com.google.android.gms/com.google.android.gms.autofill.service.AutofillService} and info as ServiceInfo{8a90b3 com.google.android.gms.autofill.service.AutofillService}
+12-24 22:07:23.921   484   484 I AutofillManagerService: Ignoring change on autofill_dialog_hints
+12-24 22:07:23.921   484   484 I AutofillManagerService: Ignoring change on autofill_save_dialog_landscape_body_height_max_percent
+12-24 22:07:23.921   484   484 I AutofillManagerService: Ignoring change on autofill_save_dialog_portrait_body_height_max_percent
+12-24 22:07:23.921   484   484 I AutofillManagerService: Ignoring change on autofill_dialog_enabled
+12-24 22:07:23.923  1588  2153 I AiAiAutofill: Disconnected AiAiAugmentedAutofillService.
+12-24 22:07:23.923   484   506 D AutofillUI: destroySaveUiUiThread(): already destroyed
+12-24 22:07:23.943  1438  1438 I DialerTaskReceiver: com.android.voicemail.impl.scheduling.TaskReceiver.onReceive:68 task received [CONTEXT enable_persistent_logger=true ]
+12-24 22:07:23.944  1438  1438 I DialerTaskReceiver: com.android.voicemail.impl.scheduling.TaskReceiver.onReceive:88 scheduling new job [CONTEXT enable_persistent_logger=true ]
+12-24 22:07:23.949  1438  1438 I DialerTaskSchedulerJobService: com.android.voicemail.impl.scheduling.TaskSchedulerJobService.scheduleJob:139 scheduling job with 1 tasks [CONTEXT enable_persistent_logger=true ]
+12-24 22:07:23.949   484   484 W ServiceConnector.Impl: mayInterruptIfRunning not supported - ignoring
+12-24 22:07:23.950  1438  1438 I DialerTaskSchedulerJobService: com.android.voicemail.impl.scheduling.TaskSchedulerJobService.scheduleJob:182 running job instantly. [CONTEXT enable_persistent_logger=true ]
+12-24 22:07:23.972  1588  1588 D AugmentedAutofillService: handleOnConnected(): debug=true, verbose=false
+12-24 22:07:23.973  1438  1438 I DialerTaskSchedulerJobService: com.android.voicemail.impl.scheduling.TaskSchedulerJobService.scheduleJob:185 job 3 scheduled [CONTEXT enable_persistent_logger=true ]
+12-24 22:07:23.980  1438  1438 I DialerTaskSchedulerJobService: com.android.voicemail.impl.scheduling.TaskSchedulerJobService.onStartJob:99 starting 3 [CONTEXT enable_persistent_logger=true ]
+12-24 22:07:23.981  1438  1438 I DialerTaskExecutor: com.android.voicemail.impl.scheduling.TaskExecutor.onStartJob:400 onStartJob [CONTEXT enable_persistent_logger=true ]
+12-24 22:07:23.981  1438  1438 I DialerTasks: com.android.voicemail.impl.scheduling.Tasks.createTask:59 Task.createTask create task:com.android.voicemail.impl.ActivationTask [CONTEXT enable_persistent_logger=true ]
+12-24 22:07:23.982  1438  1438 I DialerRetryPolicy: com.android.voicemail.impl.scheduling.RetryPolicy.onCreate:81 retry #2 for com.android.voicemail.impl.ActivationTask@6369a98 queued, executing in 5000 [CONTEXT enable_persistent_logger=true ]
+12-24 22:07:23.983   484  3158 D CoreBackPreview: Window{4a3e927 u0 Taskbar}: Setting back callback null
+12-24 22:07:23.988  1438  1438 I DialerTaskExecutor: com.android.voicemail.impl.scheduling.TaskExecutor.runNextTask:345 minimal wait time:4993 [CONTEXT enable_persistent_logger=true ]
+12-24 22:07:23.988  1438  1438 I DialerTaskExecutor: com.android.voicemail.impl.scheduling.TaskExecutor.sleep:355 sleep for 4993 millis [CONTEXT enable_persistent_logger=true ]
+12-24 22:07:23.998  6056  6162 D EGL_emulation: app_time_stats: avg=139.77ms min=31.46ms max=352.19ms count=7
+12-24 22:07:24.001  1588  2153 I AiAiAutofill: Connected AiAiAugmentedAutofillService.
+12-24 22:07:24.013   484  3158 W InputManager-JNI: Input channel object '4a3e927 Taskbar (client)' was disposed without first being removed with the input manager!
+12-24 22:07:24.082   484  3158 I ActivityTaskManager: Config changes=20000400 {1.0 310mcc260mnc [en_US] ldltr sw859dp w859dp h872dp 280dpi lrg port finger qwerty/v/v -nav/h winConfig={ mBounds=Rect(0, 0 - 1503, 1568) mAppBounds=Rect(0, 0 - 1503, 1568) mMaxBounds=Rect(0, 0 - 1503, 1568) mDisplayRotation=ROTATION_0 mWindowingMode=fullscreen mDisplayWindowingMode=fullscreen mActivityType=undefined mAlwaysOnTop=undefined mRotation=ROTATION_0} as.2 s.60218 fontWeightAdjustment=0}
+12-24 22:07:24.117   484  3158 W ActivityTaskManager: Current config: {1.0 310mcc260mnc [en_US] ldltr sw859dp w859dp h812dp 280dpi lrg port finger qwerty/v/v -nav/h winConfig={ mBounds=Rect(0, 0 - 1503, 1568) mAppBounds=Rect(0, 0 - 1503, 1463) mMaxBounds=Rect(0, 0 - 1503, 1568) mDisplayRotation=ROTATION_0 mWindowingMode=fullscreen mDisplayWindowingMode=fullscreen mActivityType=undefined mAlwaysOnTop=undefined mRotation=ROTATION_0} as.2 s.60218 fontWeightAdjustment=0} unchanged for IME proc com.google.android.inputmethod.latin
