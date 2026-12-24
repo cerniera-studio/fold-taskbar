@@ -4,6 +4,7 @@
 # the cover by design). The glass in dp from Mechack's screenshots: cover about 411 x 960, main about
 # 859 x 896; the emulator stops at 1920 px, so density is lowered to keep the dp.
 set +e
+source .github/emu.sh
 PKG=com.fergusonconsultancy.foldtaskbar
 APK=$(ls app/build/outputs/apk/debug/*.apk | head -1)
 for i in $(seq 1 30); do [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = "1" ] && break; sleep 2; done
@@ -12,7 +13,7 @@ adb install -r "$([ -f before.apk ] && echo before.apk || echo "$APK")"
 adb shell svc power stayon true; adb shell settings put system screen_off_timeout 1800000
 adb logcat -c
 mkdir -p shots
-shot() { adb exec-out screencap -p > "shots/$1.png"; echo "shot $1"; }
+shot() { alive "$1"; adb exec-out screencap -p > "shots/$1.png"; echo "shot $1"; }
 calm() {  # a slow emulator can raise an "isn't responding" dialog: choose Wait
   adb shell dumpsys window | grep -q "Application Not Responding" && { tap_text "wait" || adb shell input keyevent KEYCODE_BACK; sleep 2; }; true
 }
@@ -184,6 +185,15 @@ home() {
   L=$(adb shell cmd package resolve-activity --brief -a android.intent.action.MAIN -c android.intent.category.HOME | tail -1 | cut -d/ -f1)
   [ -n "$L" ] && adb shell am force-stop "$L"
   adb shell am start -W -a android.intent.action.MAIN -c android.intent.category.HOME >/dev/null; sleep 8; calm
+  # Restarted, it can take far longer than that to draw, and the site's picture was of black, or of the settings
+  # still on top (24 Dec 2026): wait until the wallpaper is really what shows
+  [ -f wall.png ] || return 0
+  for try in $(seq 1 15); do
+    adb exec-out screencap -p > home.png; python3 tools/home_shows.py home.png wall.png && return 0
+    [ $((try % 5)) = 0 ] && adb shell am start -W -a android.intent.action.MAIN -c android.intent.category.HOME >/dev/null
+    sleep 3
+  done
+  echo "::warning::The home screen never drew its wallpaper; the site's pictures may be wrong"
 }
 PIN="com.android.settings,com.android.chrome,com.google.android.apps.messaging,com.android.camera2,com.google.android.deskclock,com.google.android.calendar,com.google.android.apps.photos,com.google.android.youtube,com.google.android.gm,com.google.android.apps.maps"
 for shape in PAIR CAPSULE; do

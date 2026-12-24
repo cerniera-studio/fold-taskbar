@@ -8,13 +8,14 @@
 #
 # Pop-up windows need freeform support, which the emulator only reads at boot: this reboots it,
 # so it runs after the launch test.
+source .github/emu.sh
 PKG=com.fergusonconsultancy.foldtaskbar
 mkdir -p shots
 out=shots/windows.txt; : > $out
 note() { echo "::notice::$*" | tee -a $out; }
 fail() { echo "::error::$*" | tee -a $out; }
 warn() { echo "::warning::$*" | tee -a $out; }
-shot() { adb exec-out screencap -p > "shots/win-$1.png"; }
+shot() { alive "win-$1"; adb exec-out screencap -p > "shots/win-$1.png"; }
 
 adb shell settings put global enable_freeform_support 1
 adb shell settings put global force_resizable_activities 1
