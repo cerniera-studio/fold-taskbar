@@ -4,6 +4,7 @@
 # the cover by design). The glass in dp from Mechack's screenshots: cover about 411 x 960, main about
 # 859 x 896; the emulator stops at 1920 px, so density is lowered to keep the dp.
 set +e
+source .github/emu.sh
 PKG=com.fergusonconsultancy.foldtaskbar
 APK=$(ls app/build/outputs/apk/debug/*.apk | head -1)
 for i in $(seq 1 30); do [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = "1" ] && break; sleep 2; done
@@ -12,7 +13,7 @@ adb install -r "$([ -f before.apk ] && echo before.apk || echo "$APK")"
 adb shell svc power stayon true; adb shell settings put system screen_off_timeout 1800000
 adb logcat -c
 mkdir -p shots
-shot() { adb exec-out screencap -p > "shots/$1.png"; echo "shot $1"; }
+shot() { alive "$1"; adb exec-out screencap -p > "shots/$1.png"; echo "shot $1"; }
 calm() {  # a slow emulator can raise an "isn't responding" dialog: choose Wait
   adb shell dumpsys window | grep -q "Application Not Responding" && { tap_text "wait" || adb shell input keyevent KEYCODE_BACK; sleep 2; }; true
 }
@@ -179,23 +180,36 @@ if [ -f solco.apk ]; then
   adb shell input keyevent KEYCODE_HOME; sleep 3
   echo "wallpaper: $(adb shell dumpsys wallpaper | grep -m1 -o 'mWallpaperComponent=[^ ]*')"; shot "wp-home"
 fi
-# The launcher can hang after the earlier checks (black home, Home ignored): restart it and ask for home outright
+# Home, and not before it has really drawn its wallpaper (24 Dec 2026): the pictures had been of black, or of the
+# settings still on top. The launcher can hang (black home, Home ignored), and restarting it is what sometimes
+# hangs it, so it is only restarted when asking hasn't brought it. Fails if home never shows.
 home() {
+  local go="am start -W -a android.intent.action.MAIN -c android.intent.category.HOME" L round try
   L=$(adb shell cmd package resolve-activity --brief -a android.intent.action.MAIN -c android.intent.category.HOME | tail -1 | cut -d/ -f1)
-  [ -n "$L" ] && adb shell am force-stop "$L"
-  adb shell am start -W -a android.intent.action.MAIN -c android.intent.category.HOME >/dev/null; sleep 8; calm
+  for round in 1 2 3 4; do
+    [ $round -gt 1 ] && [ -n "$L" ] && { echo "restarting the launcher"; adb shell am force-stop "$L"; sleep 2; }
+    adb shell $go >/dev/null; sleep 5; calm
+    [ -f wall.png ] || { sleep 3; return 0; }
+    for try in 1 2 3 4 5 6 7 8; do
+      adb exec-out screencap -p > home.png; python3 tools/home_shows.py home.png wall.png && { sleep 2; return 0; }
+      sleep 3
+    done
+  done
+  echo "::warning::The home screen never drew its wallpaper"; return 1
 }
+# A picture for the site, or none: never one of a black screen
+show() { if [ "$HOME_UP" = 1 ]; then shot "$1"; else echo "::warning::$1 left out: home wasn't showing behind it"; fi; }
 PIN="com.android.settings,com.android.chrome,com.google.android.apps.messaging,com.android.camera2,com.google.android.deskclock,com.google.android.calendar,com.google.android.apps.photos,com.google.android.youtube,com.google.android.gm,com.google.android.apps.maps"
 for shape in PAIR CAPSULE; do
   adb shell am start -W --activity-clear-top -n $PKG/.MainActivity --es shape $shape --es pinned "$PIN" >/dev/null; sleep 2
-  home; shot "showcase-$(echo $shape | tr A-Z a-z)-home"
+  home && HOME_UP=1 || HOME_UP=0; show "showcase-$(echo $shape | tr A-Z a-z)-home"
 done
-home; adb shell am broadcast -a $PKG.SHOWCASE -p $PKG --es drawer open >/dev/null; sleep 3; calm; shot "showcase-capsule-allapps"
+home && HOME_UP=1 || HOME_UP=0; adb shell am broadcast -a $PKG.SHOWCASE -p $PKG --es drawer open >/dev/null; sleep 3; calm; show "showcase-capsule-allapps"
 adb shell am broadcast -a $PKG.SHOWCASE -p $PKG --es drawer close >/dev/null; sleep 1
 adb shell am start -W -a android.settings.SETTINGS >/dev/null; sleep 5; calm; shot "showcase-capsule-over-app"
 adb shell am start -W --activity-clear-top -n $PKG/.MainActivity --es shape PAIR >/dev/null; sleep 2
-home
-adb shell am broadcast -a $PKG.SHOWCASE -p $PKG --es drawer open >/dev/null; sleep 3; calm; shot "showcase-pair-allapps"
+home && HOME_UP=1 || HOME_UP=0
+adb shell am broadcast -a $PKG.SHOWCASE -p $PKG --es drawer open >/dev/null; sleep 3; calm; show "showcase-pair-allapps"
 adb shell am broadcast -a $PKG.SHOWCASE -p $PKG --es drawer close >/dev/null; sleep 1
 
 adb shell wm size reset; adb shell wm density reset
