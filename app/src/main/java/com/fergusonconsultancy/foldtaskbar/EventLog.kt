@@ -25,7 +25,8 @@ object EventLog {
     }
 
     @Synchronized
-    fun add(context: Context, line: String) {
+    fun add(context: Context, line: String) { Trail.add("LOG " + line.replace("\"", "'"))
+
         val p = context.getSharedPreferences(FILE, Context.MODE_PRIVATE)
         val stamp = SimpleDateFormat("HH:mm:ss", Locale.UK).format(Date())
         val lines = (p.getString(KEY, "").orEmpty().lines().filter { it.isNotBlank() } + "$stamp  $line")

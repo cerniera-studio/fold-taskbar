@@ -1043,6 +1043,7 @@ class AppDrawer(
 /** TEMPORARY, for the emulator (27 Dec 2026): what reached the bar and the grid, and why each closed. */
 object Trail {
     private val all = java.util.ArrayDeque<String>()
-    fun add(s: String) { all.add("${android.os.SystemClock.uptimeMillis() % 1000000} $s"); while (all.size > 9) all.removeFirst() }
-    fun now() = all.joinToString(" | ")
+    @Synchronized fun add(s: String) { all.add("${android.os.SystemClock.uptimeMillis() % 1000000} $s"); while (all.size > 14) all.removeFirst() }
+    @Volatile var state = ""
+    fun now() = state + " || " + all.joinToString(" | ")
 }
