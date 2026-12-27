@@ -137,6 +137,8 @@ object Curves {
 
 private const val POUR_MS = 380L
 private const val DRAIN_MS = 220L
+/** How long the keyboard must be gone before the grid believes it. */
+private const val GONE_MS = 350L
 
 /**
  * The all-apps grid. Built and attached once, invisible until called, so opening it is
@@ -149,6 +151,8 @@ class AppDrawer(
     private val onOpenApp: (String, View) -> Unit,
     private val onHoldApp: (String, View) -> Unit,
     private val drag: GridDrag,
+    /** Asks the bar to look again at the windows on screen, the keyboard's among them. */
+    private val look: () -> Unit,
 ) {
     // Dragging an app out of the grid: hold it, then slide. A plain slide scrolls the grid.
     private var armedPkg: String? = null
@@ -396,7 +400,7 @@ class AppDrawer(
     }
 
     fun detach() {
-        running?.cancel(); docking?.cancel()
+        running?.cancel(); docking?.cancel(); watch.removeCallbacksAndMessages(null)
         searching = false; query = ""
         listOf(scrim, panelHost).forEach { v -> if (v != null) runCatching { wm.removeView(v) } }
         scrim = null; panelHost = null; panel = null; grid = null; adapter = null; liquid = null; field = null; nothing = null
@@ -453,7 +457,20 @@ class AppDrawer(
         val e = field?.edit ?: return
         e.requestFocus()
         e.post { if (searching) keys()?.showSoftInput(e, 0) }
+        watch.removeCallbacksAndMessages(null)
+        heard = keyboardTop != null
+        // A keyboard rises over some frames, and Android may tell of its window only as it sets out. So it is
+        // looked for as it comes, and called once more if it never did (it wasn't ready for the first call)
+        longArrayOf(120, 300, 550, 900, 1500, 2500).forEach { at -> watch.postDelayed({
+            if (searching) { look(); if (!heard && (at == 550L || at == 1500L)) keys()?.showSoftInput(e, 0) }
+        }, at) }
     }
+
+    private val watch = android.os.Handler(android.os.Looper.getMainLooper())
+    /** Whether the keyboard has been seen since it was called, so one put away at once is never called back. */
+    private var heard = false
+    /** Put away by hand with nothing typed: the search is over. Never on a first glance, for a keyboard still arriving can blink. */
+    private val overIfGone = Runnable { if (searching && keyboardTop == null && query.isBlank()) endSearch() }
 
     private fun keys() = context.getSystemService(android.view.inputmethod.InputMethodManager::class.java)
 
@@ -469,6 +486,7 @@ class AppDrawer(
     private fun dropKeys() {
         if (!searching) return
         searching = false
+        watch.removeCallbacksAndMessages(null)
         panelHost?.windowToken?.let { keys()?.hideSoftInputFromWindow(it, 0) }
         field?.edit?.clearFocus()
         takesKeys(false)
@@ -486,12 +504,13 @@ class AppDrawer(
     /** Told by the bar's own watch of the windows: where the keyboard's top edge is, or null with none up. */
     fun keyboard(top: Int?) {
         if (!searching || top == keyboardTop) return
-        val was = keyboardTop
         keyboardTop = top
-        clearOfKeys()
-        // Put away by hand with nothing typed: the search is over
-        if (top == null && was != null && query.isBlank()) endSearch() else dock()
+        watch.removeCallbacks(overIfGone)
+        if (top == null) { watch.postDelayed(settleDown, GONE_MS); watch.postDelayed(overIfGone, GONE_MS + 1L) }
+        else { heard = true; watch.removeCallbacks(settleDown); clearOfKeys(); dock() }
     }
+
+    private val settleDown = Runnable { if (keyboardTop == null) { clearOfKeys(); dock() } }
 
     /** The windows stop at the keyboard's edge, so no key ever lies under them, whichever Android puts on top. */
     private fun clearOfKeys() {

@@ -38,7 +38,7 @@ adb shell input keyevent KEYCODE_BACK; ok "back again shows the whole grid" "$(i
 adb shell am broadcast -a $PKG.SHOWCASE -p $PKG --es drawer close >/dev/null; sleep 2
 # The bar at the top of the screen: the grid hangs under it, the field first
 home; X=$(px "$L+(10+14+22)*$D"); Y=$(px "($T+$BB)/2")
-adb shell "input motionevent DOWN $X $Y; sleep 1; for i in 1 2 3 4 5 6 7 8; do input motionevent MOVE $X \$(($Y-i*165)); done; input motionevent UP $X $(($Y-1320))"; sleep 3
+adb shell "input motionevent DOWN $X $Y; sleep 1; for i in 1 2 3 4 5 6 7 8; do input motionevent MOVE \$(($X+i*40)) \$(($Y-i*160)); done; input motionevent UP $((X+320)) $(($Y-1280))"; sleep 3
 open_grid; adb shell input tap $(mid field)
 ok "under a bar at the top, the field is first and all of it clear of the keyboard" "$(is "s['searching'] and k and f[1]-p[1]<60 and p[3]<=k and p[1]<400")"; shot 14g-search-top
 adb shell input text cal; sleep 1; is "s['query']=='cal'" >/dev/null; shot 14h-search-top-answers
