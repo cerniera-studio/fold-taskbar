@@ -18,22 +18,26 @@ adb shell wm density 280; adb shell wm size 1503x1568; sleep 5
 # The control: the same key, tapped the same way, in Android's own Settings search. It also gives the emulator's
 # keyboard its slow first start before anything is asked of the grid
 tapkey() { local y=$(( $1 + (1568-$1)*42/100 )) n; for n in 1 2 3; do adb shell input swipe 520 $y 520 $y 90; sleep 0.4; done; }
-adb shell am start -W -a android.settings.APP_SEARCH_SETTINGS >/dev/null; for t in $(seq 1 20); do adb shell dumpsys input_method | grep -q mInputShown=true && break; sleep 2; done; sleep 8
+up() { adb shell dumpsys input_method | grep -q mInputShown=true; }
+# The keyboard's own process: its number now, and every start and death Android has noted of it
+life() { echo "keyboard process: $(adb shell pidof com.google.android.inputmethod.latin | tr -d '\r')"; adb logcat -b events -d | tr -d '\r' | grep -E 'am_(proc_start|proc_died|kill|crash|anr|low_memory)' | grep -E 'inputmethod|low_memory' | tail -8 | cut -c1-200; }
+adb shell am start -W -a android.settings.APP_SEARCH_SETTINGS >/dev/null; sleep 4; adb shell input tap 500 96
+for t in $(seq 1 20); do up && break; sleep 2; done; sleep 8
+if up; then CONTROL=shown; else CONTROL=absent; fi
 tapkey 918; sleep 2; adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
-CONTROL=$(adb shell cat /sdcard/ui.xml | python3 -c "import sys,re; m=re.findall(r'text=\"([^\"]*)\"[^>]*class=\"android.widget.EditText\"',sys.stdin.read()); print(m[0] if m else '')"); echo "control: Settings search holds '$CONTROL'"; shot 14-search-control
+HELD=$(adb shell cat /sdcard/ui.xml | tr '>' '\n' | grep 'android.widget.EditText' | grep -o ' text="[^"]*"' | head -1); echo "control: keyboard $CONTROL, Settings search holds$HELD"; shot 14-search-control; life
 adb shell input keyevent KEYCODE_HOME; sleep 3
 open_grid; H=$(stand | python3 -c "import sys,json; p=json.loads(sys.stdin.read())['panel']; print(p[3]-p[1])"); shot 14a-search-field
 ok "the grid opens with its field, and no keyboard" "$(is "s['open'] and not s['searching'] and k is None and f[1]>p[1] and f[3]<=p[3] and f[3]-f[1]>=83")"
 adb shell input tap $(mid field)
 ok "a touch on it brings the keyboard, the grid clear above it" "$(is "s['searching'] and k and p[3]<=k and p[1]>=0 and f[3]<=k and h>300")"; shot 14b-search-keyboard
+# The keys have to be reachable: the grid's own window covers the screen. A key in the keyboard's second row, on
+# the empty field as a person would, before anything is typed another way
+K=$(stand | python3 -c "import sys,json; print(json.loads(sys.stdin.read())['keyboard'])"); [ "$K" = None ] && K=918
+tapkey $K; ok "a key of the keyboard itself is felt (control: $CONTROL,$HELD)" "$(is "s['query']!=''")"; shot 14d-search-key
+for i in 1 2 3 4 5 6; do adb shell input keyevent KEYCODE_DEL; done; sleep 1
 adb shell input text cal; sleep 1
 ok "the apps that answer draw together, best first" "$(is "s['query']=='cal' and s['shown'][0]=='Calendar' and len(s['shown'])<5 and h<$H-150 and p[3]<=k")"; shot 14c-search-answers
-# The keys have to be reachable: the grid's own window covers the screen. A key in the keyboard's second row
-is "k" >/dev/null; K=$(stand | python3 -c "import sys,json; print(json.loads(sys.stdin.read())['keyboard'])")
-adb logcat -c; tapkey $K; sleep 1; adb logcat -d | grep -iE 'inputmethod|FATAL|ANR in|dropp|obscur|InputDispatcher' | tail -12 | cut -c1-220
-if [ -z "$(echo "$CONTROL" | grep -iE '^[a-z]{1,3}$')" ]; then echo "::warning::Search: a tapped key isn't felt in Android's own search either, so the keyboard here can't be tested by touch"
-else
-ok "a key of the keyboard itself is felt" "$(is "len(s['query'])!=3 or s['query']!='cal'")"; fi; shot 14d-search-key
 for i in 1 2 3 4 5 6; do adb shell input keyevent KEYCODE_DEL; done; adb shell input text zzqx; sleep 1
 ok "no answer says so" "$(is "s['query']=='zzqx' and s['shown']==[]")"; shot 14e-search-none
 for i in 1 2 3 4 5 6; do adb shell input keyevent KEYCODE_DEL; done; sleep 1
@@ -43,7 +47,9 @@ ok "the words outlast a turn" "$(is "s['open'] and s['query']=='clokc' and s['sh
 adb shell input keyevent KEYCODE_ENTER; sleep 5; front
 ok "Enter opens the first" "$(front | grep deskclock)"
 ok "and the grid is put away" "$(is "not s['open'] and not s['searching'] and s['query']==''")"
-adb shell wm size 1503x1568; sleep 5; open_grid; adb shell input tap $(mid field); is "k" >/dev/null; adb shell input text ma; sleep 1
+adb shell wm size 1503x1568; sleep 5; open_grid; life; adb shell input tap $(mid field)
+ok "the keyboard comes the second time too" "$(is "s['searching'] and k")"; life; for t in $(seq 1 15); do up && break; sleep 2; done; echo "waited $t more"; stand
+adb shell input text ma; sleep 1; ok "and it is up before back is pressed" "$(is "s['query']=='ma' and k")"
 adb shell input keyevent KEYCODE_BACK; ok "back puts the keyboard away and keeps the answers" "$(is "s['open'] and s['query']=='ma' and k is None")"
 adb shell input keyevent KEYCODE_BACK; ok "back again shows the whole grid" "$(is "s['open'] and s['query']=='' and not s['searching'] and h==$H")"
 adb shell am broadcast -a $PKG.SHOWCASE -p $PKG --es drawer close >/dev/null; sleep 2
