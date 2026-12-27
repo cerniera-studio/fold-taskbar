@@ -549,8 +549,11 @@ class AppDrawer(
     private fun edgeByInsets(): Int? {
         val h = panelHost ?: return null
         val under = h.rootWindowInsets?.getInsets(android.view.WindowInsets.Type.ime())?.bottom ?: 0
-        // Only while the window is whole: as it shrinks or grows back, its size and the measure don't belong together
-        if (under <= context.dp(48) || h.height != wholeH || h.layoutParams.height != WindowManager.LayoutParams.MATCH_PARENT) return null
+        // Only while the window is whole: as it shrinks or grows back, its size and the measure don't belong together.
+        // The whole is the most it has been, for after a turn the search can begin before the new window has its size
+        val asked = h.layoutParams.height == WindowManager.LayoutParams.MATCH_PARENT
+        if (asked) wholeH = maxOf(wholeH, h.height)
+        if (under <= context.dp(48) || !asked || h.height == 0 || h.height != wholeH) return null
         return IntArray(2).also { h.getLocationOnScreen(it) }[1] + h.height - under
     }
 

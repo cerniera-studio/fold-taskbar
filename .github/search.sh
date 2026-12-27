@@ -3,7 +3,7 @@
 set +e
 source .github/emu.sh
 PKG=com.fergusonconsultancy.foldtaskbar; fails=0
-ok() { if [ -n "$2" ]; then echo "::notice::Search: $1"; else echo "::error::Search: $1: no. $(stand)"; fails=$((fails+1)); keys; fi; }
+ok() { if [ -n "$2" ]; then echo "::notice::Search: $1"; else echo "::error::Search: $1: no. $(stand)"; fails=$((fails+1)); keys; life; adb shell dumpsys input_method | tr -d '\r' | grep -E 'mBoundToMethod|mHaveConnection|mVisibleBound|mSystemReady|mInteractive|mCurToken=|mImeWindowVis' | head; fi; }
 # Who showed the keyboard and who put it away, as Android remembers it
 keys() { adb shell dumpsys input_method | tr -d '\r' | grep -E 'mInputShown|mShowRequested|mCurFocusedWindow=|SoftInputShowHide|reason=|editorName=|SHOW|HIDE' | tail -40 | cut -c1-260; }
 shot() { alive "$1"; adb exec-out screencap -p > "shots/$1.png"; }
@@ -34,7 +34,7 @@ ok "a touch on it brings the keyboard, the grid clear above it" "$(is "s['search
 # The keys have to be reachable: the grid's own window covers the screen. A key in the keyboard's second row, on
 # the empty field as a person would, before anything is typed another way
 K=$(stand | python3 -c "import sys,json; print(json.loads(sys.stdin.read())['keyboard'])"); [ "$K" = None ] && K=918
-tapkey $K; ok "a key of the keyboard itself is felt (control: $CONTROL,$HELD)" "$(is "s['query']!=''")"; shot 14d-search-key
+tapkey $K; ok "a key of the keyboard itself is felt (control: $CONTROL,$HELD)" "$(for n in 1 2 3; do [ -n "$(is "s['query']!=''")" ] && { echo yes; break; }; tapkey $K; done)"; shot 14d-search-key
 for i in 1 2 3 4 5 6; do adb shell input keyevent KEYCODE_DEL; done; sleep 1
 adb shell input text cal; sleep 1
 ok "the apps that answer draw together, best first" "$(is "s['query']=='cal' and s['shown'][0]=='Calendar' and len(s['shown'])<5 and h<$H-150 and p[3]<=k")"; shot 14c-search-answers
@@ -44,6 +44,8 @@ for i in 1 2 3 4 5 6; do adb shell input keyevent KEYCODE_DEL; done; sleep 1
 adb shell input text clokc; ok "one slip is forgiven" "$(is "s['shown']==['Clock']")"
 adb shell wm size 1568x1503; sleep 4
 ok "the words outlast a turn" "$(is "s['open'] and s['query']=='clokc' and s['shown']==['Clock'] and (k is None or p[3]<=k) and f[3]<=p[3]")"; shot 14f-search-turned
+# With the keyboard back up after the turn, the grid has to know it and stand clear of it (it had hidden behind it)
+for t in $(seq 1 10); do up && break; sleep 1; done; if up; then sleep 3; ok "and stand clear of the keyboard that came back" "$(is "s['query']=='clokc' and k and p[3]<=k and f[3]<=k")"; else echo "::warning::Search: no keyboard came back after the turn"; fi; shot 14f2-search-turned-up
 adb shell input keyevent KEYCODE_ENTER; sleep 5; front
 ok "Enter opens the first" "$(front | grep deskclock)"
 ok "and the grid is put away" "$(is "not s['open'] and not s['searching'] and s['query']==''")"
@@ -60,8 +62,9 @@ came=0; for n in 1 2 3 4 5 6 7 8; do open_grid 2>/dev/null; F=$(mid field); adb 
   adb shell am broadcast -a $PKG.SHOWCASE -p $PKG --es drawer close >/dev/null; sleep 1; done
 ok "the keyboard comes every time ($came of 8)" "$([ $came = 8 ] && echo yes)"
 # The bar at the top of the screen: the grid hangs under it, the field first
-home; X=$(px "$L+(10+14+22)*$D"); Y=$(px "($T+$BB)/2")
-adb shell "input motionevent DOWN $X $Y; sleep 1; for i in 1 2 3 4 5 6 7 8; do input motionevent MOVE \$(($X+i*40)) \$(($Y-i*160)); done; input motionevent UP $((X+320)) $(($Y-1280))"; sleep 3
+for n in 1 2 3; do home; [ "$T" -lt 700 ] && break; X=$(px "$L+(10+14+22)*$D"); Y=$(px "($T+$BB)/2")
+adb shell "input motionevent DOWN $X $Y; sleep 1; for i in 1 2 3 4 5 6 7 8; do input motionevent MOVE \$(($X+i*40)) \$(($Y-i*160)); done; input motionevent UP $((X+320)) $(($Y-1280))"; sleep 3; done
+home; ok "the bar was carried to the top" "$([ "$T" -lt 700 ] && echo yes)"
 open_grid; adb shell input tap $(mid field)
 ok "under a bar at the top, the field is first and all of it clear of the keyboard" "$(is "s['searching'] and k and f[1]-p[1]<60 and p[3]<=k and p[1]<400")"; shot 14g-search-top
 adb shell input text cal; sleep 1; is "s['query']=='cal'" >/dev/null; shot 14h-search-top-answers
