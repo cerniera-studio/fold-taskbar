@@ -634,7 +634,7 @@ class AppDrawer(
     /** For the emulator's test alone: how the grid stands, written to the log when asked. */
     fun stand(): String {
         fun box(v: View?) = v?.let { val l = IntArray(2); it.getLocationOnScreen(l); "[${l[0]},${l[1]},${l[0] + it.width},${l[1] + it.height}]" } ?: "null"
-        return "{\"open\":$isOpen,\"searching\":$searching,\"query\":\"$query\",\"up\":${keysAreUp()},\"keyboard\":$keyboardTop,\"panel\":${box(panel)},\"field\":${box(field)}," +
+        return "{\"open\":$isOpen,\"searching\":$searching,\"query\":\"$query\",\"up\":${keysAreUp()},\"trail\":\"${Trail.now()}\",\"keyboard\":$keyboardTop,\"panel\":${box(panel)},\"field\":${box(field)}," +
             "\"shown\":[${adapter?.names().orEmpty().joinToString(",") { "\"$it\"" }}]}"
     }
 
@@ -646,6 +646,7 @@ class AppDrawer(
         val l = liquid ?: return
         val s = scrim ?: return
         if (isOpen) return
+        Trail.add("open")
         running?.cancel()
         // Opened again before it had finished closing: whole, whatever was being looked for
         afresh()
@@ -676,6 +677,7 @@ class AppDrawer(
 
     fun close(animated: Boolean = true) {
         if (!isOpen) return
+        Trail.add("close " + Throwable().stackTrace.drop(1).take(4).joinToString("<") { it.methodName + it.lineNumber })
         dropKeys()
         docking?.cancel()
         isOpen = false
@@ -1036,4 +1038,11 @@ class AppDrawer(
     }
 
     private class Holder(v: View, val icon: ImageView, val label: TextView) : RecyclerView.ViewHolder(v)
+}
+
+/** TEMPORARY, for the emulator (27 Dec 2026): what reached the bar and the grid, and why each closed. */
+object Trail {
+    private val all = java.util.ArrayDeque<String>()
+    fun add(s: String) { all.add("${android.os.SystemClock.uptimeMillis() % 1000000} $s"); while (all.size > 9) all.removeFirst() }
+    fun now() = all.joinToString(" | ")
 }

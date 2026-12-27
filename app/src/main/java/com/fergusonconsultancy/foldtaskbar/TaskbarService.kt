@@ -2777,6 +2777,7 @@ class TaskbarService : AccessibilityService(), CapsuleActions, DragListener, Gri
     }
 
     override fun onAllApps(view: View) {
+        Trail.add("button")
         closeMenu()
         pairingFirst = null
         if (drawer.isOpen) drawer.close() else { attachDrawer(); readDrawerBackdrop(); drawer.open(view as? GlyphView) }
@@ -3480,6 +3481,7 @@ class TaskbarService : AccessibilityService(), CapsuleActions, DragListener, Gri
         // The pour sits above the grid, so an app opened from the grid swells over it, and
         // under the bar, which is lifted back above both
         if (rebuilt) {
+            Trail.add("rebuilt")
             pour.detach()
             pour.ensure()
             hosts.forEach { h ->

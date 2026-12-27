@@ -74,6 +74,7 @@ class BarHost(context: Context, private val listener: DragListener) : FrameLayou
     }
 
     override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
+        if (ev.actionMasked != MotionEvent.ACTION_MOVE) Trail.add("bar${ev.actionMasked}@${ev.rawX.toInt()},${ev.rawY.toInt()}${if (listener.isResting(this)) "r" else ""}")
         // Never handed to the icons: an outside touch carries no position worth acting on
         if (ev.actionMasked == MotionEvent.ACTION_OUTSIDE) { listener.onOutside(); return true }
         // Lume holding a moment answers its own touches, even while the bar rests as trim
