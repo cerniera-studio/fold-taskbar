@@ -15,6 +15,13 @@ mid() { stand | python3 -c "import sys,json; b=json.loads(sys.stdin.read())['$1'
 open_grid() { local t; for t in 1 2 3; do home; adb shell input tap $(px "$L+(10+14+22)*$D") $(px "($T+$BB)/2"); [ -n "$(is "s['open']")" ] && return; done; }
 adb shell settings put secure show_ime_with_hard_keyboard 1; adb shell settings get secure default_input_method
 adb shell wm density 280; adb shell wm size 1503x1568; sleep 5
+# The control: the same key, tapped the same way, in Android's own Settings search. It also gives the emulator's
+# keyboard its slow first start before anything is asked of the grid
+tapkey() { local y=$(( $1 + (1568-$1)*42/100 )) n; for n in 1 2 3; do adb shell input swipe 520 $y 520 $y 90; sleep 0.4; done; }
+adb shell am start -W -a android.settings.APP_SEARCH_SETTINGS >/dev/null; for t in $(seq 1 20); do adb shell dumpsys input_method | grep -q mInputShown=true && break; sleep 2; done; sleep 8
+tapkey 918; sleep 2; adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+CONTROL=$(adb shell cat /sdcard/ui.xml | python3 -c "import sys,re; m=re.findall(r'text=\"([^\"]*)\"[^>]*class=\"android.widget.EditText\"',sys.stdin.read()); print(m[0] if m else '')"); echo "control: Settings search holds '$CONTROL'"; shot 14-search-control
+adb shell input keyevent KEYCODE_HOME; sleep 3
 open_grid; H=$(stand | python3 -c "import sys,json; p=json.loads(sys.stdin.read())['panel']; print(p[3]-p[1])"); shot 14a-search-field
 ok "the grid opens with its field, and no keyboard" "$(is "s['open'] and not s['searching'] and k is None and f[1]>p[1] and f[3]<=p[3] and f[3]-f[1]>=83")"
 adb shell input tap $(mid field)
@@ -23,9 +30,10 @@ adb shell input text cal; sleep 1
 ok "the apps that answer draw together, best first" "$(is "s['query']=='cal' and s['shown'][0]=='Calendar' and len(s['shown'])<5 and h<$H-150 and p[3]<=k")"; shot 14c-search-answers
 # The keys have to be reachable: the grid's own window covers the screen. A key in the keyboard's second row
 is "k" >/dev/null; K=$(stand | python3 -c "import sys,json; print(json.loads(sys.stdin.read())['keyboard'])")
-Y=$(( K + (1568-K)*42/100 )); adb shell input swipe 520 $Y 520 $Y 90; sleep 1
-echo "key at 520 $Y, felt by:"; adb shell dumpsys input | tr -d '\r' | grep -E 'MotionEvent\(|touchableRegion=' | grep -iE 'MotionEvent|foldtaskbar|InputMethod' | tail -14 | cut -c1-300
-ok "a key of the keyboard itself is felt" "$(is "len(s['query'])!=3 or s['query']!='cal'")"; shot 14d-search-key
+adb logcat -c; tapkey $K; sleep 1; adb logcat -d | grep -iE 'inputmethod|FATAL|ANR in|dropp|obscur|InputDispatcher' | tail -12 | cut -c1-220
+if [ -z "$(echo "$CONTROL" | grep -iE '^[a-z]{1,3}$')" ]; then echo "::warning::Search: a tapped key isn't felt in Android's own search either, so the keyboard here can't be tested by touch"
+else
+ok "a key of the keyboard itself is felt" "$(is "len(s['query'])!=3 or s['query']!='cal'")"; fi; shot 14d-search-key
 for i in 1 2 3 4 5 6; do adb shell input keyevent KEYCODE_DEL; done; adb shell input text zzqx; sleep 1
 ok "no answer says so" "$(is "s['query']=='zzqx' and s['shown']==[]")"; shot 14e-search-none
 for i in 1 2 3 4 5 6; do adb shell input keyevent KEYCODE_DEL; done; sleep 1
