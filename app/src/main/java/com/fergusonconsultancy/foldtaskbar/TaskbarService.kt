@@ -417,6 +417,7 @@ class TaskbarService : AccessibilityService(), CapsuleActions, DragListener, Gri
         if (!want) returnFromRecede(gentle = false)
     }
 
+    private val keyboardWatch = Runnable { scheduleScan() }
     private val scan = Runnable {
         runCatching { scanWindows() }.onFailure { EventLog.add(this, "Recovered from ${it.javaClass.simpleName} while reading the screen") }
         main.post(applyNow)
@@ -449,6 +450,8 @@ class TaskbarService : AccessibilityService(), CapsuleActions, DragListener, Gri
 
     /** Runs on the worker thread. */
     private fun scanWindows() {
+        // Read afresh while a keyboard is thought to be up, never from what this service remembers of the screen
+        if (keyboardAt != null && android.os.Build.VERSION.SDK_INT >= 33) runCatching { clearCache() }
         val list = runCatching { windows }.getOrDefault(emptyList())
         val found = mutableListOf<String>()
         val lefts = HashMap<String, Int>()
@@ -528,7 +531,11 @@ class TaskbarService : AccessibilityService(), CapsuleActions, DragListener, Gri
         // only as it sets out, coming or going, and never of where it came to rest. At rest, nothing more is asked
         if (imeAt != keyboardAt) keyboardLooks = KEYBOARD_LOOKS
         keyboardAt = imeAt
-        if (keyboardLooks > 0) { keyboardLooks--; bg.postDelayed({ scheduleScan() }, KEYBOARD_LOOK_MS) }
+        // And while the bar stands aside for one, it makes sure of it every second. Android's word that the keyboard
+        // went can be lost, and with it the bar: hidden for minutes, on the home screen, for a keyboard long gone
+        bg.removeCallbacks(keyboardWatch)
+        if (keyboardLooks > 0) { keyboardLooks--; bg.postDelayed(keyboardWatch, KEYBOARD_LOOK_MS) }
+        else if (imeTop != null) bg.postDelayed(keyboardWatch, KEYBOARD_WATCH_MS)
         keyboardTop = imeTop
         systemInFront = system
         if (!seenIgnored) ignoredSystemId = -1
@@ -3514,6 +3521,8 @@ class TaskbarService : AccessibilityService(), CapsuleActions, DragListener, Gri
         const val WATCH_MS = 350L
         const val KEYBOARD_LOOKS = 4
         const val KEYBOARD_LOOK_MS = 280L
+        /** While the bar stands aside for a keyboard, how often it makes sure the keyboard is still there. */
+        const val KEYBOARD_WATCH_MS = 1000L
         /** Below this the phone is as good as shut, and the bar leaves. */
         const val SHUT_DEG = 30f
         /** Above it, even a fast close is a change of posture, not a close. */
