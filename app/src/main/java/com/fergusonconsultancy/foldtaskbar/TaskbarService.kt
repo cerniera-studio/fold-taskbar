@@ -1953,8 +1953,9 @@ class TaskbarService : AccessibilityService(), CapsuleActions, DragListener, Gri
     private fun tabRect(edge: Char, along: Float): Rect {
         val s = screen()
         val upright = edge == 'L' || edge == 'R'
-        val w = if (upright) dp(36) else dp(112)
-        val h = if (upright) dp(112) else dp(36)
+        // 48 dp deep to the finger (Job 7); the tab itself is drawn as before, against the edge
+        val w = if (upright) dp(48) else dp(112)
+        val h = if (upright) dp(112) else dp(48)
         val x = when (edge) {
             'L' -> 0
             'R' -> s.width() - w

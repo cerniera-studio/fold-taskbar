@@ -245,7 +245,8 @@ class SpiaView(context: Context, private val sizePx: Int, private val vertical: 
     private fun glowRoom() = context.dp(2).toFloat()
 
     override fun onMeasure(w: Int, h: Int) {
-        val across = (span() * grown).toInt().coerceAtLeast(1)
+        // One or two lamps still get room enough for a finger (Reach); they are drawn in its middle
+        val across = (maxOf(span(), context.dp(LAMPS_MIN_DP).toFloat()) * grown).toInt().coerceAtLeast(1)
         if (vertical) setMeasuredDimension(sizePx, across) else setMeasuredDimension(across, sizePx + strip)
     }
 

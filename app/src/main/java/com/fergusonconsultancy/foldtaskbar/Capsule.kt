@@ -163,16 +163,47 @@ class Capsule(
     override fun dispatchTouchEvent(e: android.view.MotionEvent): Boolean {
         when (e.actionMasked) {
             android.view.MotionEvent.ACTION_DOWN -> {
+                // A touch on clear glass belongs to the control beside it (Reach): it is carried there whole
+                val v = targetAt(e.x, e.y)
+                shiftX = v?.let { e.x.coerceIn(it.left + 1f, it.right - 1f) - e.x } ?: 0f
+                shiftY = v?.let { e.y.coerceIn(it.top + 1f, it.bottom - 1f) - e.y } ?: 0f
                 // A touch on Lume itself is Lume's own business, not a gesture on the bar
-                onLume = lume?.let { l -> e.x >= l.left && e.x <= l.right && e.y >= l.top && e.y <= l.bottom } == true
+                onLume = v != null && v === lume
                 if (!onLume) actions.onCapsuleTouch(true, e.rawX, e.rawY)
             }
             android.view.MotionEvent.ACTION_UP, android.view.MotionEvent.ACTION_CANCEL ->
                 if (!onLume) actions.onCapsuleTouch(false, e.rawX, e.rawY)
         }
-        return super.dispatchTouchEvent(e)
+        if (shiftX == 0f && shiftY == 0f) return super.dispatchTouchEvent(e)
+        e.offsetLocation(shiftX, shiftY)
+        return super.dispatchTouchEvent(e).also { e.offsetLocation(-shiftX, -shiftY) }
     }
     private var onLume = false
+    // How far this touch was carried to reach its control; the same from first touch to last
+    private var shiftX = 0f
+    private var shiftY = 0f
+
+    /**
+     * The control that answers for a point inside this capsule: the one drawn there, or the one whose
+     * share of the clear glass it falls in (Job 7, see [Reach]). The full depth of the bar counts.
+     * Null on the clock, and on Lume while it has nothing to say.
+     */
+    private fun targetAt(x: Float, y: Float): View? {
+        if (x < 0 || y < 0 || x > width || y > height) return null
+        val kids = items().filter { it.visibility == VISIBLE && it.width > 0 && it.height > 0 }
+        val spans = kids.map { v ->
+            val wants = v !is StatusView && !(v is LumeView && Lume.moment == null)
+            if (vertical) Reach.Span(v.top.toFloat(), v.bottom.toFloat(), wants) else Reach.Span(v.left.toFloat(), v.right.toFloat(), wants)
+        }
+        val at = if (vertical) y else x
+        val areas = Reach.areas(spans, (if (vertical) height else width).toFloat(), context.dp(Reach.MIN_DP).toFloat())
+        return areas.indexOfFirst { it != null && at in it }.takeIf { it >= 0 }?.let { kids[it] }
+    }
+
+    private fun targetOnScreen(x: Float, y: Float): View? {
+        val loc = IntArray(2).also { getLocationOnScreen(it) }
+        return targetAt(x - loc[0], y - loc[1])
+    }
 
     /** Docked against a side edge, the capsule stands upright. */
     var vertical = false
@@ -329,10 +360,7 @@ class Capsule(
     }
 
     /** Whether a point on screen is on one of the capsule's handles: the grid button or the grip. */
-    fun isHandle(x: Float, y: Float): Boolean = listOfNotNull(grid, grip).any { g ->
-        val loc = IntArray(2).also { g.getLocationOnScreen(it) }
-        x >= loc[0] && x <= loc[0] + g.width && y >= loc[1] && y <= loc[1] + g.height
-    }
+    fun isHandle(x: Float, y: Float): Boolean = targetOnScreen(x, y) is GlyphView
 
     /**
      * Smoked glass, zone by zone. [behind] holds the colour and brightness behind each
@@ -452,12 +480,8 @@ class Capsule(
 
     /** The app icon under a point on screen, for dragging an app out of the bar. */
     fun appAt(x: Float, y: Float): Pair<String, View>? {
-        val loc = IntArray(2)
-        for ((v, pkg) in appViews) {
-            v.getLocationOnScreen(loc)
-            if (x >= loc[0] && x <= loc[0] + v.width && y >= loc[1] && y <= loc[1] + v.height) return pkg to v
-        }
-        return null
+        val v = targetOnScreen(x, y) ?: return null
+        return appViews[v]?.let { it to v }
     }
 
     /** Moves the open-app marks without touching anything else, so nothing redraws. */
@@ -723,6 +747,10 @@ class Capsule(
                 ?: v.layoutParams?.let { LayoutParams(it) }
                 ?: LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT)
             if (i > 0) { if (vertical) lp.topMargin = gap else lp.marginStart = gap }
+            // Icons stand above their strip of light, so beside them the grid button and the grip rise by
+            // half of it: one line through the middle of everything (Job 7)
+            if (!vertical && v is GlyphView && slots.any { it != Slot.AllApps && it != Slot.Grip && it != Slot.Divider })
+                lp.bottomMargin = context.dp(LIGHT_STRIP_DP / 2f)
             v.layoutParams = lp
             addView(v)
         }
@@ -791,7 +819,7 @@ class Capsule(
     private fun glyph(kind: Glyph, narrow: Boolean = false, onTap: (View) -> Unit): View =
         GlyphView(context, kind, finish.ink).apply {
             val size = context.dp(iconDp)
-            layoutParams = LayoutParams(if (narrow) (size * 0.55f).toInt() else size, size)
+            layoutParams = LayoutParams(if (narrow) maxOf((size * 0.55f).toInt(), context.dp(GRIP_MIN_DP)) else size, size)
             contentDescription = "All apps"
             setOnClickListener { it.tick(); onTap(it) }
             pressable(this)
@@ -873,9 +901,10 @@ class GlyphView(context: Context, private val kind: Glyph, ink: Int) : View(cont
                 // Two columns of three dots, the long way along the bar. They spread a little
                 // under the finger, as the grid's squares part: the handle answers the hold.
                 val upright = height >= width
-                val dot = s * 0.075f
-                val step = s * (0.17f + 0.05f * openness)
-                val across = s * (0.11f + 0.04f * openness)
+                // Set apart (Job 7): each dot stands clear of the next by most of its own width
+                val dot = s * 0.07f
+                val step = s * (0.25f + 0.05f * openness)
+                val across = s * (0.25f + 0.05f * openness)
                 for (a in -1..1) for (b in 0..1) {
                     val along = a * step
                     val side = if (b == 0) -across / 2 else across / 2
@@ -903,6 +932,10 @@ class GlyphView(context: Context, private val kind: Glyph, ink: Int) : View(cont
  * capsule's own rim.
  */
 const val LIGHT_STRIP_DP = 9
+
+/** The least room the grip and Spia's lamps are laid out in, so their touch areas can reach 48 dp (Reach). */
+const val GRIP_MIN_DP = 24
+const val LAMPS_MIN_DP = 26
 
 /** The active-app pill's two faces: light champagne over dark glass, deep bronze over light. */
 private const val PILL_LIGHT = 0xFFF6E4BC.toInt()
