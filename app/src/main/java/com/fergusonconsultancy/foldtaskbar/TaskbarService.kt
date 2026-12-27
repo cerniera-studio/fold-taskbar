@@ -84,6 +84,10 @@ class TaskbarService : AccessibilityService(), CapsuleActions, DragListener, Gri
     @Volatile private var onScreenLeft: Map<String, Int> = emptyMap()
     @Volatile private var onScreenBounds: Map<String, Rect> = emptyMap()
     @Volatile private var keyboardTop: Int? = null
+    /** Looks still to be taken at a keyboard that has just moved. Worker thread only. */
+    private var keyboardLooks = 0
+    /** Where the keyboard's window was last seen, up or not. Worker thread only. */
+    private var keyboardAt: Int? = null
     /** Set when the bar is called back while a keyboard is up: the call wins until a keyboard next comes up. */
     @Volatile private var keyboardOverride = false
     @Volatile private var systemInFront = false
@@ -450,6 +454,7 @@ class TaskbarService : AccessibilityService(), CapsuleActions, DragListener, Gri
         val lefts = HashMap<String, Int>()
         val boxes = HashMap<String, Rect>()
         var imeTop: Int? = null
+        var imeAt: Int? = null
         var system = false
         var statusSeen = false
         var unreadableFront = false
@@ -466,7 +471,11 @@ class TaskbarService : AccessibilityService(), CapsuleActions, DragListener, Gri
                 AccessibilityWindowInfo.TYPE_INPUT_METHOD -> {
                     w.getBoundsInScreen(r)
                     val showing = runCatching { w.root?.isVisibleToUser }.getOrNull() != false
-                    if (showing && r.height() >= dp(120) && r.top < liveBounds().bottom - dp(48)) imeTop = r.top
+                    // 27 Dec 2026: only the part of it on the screen counts. Sliding away, its window is as tall
+                    // as ever and mostly below the glass; caught so, once, the bar went on believing in it
+                    val foot = liveBounds().bottom
+                    if (showing && minOf(r.bottom, foot) - r.top >= dp(120)) imeTop = r.top
+                    imeAt = r.top
                 }
                 // 30 Oct 2026, the log showed the bar hidden for "a system panel" on the home
                 // screen and after unlocking or unfolding. Any focused system window counted,
@@ -514,6 +523,11 @@ class TaskbarService : AccessibilityService(), CapsuleActions, DragListener, Gri
         }
         // Told at every look, not only at a change: the grid may have doubted the last word
         main.post { if (::drawer.isInitialized) drawer.keyboard(imeTop) }
+        // Each time the keyboard's window has moved it is looked at again for about a second: Android may tell of it
+        // only as it sets out, coming or going, and never of where it came to rest. At rest, nothing more is asked
+        if (imeAt != keyboardAt) keyboardLooks = KEYBOARD_LOOKS
+        keyboardAt = imeAt
+        if (keyboardLooks > 0) { keyboardLooks--; bg.postDelayed({ scheduleScan() }, KEYBOARD_LOOK_MS) }
         keyboardTop = imeTop
         systemInFront = system
         if (!seenIgnored) ignoredSystemId = -1
@@ -3395,7 +3409,10 @@ class TaskbarService : AccessibilityService(), CapsuleActions, DragListener, Gri
         val spot = spotFor(Prefs.shape(this), 0)
         val host = hosts.firstOrNull()
         val (bw, bh) = host?.let { hostSize(it) } ?: (dp(Prefs.iconDp(this) + 42) to dp(Prefs.iconDp(this) + 42))
-        val cx = spot.fx * s.width(); val cy = spot.fy * s.height()
+        val cx = spot.fx * s.width()
+        // Called back over a keyboard the bar sits on the keys, not on its own spot: the grid goes by where it is
+        val raised = if (keyboardOverride && keyboardTop != null) (host?.layoutParams as? WindowManager.LayoutParams)?.y else null
+        val cy = raised?.let { it + bh / 2f } ?: (spot.fy * s.height())
         val bar = android.graphics.RectF(cx - bw / 2f, cy - bh / 2f, cx + bw / 2f, cy + bh / 2f)
         val gap = dp(2).toFloat()   // the capsule's window already carries ~10 dp of clear space
         val margin = dp(12)
@@ -3485,6 +3502,8 @@ class TaskbarService : AccessibilityService(), CapsuleActions, DragListener, Gri
         const val RECEDE_HOLD_MS = 700L
         /** While the bar is hidden on the unfolded, unlocked main screen, how often it looks again. */
         const val WATCH_MS = 350L
+        const val KEYBOARD_LOOKS = 4
+        const val KEYBOARD_LOOK_MS = 280L
         /** Below this the phone is as good as shut, and the bar leaves. */
         const val SHUT_DEG = 30f
         /** Above it, even a fast close is a change of posture, not a close. */
