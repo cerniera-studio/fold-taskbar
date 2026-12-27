@@ -477,7 +477,6 @@ class TaskbarService : AccessibilityService(), CapsuleActions, DragListener, Gri
                     // 27 Dec 2026: only the part of it on the screen counts. Sliding away, its window is as tall
                     // as ever and mostly below the glass; caught so, once, the bar went on believing in it
                     val foot = liveBounds().bottom
-                    if (r.top != keyboardAt) Trail.add("ime $r vis=$showing")
                     if (showing && minOf(r.bottom, foot) - r.top >= dp(120)) imeTop = r.top
                     imeAt = r.top
                 }
@@ -865,10 +864,7 @@ class TaskbarService : AccessibilityService(), CapsuleActions, DragListener, Gri
                 when (i?.getStringExtra("drawer")) {
                     "open" -> if (!drawer.isOpen) { closeMenu(); attachDrawer(); readDrawerBackdrop(); drawer.open(null) }
                     "close" -> if (drawer.isOpen) drawer.close()
-                    "stand" -> {
-                        Trail.state = "barOn=$barOn vis=${hosts.map { it.visibility }} y=${hosts.map { (it.layoutParams as WindowManager.LayoutParams).y }} kb=$keyboardTop ov=$keyboardOverride nav=${navInset()} front=${onScreen.firstOrNull()} sys=$systemInFront why=${hideReason()}"
-                        android.util.Log.i("FoldTaskbar", "grid ${drawer.stand()}")
-                    }
+                    "stand" -> android.util.Log.i("FoldTaskbar", "grid ${drawer.stand()}")
                 }
                 i?.getStringExtra("cucitura")?.let(::testCucitura)
                 // Emulator showcase only: a still of a Solco style as the home wallpaper. The permission is
@@ -2788,7 +2784,6 @@ class TaskbarService : AccessibilityService(), CapsuleActions, DragListener, Gri
     }
 
     override fun onAllApps(view: View) {
-        Trail.add("button")
         closeMenu()
         pairingFirst = null
         if (drawer.isOpen) drawer.close() else { attachDrawer(); readDrawerBackdrop(); drawer.open(view as? GlyphView) }
@@ -3492,7 +3487,6 @@ class TaskbarService : AccessibilityService(), CapsuleActions, DragListener, Gri
         // The pour sits above the grid, so an app opened from the grid swells over it, and
         // under the bar, which is lifted back above both
         if (rebuilt) {
-            Trail.add("rebuilt")
             pour.detach()
             pour.ensure()
             hosts.forEach { h ->
