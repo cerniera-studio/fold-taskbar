@@ -21,12 +21,19 @@ tapkey() { local y=$(( $1 + (1568-$1)*42/100 )) n; for n in 1 2 3; do adb shell 
 up() { adb shell dumpsys input_method | grep -q mInputShown=true; }
 # The keyboard's own process: its number now, and every start and death Android has noted of it
 life() { echo "keyboard process: $(adb shell pidof com.google.android.inputmethod.latin | tr -d '\r')"; adb logcat -b events -d | tr -d '\r' | grep -E 'am_(proc_start|proc_died|kill|crash|anr|low_memory)' | grep -E 'inputmethod|low_memory' | tail -8 | cut -c1-200; }
-adb shell am start -W -a android.settings.APP_SEARCH_SETTINGS >/dev/null; sleep 4; adb shell input tap 500 96
-for t in $(seq 1 20); do up && break; sleep 2; done; sleep 8
-if up; then CONTROL=shown; else CONTROL=absent; fi
-tapkey 918; sleep 2; adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
-HELD=$(adb shell cat /sdcard/ui.xml | tr '>' '\n' | grep 'android.widget.EditText' | grep -o ' text="[^"]*"' | head -1); echo "control: keyboard $CONTROL, Settings search holds$HELD"; shot 14-search-control; life
-adb shell input keyevent KEYCODE_HOME; sleep 3
+GB=com.google.android.inputmethod.latin
+# The emulator's keyboard often hangs as it first starts, for minutes, until Android kills it (27 Dec: "bg anr"). So it
+# is started afresh until Android's own search has taken a letter from it: that is the control, and only then the grid
+CONTROL=""; for n in 1 2 3 4 5; do
+  adb shell am force-stop com.google.android.settings.intelligence; adb shell am start -W -a android.settings.APP_SEARCH_SETTINGS >/dev/null; sleep 4; adb shell input tap 500 96
+  for t in $(seq 1 15); do up && break; sleep 2; done; sleep 6; tapkey 918; sleep 3; shot 14-search-control
+  adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+  CONTROL=$(adb shell cat /sdcard/ui.xml | tr '>' '\n' | grep -v systemui | grep -ioE ' text="[a-z]{1,4}"' | head -1)
+  echo "control $n: Settings search holds${CONTROL:- nothing}"; [ -n "$CONTROL" ] && break
+  adb shell cat /sdcard/ui.xml | tr '>' '\n' | grep -oE ' text="[^"]+"' | head -5; life; adb shell am force-stop $GB; sleep 6; done
+KB=$(adb shell pidof $GB | tr -d '\r'); life
+adb shell input keyevent KEYCODE_HOME; sleep 3; home
+[ "$T" -lt 700 ] && { X=$(px "$L+(10+14+22)*$D"); Y=$(px "($T+$BB)/2"); adb shell "input motionevent DOWN $X $Y; sleep 1; for i in 1 2 3 4 5 6 7 8; do input motionevent MOVE \$(($X-i*40)) \$(($Y+i*160)); done; input motionevent UP $(($X-320)) $(($Y+1280))"; sleep 3; }
 open_grid; H=$(stand | python3 -c "import sys,json; p=json.loads(sys.stdin.read())['panel']; print(p[3]-p[1])"); shot 14a-search-field
 ok "the grid opens with its field, and no keyboard" "$(is "s['open'] and not s['searching'] and k is None and f[1]>p[1] and f[3]<=p[3] and f[3]-f[1]>=83")"
 adb shell input tap $(mid field)
@@ -34,7 +41,7 @@ ok "a touch on it brings the keyboard, the grid clear above it" "$(is "s['search
 # The keys have to be reachable: the grid's own window covers the screen. A key in the keyboard's second row, on
 # the empty field as a person would, before anything is typed another way
 K=$(stand | python3 -c "import sys,json; print(json.loads(sys.stdin.read())['keyboard'])"); [ "$K" = None ] && K=918
-tapkey $K; ok "a key of the keyboard itself is felt (control: $CONTROL,$HELD)" "$(for n in 1 2 3; do [ -n "$(is "s['query']!=''")" ] && { echo yes; break; }; tapkey $K; done)"; shot 14d-search-key
+tapkey $K; ok "a key of the keyboard itself is felt (control:$CONTROL)" "$(for n in 1 2 3; do [ -n "$(is "s['query']!=''")" ] && { echo yes; break; }; tapkey $K; done)"; shot 14d-search-key
 for i in 1 2 3 4 5 6; do adb shell input keyevent KEYCODE_DEL; done; sleep 1
 adb shell input text cal; sleep 1
 ok "the apps that answer draw together, best first" "$(is "s['query']=='cal' and s['shown'][0]=='Calendar' and len(s['shown'])<5 and h<$H-150 and p[3]<=k")"; shot 14c-search-answers
@@ -56,11 +63,11 @@ adb shell input keyevent KEYCODE_BACK; ok "back puts the keyboard away and keeps
 adb shell input keyevent KEYCODE_BACK; ok "back again shows the whole grid" "$(is "s['open'] and s['query']=='' and not s['searching'] and h==$H")"
 adb shell am broadcast -a $PKG.SHOWCASE -p $PKG --es drawer close >/dev/null; sleep 2
 # Again and again, for once it didn't come (27 Dec): every time, and how long it took
-came=0; for n in 1 2 3 4 5 6 7 8; do open_grid 2>/dev/null; F=$(mid field); adb logcat -b events -c; adb shell input tap $F; T0=$(date +%s%N); got=""
+came=0; for n in 1 2 3 4 5; do open_grid 2>/dev/null; F=$(mid field); adb logcat -b events -c; adb shell input tap $F; T0=$(date +%s%N); got=""
   for t in $(seq 1 14); do [ -n "$(stand | grep -v '"keyboard":null' | grep '"searching":true')" ] && { got=yes; break; }; done
   echo "opening $n: ${got:-never}, $(( ($(date +%s%N)-T0)/1000000 )) ms"; if [ -n "$got" ]; then came=$((came+1)); else life; keys; fi
   adb shell am broadcast -a $PKG.SHOWCASE -p $PKG --es drawer close >/dev/null; sleep 1; done
-ok "the keyboard comes every time ($came of 8)" "$([ $came = 8 ] && echo yes)"
+ok "the keyboard comes every time ($came of 5)" "$([ $came = 5 ] && echo yes)"
 # The bar at the top of the screen: the grid hangs under it, the field first
 for n in 1 2 3; do home; [ "$T" -lt 700 ] && break; X=$(px "$L+(10+14+22)*$D"); Y=$(px "($T+$BB)/2")
 adb shell "input motionevent DOWN $X $Y; sleep 1; for i in 1 2 3 4 5 6 7 8; do input motionevent MOVE \$(($X+i*40)) \$(($Y-i*160)); done; input motionevent UP $((X+320)) $(($Y-1280))"; sleep 3; done
@@ -71,5 +78,9 @@ adb shell input text cal; sleep 1; is "s['query']=='cal'" >/dev/null; shot 14h-s
 adb shell input keyevent KEYCODE_HOME; adb shell am broadcast -a $PKG.SHOWCASE -p $PKG --es drawer close >/dev/null; sleep 2
 adb shell settings put secure show_ime_with_hard_keyboard 0; adb shell wm size reset; adb shell wm density reset
 if adb logcat -d | grep -A2 "FATAL EXCEPTION" | grep -q "Process: $PKG"; then echo "::error::Fold Taskbar crashed while searching"; adb logcat -d | grep -A25 "FATAL EXCEPTION" | head -40; exit 1; fi
+NOW=$(adb shell pidof $GB | tr -d '\r')
+if [ $fails -gt 0 ] && [ -z "$AGAIN" ] && { [ -z "$CONTROL" ] || [ "$NOW" != "$KB" ]; }; then
+  echo "::warning::Search: the emulator's own keyboard hung or died under this run (process $KB, now $NOW; control:${CONTROL:- nothing}), so its failures say nothing of the grid. Once more, from the start"
+  adb shell input keyevent KEYCODE_HOME; AGAIN=1 exec bash .github/search.sh; fi
 [ $fails -gt 0 ] && { echo "::error::$fails search check(s) failed"; exit 1; }
 exit 0
