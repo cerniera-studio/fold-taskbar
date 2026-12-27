@@ -3,7 +3,9 @@
 set +e
 source .github/emu.sh
 PKG=com.fergusonconsultancy.foldtaskbar; fails=0
-ok() { if [ -n "$2" ]; then echo "::notice::Search: $1"; else echo "::error::Search: $1: no. $(stand)"; fails=$((fails+1)); fi; }
+ok() { if [ -n "$2" ]; then echo "::notice::Search: $1"; else echo "::error::Search: $1: no. $(stand)"; fails=$((fails+1)); keys; fi; }
+# Who showed the keyboard and who put it away, as Android remembers it
+keys() { adb shell dumpsys input_method | tr -d '\r' | grep -E 'mInputShown|mShowRequested|mCurFocusedWindow=|SoftInputShowHide|reason=|editorName=|SHOW|HIDE' | tail -40 | cut -c1-260; }
 shot() { alive "$1"; adb exec-out screencap -p > "shots/$1.png"; }
 # How the grid says it stands, and one question of it: is <python on s> true? Asked again for a while, the emulator being slow
 stand() { adb logcat -c; adb shell am broadcast -a $PKG.SHOWCASE -p $PKG --es drawer stand >/dev/null; sleep 1; adb logcat -d -s FoldTaskbar:I | tr -d '\r' | grep -o 'grid {.*' | tail -1 | cut -c6-; }
@@ -11,7 +13,7 @@ is() { local t s; for t in 1 2 3 4 5 6; do s=$(stand); echo "  $s" >&2
     [ "$(echo "$s" | python3 -c "import sys,json; s=json.loads(sys.stdin.read()); p,f,k=s['panel'],s['field'],s['keyboard']; h=p[3]-p[1]; print('yes' if ($1) else '')" 2>/dev/null)" = yes ] && { echo yes; return; }; sleep 1.5; done; }
 mid() { stand | python3 -c "import sys,json; b=json.loads(sys.stdin.read())['$1']; print((b[0]+b[2])//2,(b[1]+b[3])//2)"; }
 open_grid() { local t; for t in 1 2 3; do home; adb shell input tap $(px "$L+(10+14+22)*$D") $(px "($T+$BB)/2"); [ -n "$(is "s['open']")" ] && return; done; }
-adb shell settings put secure show_ime_with_hard_keyboard 1
+adb shell settings put secure show_ime_with_hard_keyboard 1; adb shell settings get secure default_input_method
 adb shell wm density 280; adb shell wm size 1503x1568; sleep 5
 open_grid; H=$(stand | python3 -c "import sys,json; p=json.loads(sys.stdin.read())['panel']; print(p[3]-p[1])"); shot 14a-search-field
 ok "the grid opens with its field, and no keyboard" "$(is "s['open'] and not s['searching'] and k is None and f[1]>p[1] and f[3]<=p[3] and f[3]-f[1]>=83")"

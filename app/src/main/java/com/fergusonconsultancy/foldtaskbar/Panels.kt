@@ -479,6 +479,9 @@ class AppDrawer(
         val host = panelHost ?: return
         val lp = host.layoutParams as? WindowManager.LayoutParams ?: return
         lp.flags = if (on) lp.flags and WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE.inv() else lp.flags or WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
+        // Said outright: a window that doesn't say it wants the keyboard has it put away as it takes the focus
+        lp.softInputMode = WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING or
+            (if (on) WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE else WindowManager.LayoutParams.SOFT_INPUT_STATE_UNSPECIFIED)
         runCatching { wm.updateViewLayout(host, lp) }
     }
 
