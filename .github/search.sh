@@ -23,14 +23,15 @@ adb shell input text cal; sleep 1
 ok "the apps that answer draw together, best first" "$(is "s['query']=='cal' and s['shown'][0]=='Calendar' and len(s['shown'])<5 and h<$H-150 and p[3]<=k")"; shot 14c-search-answers
 # The keys have to be reachable: the grid's own window covers the screen. A key in the keyboard's second row
 is "k" >/dev/null; K=$(stand | python3 -c "import sys,json; print(json.loads(sys.stdin.read())['keyboard'])")
-adb shell input tap 520 $(( K + (1568-K)*42/100 )); sleep 1
+Y=$(( K + (1568-K)*42/100 )); adb shell input swipe 520 $Y 520 $Y 90; sleep 1
+echo "key at 520 $Y, felt by:"; adb shell dumpsys input | tr -d '\r' | grep -E 'MotionEvent\(|touchableRegion=' | grep -iE 'MotionEvent|foldtaskbar|InputMethod' | tail -14 | cut -c1-300
 ok "a key of the keyboard itself is felt" "$(is "len(s['query'])!=3 or s['query']!='cal'")"; shot 14d-search-key
 for i in 1 2 3 4 5 6; do adb shell input keyevent KEYCODE_DEL; done; adb shell input text zzqx; sleep 1
 ok "no answer says so" "$(is "s['query']=='zzqx' and s['shown']==[]")"; shot 14e-search-none
 for i in 1 2 3 4 5 6; do adb shell input keyevent KEYCODE_DEL; done; sleep 1
 adb shell input text clokc; ok "one slip is forgiven" "$(is "s['shown']==['Clock']")"
 adb shell wm size 1568x1503; sleep 4
-ok "the words outlast a turn" "$(is "s['open'] and s['query']=='clokc' and s['shown']==['Clock'] and (k is None or p[3]<=k)")"; shot 14f-search-turned
+ok "the words outlast a turn" "$(is "s['open'] and s['query']=='clokc' and s['shown']==['Clock'] and (k is None or p[3]<=k) and f[3]<=p[3]")"; shot 14f-search-turned
 adb shell input keyevent KEYCODE_ENTER; sleep 5; front
 ok "Enter opens the first" "$(front | grep deskclock)"
 ok "and the grid is put away" "$(is "not s['open'] and not s['searching'] and s['query']==''")"

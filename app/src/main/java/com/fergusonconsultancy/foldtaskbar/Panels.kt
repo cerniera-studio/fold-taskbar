@@ -367,11 +367,15 @@ class AppDrawer(
             if (side != Side.TOP) addView(field, fieldAt)
         }
         panel?.isClickable = true
+        // The panel at home shows whole rows too: its edge by the bar, or its rows beside one, stay where they are
+        panel?.measure(View.MeasureSpec.makeMeasureSpec(widthPx, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(heightPx, View.MeasureSpec.EXACTLY))
+        chrome = heightPx - (grid?.measuredHeight ?: 0) + padTop + context.dp(8)
+        wholeRows(heightPx).let { h -> if (side == Side.BOTTOM) home.top = home.bottom - h else home.bottom = home.top + h }
         // The liquid spans the whole screen, so it can rise out of the grid button itself
         // and drain back into it, wherever the bar sits.
         liquid = LiquidPanel(finish).apply {
-            addView(panel, FrameLayout.LayoutParams(widthPx, heightPx, Gravity.TOP or Gravity.START).apply {
-                leftMargin = rect.left; topMargin = rect.top
+            addView(panel, FrameLayout.LayoutParams(widthPx, home.height(), Gravity.TOP or Gravity.START).apply {
+                leftMargin = home.left; topMargin = home.top
             })
             setOnClickListener { close() }
         }
@@ -397,7 +401,6 @@ class AppDrawer(
         })
         // The keyboard coming or going is known to the window typed into before anyone else
         panelHost?.setOnApplyWindowInsetsListener { v, i -> if (searching) v.post { edgeByInsets()?.let { keyboard(it) }; look() }; i }
-        panel?.post(::trimHome)
         adapter?.submit(apps.all())
         return true
     }
@@ -424,6 +427,8 @@ class AppDrawer(
     private var home = android.graphics.Rect()
     private var roof = 0
     private var rowH = 0
+    /** The panel's height that is not rows: its eyebrow, its field and the clear glass around them. */
+    private var chrome = 0
     private var columns = 1
     private var query = ""
     private var heading = "All apps"
@@ -442,13 +447,15 @@ class AppDrawer(
     fun resume(h: Held) {
         if (!isOpen) return
         field?.edit?.run { setText(h.query); setSelection(text.length) }
-        if (h.typing) beginSearch()
+        // Once this new window has its size, by which the keyboard is measured
+        if (h.typing) panelHost?.post { beginSearch() }
     }
 
     private fun beginSearch() {
         if (!isOpen) return
         if (searching) { callKeyboard(); return }
         searching = true
+        wholeH = panelHost?.height ?: 0
         grid?.itemAnimator = androidx.recyclerview.widget.DefaultItemAnimator().apply { moveDuration = 200; removeDuration = 90; addDuration = 140; supportsChangeAnimations = false }
         takesKeys(true)
         field?.edit?.requestFocus()
@@ -525,6 +532,7 @@ class AppDrawer(
         else { heard = true; watch.removeCallbacks(settleDown); clearOfKeys(); dock() }
     }
 
+    private var wholeH = 0
     private var doubts = 0
     private val again = Runnable { if (searching) look() }
     /** Android's own word on it, given to the window being typed into. */
@@ -538,7 +546,8 @@ class AppDrawer(
     private fun edgeByInsets(): Int? {
         val h = panelHost ?: return null
         val under = h.rootWindowInsets?.getInsets(android.view.WindowInsets.Type.ime())?.bottom ?: 0
-        if (under <= context.dp(48) || h.height == 0) return null
+        // Only while the window is whole: as it shrinks or grows back, its size and the measure don't belong together
+        if (under <= context.dp(48) || h.height != wholeH || h.layoutParams.height != WindowManager.LayoutParams.MATCH_PARENT) return null
         return IntArray(2).also { h.getLocationOnScreen(it) }[1] + h.height - under
     }
 
@@ -560,31 +569,16 @@ class AppDrawer(
     private fun berth(): android.graphics.Rect {
         if (keyboardTop == null && found == null) return home
         val floor = keyboardTop?.let { minOf(home.bottom, it - context.dp(8)) } ?: home.bottom
-        val least = chrome() + rowH
+        val least = chrome + rowH
         val top = if (side == Side.TOP) minOf(home.top, floor - least).coerceAtLeast(roof) else roof
         val room = wholeRows(minOf(home.height(), floor - top))
-        val want = found?.let { minOf(room, chrome() + it.coerceAtLeast(1) * rowH) } ?: room
+        val want = found?.let { minOf(room, chrome + it.coerceAtLeast(1) * rowH) } ?: room
         return if (side == Side.TOP) android.graphics.Rect(home.left, top, home.right, top + want)
         else android.graphics.Rect(home.left, floor - want, home.right, floor)
     }
 
-    /** The panel's height that is not rows: its eyebrow, its field and the clear glass around them. */
-    private fun chrome(): Int {
-        val p = panel ?: return 0; val g = grid ?: return 0
-        return (p.height - g.height).coerceAtLeast(0) + g.paddingTop + g.paddingBottom
-    }
-
     /** The most of [h] that shows whole rows, so no name is ever cut through at the panel's edge. */
-    private fun wholeRows(h: Int) = chrome() + ((h - chrome()) / rowH.coerceAtLeast(1)).coerceAtLeast(1) * rowH
-
-    /** Once first laid out, the panel at home is brought to whole rows too, its edge by the bar (or its rows beside one) unmoved. */
-    private fun trimHome() {
-        val p = panel ?: return
-        if (p.height == 0 || rowH == 0 || searching) return
-        val h = wholeRows(home.height())
-        if (side == Side.BOTTOM) home.top = home.bottom - h else home.bottom = home.top + h
-        dock(now = true)
-    }
+    private fun wholeRows(h: Int) = chrome + ((h - chrome) / rowH.coerceAtLeast(1)).coerceAtLeast(1) * rowH
 
     /** Glides the panel to its berth, from wherever it is. */
     private fun dock(now: Boolean = false) {
@@ -607,7 +601,7 @@ class AppDrawer(
         query = q
         val n = adapter?.look(q) ?: return
         found = if (q.isBlank()) null else (n + columns - 1) / columns
-        nothing?.run { visibility = if (n == 0) View.VISIBLE else View.GONE; if (n == 0) text = "No app answers to “${q.trim()}”" }
+        nothing?.run { visibility = if (n == 0) View.VISIBLE else View.GONE; if (n == 0) text = "No app called “${q.trim()}”" }
         grid?.scrollToPosition(0)
         if (isOpen) dock()
     }
