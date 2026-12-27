@@ -53,7 +53,7 @@ class StalloTicket(context: Context, private val finish: Finish, private val ico
     private val padX = 14f * d
     private val iconSize = 22f * d
     private val gap = 10f * d
-    private val h = 44f * d
+    private val h = 48f * d
     /** The longest a name may run before it is shortened, so the plaque stays a plaque. */
     private val maxText = 220f * d
 

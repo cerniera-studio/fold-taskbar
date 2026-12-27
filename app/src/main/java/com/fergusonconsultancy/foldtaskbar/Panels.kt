@@ -63,7 +63,7 @@ class ActionMenu(
             maxWidth = context.dp(340)
             textSize = 16f
             setTextColor(if (marked) finish.indicator else finish.ink)
-            minHeight = context.dp(44)
+            minHeight = context.dp(48)
             gravity = Gravity.CENTER_VERTICAL
             setPadding(context.dp(14), 0, context.dp(20), 0)
             if (marked) {
