@@ -139,6 +139,8 @@ private const val POUR_MS = 380L
 private const val DRAIN_MS = 220L
 /** How long the keyboard must be gone before the grid believes it. */
 private const val GONE_MS = 350L
+/** When the keyboard is called again, counted from the touch, if it has not been seen by then. */
+private val CALLS = setOf(550L, 1500L, 4000L, 7000L, 11000L)
 
 /**
  * The all-apps grid. Built and attached once, invisible until called, so opening it is
@@ -470,9 +472,10 @@ class AppDrawer(
         watch.removeCallbacksAndMessages(null)
         heard = keyboardTop != null; doubts = 0
         // A keyboard rises over some frames, and Android may tell of its window only as it sets out. So it is
-        // looked for as it comes, and called once more if it never did (it wasn't ready for the first call)
-        longArrayOf(120, 300, 550, 900, 1500, 2500).forEach { at -> watch.postDelayed({
-            if (searching) { look(); if (!heard && (at == 550L || at == 1500L)) keys()?.showSoftInput(e, 0) }
+        // looked for as it comes, and called again while it has never been seen: one that Android had put to sleep
+        // can take seconds to wake, and misses the calls made meanwhile
+        longArrayOf(120, 300, 550, 900, 1500, 2500, 4000, 7000, 11000).forEach { at -> watch.postDelayed({
+            if (searching) { look(); if (!heard && at in CALLS && !keysAreUp()) keys()?.showSoftInput(e, 0) }
         }, at) }
     }
 

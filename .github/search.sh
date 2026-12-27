@@ -53,6 +53,12 @@ adb shell input text ma; sleep 1; ok "and it is up before back is pressed" "$(is
 adb shell input keyevent KEYCODE_BACK; ok "back puts the keyboard away and keeps the answers" "$(is "s['open'] and s['query']=='ma' and k is None")"
 adb shell input keyevent KEYCODE_BACK; ok "back again shows the whole grid" "$(is "s['open'] and s['query']=='' and not s['searching'] and h==$H")"
 adb shell am broadcast -a $PKG.SHOWCASE -p $PKG --es drawer close >/dev/null; sleep 2
+# Again and again, for once it didn't come (27 Dec): every time, and how long it took
+came=0; for n in 1 2 3 4 5 6 7 8; do open_grid 2>/dev/null; F=$(mid field); adb logcat -b events -c; adb shell input tap $F; T0=$(date +%s%N); got=""
+  for t in $(seq 1 14); do [ -n "$(stand | grep -v '"keyboard":null' | grep '"searching":true')" ] && { got=yes; break; }; done
+  echo "opening $n: ${got:-never}, $(( ($(date +%s%N)-T0)/1000000 )) ms"; if [ -n "$got" ]; then came=$((came+1)); else life; keys; fi
+  adb shell am broadcast -a $PKG.SHOWCASE -p $PKG --es drawer close >/dev/null; sleep 1; done
+ok "the keyboard comes every time ($came of 8)" "$([ $came = 8 ] && echo yes)"
 # The bar at the top of the screen: the grid hangs under it, the field first
 home; X=$(px "$L+(10+14+22)*$D"); Y=$(px "($T+$BB)/2")
 adb shell "input motionevent DOWN $X $Y; sleep 1; for i in 1 2 3 4 5 6 7 8; do input motionevent MOVE \$(($X+i*40)) \$(($Y-i*160)); done; input motionevent UP $((X+320)) $(($Y-1280))"; sleep 3
