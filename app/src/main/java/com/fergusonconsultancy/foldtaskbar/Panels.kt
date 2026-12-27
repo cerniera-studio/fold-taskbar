@@ -396,7 +396,7 @@ class AppDrawer(
             softInputMode = WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING
         })
         // The keyboard coming or going is known to the window typed into before anyone else
-        panelHost?.setOnApplyWindowInsetsListener { _, i -> if (searching) look(); i }
+        panelHost?.setOnApplyWindowInsetsListener { v, i -> if (searching) v.post { edgeByInsets()?.let { keyboard(it) }; look() }; i }
         panel?.post(::trimHome)
         adapter?.submit(apps.all())
         return true
@@ -508,8 +508,9 @@ class AppDrawer(
     }
 
     /** Told by the bar's own watch of the windows: where the keyboard's top edge is, or null with none up. */
-    fun keyboard(top: Int?) {
+    fun keyboard(seen: Int?) {
         if (!searching) return
+        val top = seen ?: edgeByInsets() ?: keyboardTop.takeIf { keysAreUp() }
         if (top == null && keysAreUp()) {
             // Android says it is up, only the list of windows has lost it, as it does while a keyboard starts: ask again
             watch.removeCallbacks(again)
@@ -528,6 +529,21 @@ class AppDrawer(
     private val again = Runnable { if (searching) look() }
     /** Android's own word on it, given to the window being typed into. */
     private fun keysAreUp() = panelHost?.rootWindowInsets?.isVisible(android.view.WindowInsets.Type.ime()) == true
+
+    /**
+     * The keyboard's top edge as Android measures it for this window: known from its first frame, while the
+     * list of windows can be seconds behind a keyboard that is only starting. Nothing once the window stops at
+     * the keyboard's edge, for then the two no longer overlap.
+     */
+    private fun edgeByInsets(): Int? {
+        val h = panelHost ?: return null
+        val under = h.rootWindowInsets?.getInsets(android.view.WindowInsets.Type.ime())?.bottom ?: 0
+        if (under <= context.dp(48) || h.height == 0) return null
+        return IntArray(2).also { h.getLocationOnScreen(it) }[1] + h.height - under
+    }
+
+    /** The keyboard's edge while the grid is typed into, for the bar to step aside by. */
+    val keysTop: Int? get() = if (searching) keyboardTop else null
 
     private val settleDown = Runnable { if (keyboardTop == null) { clearOfKeys(); dock() } }
 

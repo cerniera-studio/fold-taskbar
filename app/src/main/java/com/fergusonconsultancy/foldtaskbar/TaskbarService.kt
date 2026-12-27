@@ -797,7 +797,7 @@ class TaskbarService : AccessibilityService(), CapsuleActions, DragListener, Gri
     }
 
     private fun keyboardHidesBar(): Boolean {
-        val top = keyboardTop ?: return false
+        val top = keyboardTop ?: drawer.keysTop ?: return false
         if (keyboardOverride || !barOn) return false
         return hosts.any { h -> (h.layoutParams as? WindowManager.LayoutParams)?.let { it.y + h.height - dp(10) > top } ?: false }
     }
@@ -808,7 +808,7 @@ class TaskbarService : AccessibilityService(), CapsuleActions, DragListener, Gri
         if (Prefs.autoHide(this) && !revealed && !drawer.isOpen && menuWindow == null && !hubInFull()) return false
         // The keyboard only pushes aside a capsule it would actually cover, and never one just called back
         if (keyboardOverride) return true
-        val top = keyboardTop ?: return true
+        val top = keyboardTop ?: drawer.keysTop ?: return true
         val lp = hosts[i].layoutParams as? WindowManager.LayoutParams ?: return true
         return lp.y + hosts[i].height - dp(10) <= top
     }
