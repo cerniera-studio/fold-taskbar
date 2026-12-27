@@ -28,18 +28,27 @@ settle() { local was="" now same=0 t; for t in $(seq 1 25); do
   read L T R BB <<< "$(echo "$now" | head -1)"; read L2 T2 R2 B2 <<< "$(echo "$now" | tail -1)"
   echo "bar: $L $T $R $BB | $L2 $T2 $R2 $B2"; [ $same -ge 3 ] && [ "$L" != "$L2" ]; }
 home() { adb shell input keyevent KEYCODE_HOME; sleep 4; settle; }
-n() { adb shell dumpsys window windows | grep -cE 'Window #[0-9]+.*foldtaskbar'; }
+# Lume moves to the side of the hand that touched last, and the icons with it: off here, as it is by default
+adb shell am start -W --activity-clear-top -n $PKG/.MainActivity --es lume off >/dev/null; sleep 3
 if ! home; then echo "::error::Reach: the two halves of the bar never held still"; adb shell dumpsys window windows | grep -A12 foldtaskbar | head -60; exit 1; fi
-adb exec-out screencap -p > shots/13-reach-before.png
 # Up to three tries each, as the walk's own taps have: a busy emulator can drop one
-# opens <what> <dp from the window's edge>: 10 to the glass, 14 its end, 44 the grid button, 12.3 a gap, 44 the first icon
-opens() { local t x got=""; for t in 1 2 3; do home; x=$(px "$L+$2*$D"); adb shell input tap $x $(px "($T+$BB)/2"); sleep 5
-    echo "tapped $x: $(front)"; [ -n "$(front | grep com.android.settings)" ] && { got=yes; break; }; done; ok "$1" "$got"; }
-opens "a tap on the first icon opens it (the control)" "(10+14+44+12.3+22)"
-opens "a tap in the gap beside the first icon opens it" "(10+14+44+12.3+44+4)"
-got=""; for t in 1 2 3; do home; b=$(n); adb shell input tap $(px "$L+(10+5)*$D") $(px "($T+$BB)/2"); sleep 3; a=$(n); echo "windows $b then $a"
-  [ "$a" -gt "$b" ] && { got=yes; break; }; done
-adb exec-out screencap -p > shots/13a-reach-grid.png; ok "a tap at the end of the bar opens the grid" "$got"
+# opens <what> <app> <dp from the window's edge>: 10 to the glass, 14 its end, then the grid button and the icons,
+# 44 each and 12.3 between. A different app each time: the bar has nothing to do for the one it holds to be in front
+opens() { local t x got=""; for t in 1 2 3; do home; x=$(px "$L+$3*$D"); adb shell input tap $x $(px "($T+$BB)/2"); sleep 5
+    echo "tapped $x: $(front)"; [ -n "$(front | grep "$2")" ] && { got=yes; break; }; done; ok "$1" "$got"; }
+opens "a tap on the first icon opens it (the control)" com.android.settings "(24+56.3+22)"
+opens "a tap in the gap before the fifth icon opens it" deskclock "(24+5*56.3-4)"
+# Whether the grid is up, from the screen itself: its window is always there, so counting windows says nothing
+grid() { python3 - "$1" "$2" <<'PY'
+import sys; from PIL import Image, ImageChops
+a,b=(Image.open(f).convert('L').crop((60,950,760,1380)) for f in sys.argv[1:3])
+h=ImageChops.difference(a,b).histogram(); share=sum(h[25:])/sum(h); print("changed: %.2f"%share, file=sys.stderr); print("yes" if share>.5 else "")
+PY
+}
+got=""; for t in 1 2 3; do home; adb exec-out screencap -p > shots/13-reach-before.png; adb shell input tap $(px "$L+(10+5)*$D") $(px "($T+$BB)/2"); sleep 4
+  adb exec-out screencap -p > shots/13a-reach-grid.png; got=$(grid shots/13-reach-before.png shots/13a-reach-grid.png); [ -n "$got" ] && break; done
+ok "a tap at the end of the bar opens the grid" "$got"
+adb shell am broadcast -a $PKG.SHOWCASE -p $PKG --es drawer close >/dev/null; sleep 2
 # Beside the grip: hold in the end of the second half, then slide it up the screen. It has to come along, the first half stay
 got=""; for t in 1 2 3; do home; l=$L; y=$T; y2=$T2; X=$(px "$R2-(10+4)*$D"); Y2=$(px "($T2+$B2)/2")
   adb shell "input motionevent DOWN $X $Y2; sleep 1; for i in 1 2 3 4 5 6; do input motionevent MOVE $X \$(($Y2-i*70)); done; input motionevent UP $X $(($Y2-420))"; sleep 3; settle
