@@ -343,12 +343,12 @@ class AppDrawer(
             visibility = View.GONE
             accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
         }
-        grid?.setPadding(padStart, padTop, padEnd, if (side == Side.TOP) pad else context.dp(8))
+        grid?.setPadding(padStart, padTop, padEnd, context.dp(8))
         panel = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
             if (side == Side.TOP) addView(field, fieldAt)
             // The glass is drawn by the liquid around it; the grid carries its own side padding
-            setPadding(0, context.dp(18), 0, 0)
+            setPadding(0, context.dp(18), 0, if (side == Side.TOP) context.dp(10) else 0)
             // The doctrine's eyebrow: small champagne capitals, widely spaced
             addView(TextView(context).apply {
                 text = "ALL APPS"
@@ -395,6 +395,9 @@ class AppDrawer(
             // The panel is moved clear of the keyboard here (see [dock]), never by Android
             softInputMode = WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING
         })
+        // The keyboard coming or going is known to the window typed into before anyone else
+        panelHost?.setOnApplyWindowInsetsListener { _, i -> if (searching) look(); i }
+        panel?.post(::trimHome)
         adapter?.submit(apps.all())
         return true
     }
@@ -458,7 +461,7 @@ class AppDrawer(
         e.requestFocus()
         e.post { if (searching) keys()?.showSoftInput(e, 0) }
         watch.removeCallbacksAndMessages(null)
-        heard = keyboardTop != null
+        heard = keyboardTop != null; doubts = 0
         // A keyboard rises over some frames, and Android may tell of its window only as it sets out. So it is
         // looked for as it comes, and called once more if it never did (it wasn't ready for the first call)
         longArrayOf(120, 300, 550, 900, 1500, 2500).forEach { at -> watch.postDelayed({
@@ -470,7 +473,7 @@ class AppDrawer(
     /** Whether the keyboard has been seen since it was called, so one put away at once is never called back. */
     private var heard = false
     /** Put away by hand with nothing typed: the search is over. Never on a first glance, for a keyboard still arriving can blink. */
-    private val overIfGone = Runnable { if (searching && keyboardTop == null && query.isBlank()) endSearch() }
+    private val overIfGone = Runnable { if (searching && keyboardTop == null && query.isBlank() && !keysAreUp()) endSearch() }
 
     private fun keys() = context.getSystemService(android.view.inputmethod.InputMethodManager::class.java)
 
@@ -506,12 +509,25 @@ class AppDrawer(
 
     /** Told by the bar's own watch of the windows: where the keyboard's top edge is, or null with none up. */
     fun keyboard(top: Int?) {
-        if (!searching || top == keyboardTop) return
+        if (!searching) return
+        if (top == null && keysAreUp()) {
+            // Android says it is up, only the list of windows has lost it, as it does while a keyboard starts: ask again
+            watch.removeCallbacks(again)
+            if (doubts++ < 12) watch.postDelayed(again, 300)
+            return
+        }
+        doubts = 0
+        if (top == keyboardTop) return
         keyboardTop = top
         watch.removeCallbacks(overIfGone)
         if (top == null) { watch.postDelayed(settleDown, GONE_MS); watch.postDelayed(overIfGone, GONE_MS + 1L) }
         else { heard = true; watch.removeCallbacks(settleDown); clearOfKeys(); dock() }
     }
+
+    private var doubts = 0
+    private val again = Runnable { if (searching) look() }
+    /** Android's own word on it, given to the window being typed into. */
+    private fun keysAreUp() = panelHost?.rootWindowInsets?.isVisible(android.view.WindowInsets.Type.ime()) == true
 
     private val settleDown = Runnable { if (keyboardTop == null) { clearOfKeys(); dock() } }
 
@@ -526,16 +542,32 @@ class AppDrawer(
 
     /** Where the panel belongs now: home, or clear of the keyboard, and no taller than the answers need. */
     private fun berth(): android.graphics.Rect {
-        val p = panel ?: return home
-        val g = grid ?: return home
-        val chrome = (p.height - g.height).coerceAtLeast(0) + g.paddingTop + g.paddingBottom
+        if (keyboardTop == null && found == null) return home
         val floor = keyboardTop?.let { minOf(home.bottom, it - context.dp(8)) } ?: home.bottom
-        val least = chrome + rowH
-        val want = found?.let { minOf(home.height(), chrome + it.coerceAtLeast(1) * rowH) } ?: home.height()
-        return if (side == Side.TOP) {
-            val top = minOf(home.top, floor - least).coerceAtLeast(roof)
-            android.graphics.Rect(home.left, top, home.right, minOf(top + want, maxOf(floor, top + least)))
-        } else android.graphics.Rect(home.left, maxOf(floor - want, minOf(roof, floor - least)), home.right, floor)
+        val least = chrome() + rowH
+        val top = if (side == Side.TOP) minOf(home.top, floor - least).coerceAtLeast(roof) else roof
+        val room = wholeRows(minOf(home.height(), floor - top))
+        val want = found?.let { minOf(room, chrome() + it.coerceAtLeast(1) * rowH) } ?: room
+        return if (side == Side.TOP) android.graphics.Rect(home.left, top, home.right, top + want)
+        else android.graphics.Rect(home.left, floor - want, home.right, floor)
+    }
+
+    /** The panel's height that is not rows: its eyebrow, its field and the clear glass around them. */
+    private fun chrome(): Int {
+        val p = panel ?: return 0; val g = grid ?: return 0
+        return (p.height - g.height).coerceAtLeast(0) + g.paddingTop + g.paddingBottom
+    }
+
+    /** The most of [h] that shows whole rows, so no name is ever cut through at the panel's edge. */
+    private fun wholeRows(h: Int) = chrome() + ((h - chrome()) / rowH.coerceAtLeast(1)).coerceAtLeast(1) * rowH
+
+    /** Once first laid out, the panel at home is brought to whole rows too, its edge by the bar (or its rows beside one) unmoved. */
+    private fun trimHome() {
+        val p = panel ?: return
+        if (p.height == 0 || rowH == 0 || searching) return
+        val h = wholeRows(home.height())
+        if (side == Side.BOTTOM) home.top = home.bottom - h else home.bottom = home.top + h
+        dock(now = true)
     }
 
     /** Glides the panel to its berth, from wherever it is. */

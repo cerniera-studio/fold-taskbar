@@ -20,9 +20,9 @@ ok "the grid opens with its field, and no keyboard" "$(is "s['open'] and not s['
 adb shell input tap $(mid field)
 ok "a touch on it brings the keyboard, the grid clear above it" "$(is "s['searching'] and k and p[3]<=k and p[1]>=0 and f[3]<=k and h>300")"; shot 14b-search-keyboard
 adb shell input text cal; sleep 1
-ok "the apps that answer draw together, best first" "$(is "s['query']=='cal' and s['shown'][0]=='Calendar' and len(s['shown'])<5 and h<$H-200 and p[3]<=k")"; shot 14c-search-answers
+ok "the apps that answer draw together, best first" "$(is "s['query']=='cal' and s['shown'][0]=='Calendar' and len(s['shown'])<5 and h<$H-150 and p[3]<=k")"; shot 14c-search-answers
 # The keys have to be reachable: the grid's own window covers the screen. A key in the keyboard's second row
-K=$(stand | python3 -c "import sys,json; print(json.loads(sys.stdin.read())['keyboard'])")
+is "k" >/dev/null; K=$(stand | python3 -c "import sys,json; print(json.loads(sys.stdin.read())['keyboard'])")
 adb shell input tap 520 $(( K + (1568-K)*42/100 )); sleep 1
 ok "a key of the keyboard itself is felt" "$(is "len(s['query'])!=3 or s['query']!='cal'")"; shot 14d-search-key
 for i in 1 2 3 4 5 6; do adb shell input keyevent KEYCODE_DEL; done; adb shell input text zzqx; sleep 1

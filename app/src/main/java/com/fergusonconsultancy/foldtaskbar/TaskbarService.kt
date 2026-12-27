@@ -512,7 +512,8 @@ class TaskbarService : AccessibilityService(), CapsuleActions, DragListener, Gri
                 hosts.indices.forEach(::place)
             }
         }
-        if (imeTop != keyboardTop) main.post { if (::drawer.isInitialized) drawer.keyboard(imeTop) }
+        // Told at every look, not only at a change: the grid may have doubted the last word
+        main.post { if (::drawer.isInitialized) drawer.keyboard(imeTop) }
         keyboardTop = imeTop
         systemInFront = system
         if (!seenIgnored) ignoredSystemId = -1
