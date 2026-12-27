@@ -10,7 +10,7 @@ shot() { alive "$1"; adb exec-out screencap -p > "shots/$1.png"; }
 # How the grid says it stands, and one question of it: is <python on s> true? Asked again for a while, the emulator being slow
 stand() { adb logcat -c; adb shell am broadcast -a $PKG.SHOWCASE -p $PKG --es drawer stand >/dev/null; sleep 1; adb logcat -d -s FoldTaskbar:I | tr -d '\r' | grep -o 'grid {.*' | tail -1 | cut -c6-; }
 is() { local t s; for t in 1 2 3 4 5 6; do s=$(stand); echo "  $s" >&2
-    [ "$(echo "$s" | python3 -c "import sys,json; s=json.loads(sys.stdin.read()); p,f,k=s['panel'],s['field'],s['keyboard']; h=p[3]-p[1]; print('yes' if ($1) else '')" 2>/dev/null)" = yes ] && { echo yes; return; }; sleep 1.5; done; }
+    [ "$(echo "$s" | python3 -c "import sys,json; s=json.loads(sys.stdin.read()); p,f,k,up=s['panel'],s['field'],s['keyboard'],s['up']; h=p[3]-p[1]; print('yes' if ($1) else '')" 2>/dev/null)" = yes ] && { echo yes; return; }; sleep 1.5; done; }
 mid() { stand | python3 -c "import sys,json; b=json.loads(sys.stdin.read())['$1']; print((b[0]+b[2])//2,(b[1]+b[3])//2)"; }
 open_grid() { local t; for t in 1 2 3; do home; adb shell input tap $(px "$L+(10+14+22)*$D") $(px "($T+$BB)/2"); [ -n "$(is "s['open']")" ] && return; done; }
 adb shell settings put secure show_ime_with_hard_keyboard 1; adb shell settings get secure default_input_method
@@ -20,17 +20,15 @@ adb shell wm density 280; adb shell wm size 1503x1568; sleep 5
 tapkey() { local y=$(( $1 + (1568-$1)*42/100 )) n; for n in 1 2 3; do adb shell input swipe 520 $y 520 $y 90; sleep 0.4; done; }
 up() { adb shell dumpsys input_method | grep -q mInputShown=true; }
 # The keyboard's own process: its number now, and every start and death Android has noted of it
-life() { echo "keyboard process: $(adb shell pidof com.google.android.inputmethod.latin | tr -d '\r')"; adb logcat -b events -d | tr -d '\r' | grep -E 'am_(proc_start|proc_died|kill|crash|anr|low_memory)' | grep -E 'inputmethod|low_memory' | tail -8 | cut -c1-200; }
+life() { echo "keyboard process: $(adb shell pidof com.google.android.inputmethod.latin | tr -d '\r')"; adb logcat -b events -d | tr -d '\r' | grep -E 'am_(proc_start|proc_died|kill|crash|anr|low_memory)' | grep -E 'inputmethod|low_memory' | tail -2 | cut -c1-200; }
 GB=com.google.android.inputmethod.latin
-# The emulator's keyboard often hangs as it first starts, for minutes, until Android kills it (27 Dec: "bg anr"). So it
-# is started afresh until Android's own search has taken a letter from it: that is the control, and only then the grid
-CONTROL=""; for n in 1 2 3 4 5; do
-  adb shell am force-stop com.google.android.settings.intelligence; adb shell am start -W -a android.settings.APP_SEARCH_SETTINGS >/dev/null; sleep 4; adb shell input tap 500 96
-  for t in $(seq 1 15); do up && break; sleep 2; done; sleep 6; tapkey 918; sleep 3; shot 14-search-control
-  adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
-  CONTROL=$(adb shell cat /sdcard/ui.xml | tr '>' '\n' | grep -v systemui | grep -ioE ' text="[a-z]{1,4}"' | head -1)
-  echo "control $n: Settings search holds${CONTROL:- nothing}"; [ -n "$CONTROL" ] && break
-  adb shell cat /sdcard/ui.xml | tr '>' '\n' | grep -oE ' text="[^"]+"' | head -5; life; adb shell am force-stop $GB; sleep 6; done
+# The emulator's keyboard often hangs as it first starts, for some minutes, until Android kills it ("bg anr"); the next
+# one works at once (27 Dec). So it is waited for until Android's own search has taken a letter from it, by where the
+# cursor of that search then stands: that is the control, and only then the grid
+cursor() { adb shell dumpsys input_method | tr -d '\r' | grep -oE 'mCursorSelStart=[0-9]+' | cut -d= -f2 | sort -n | tail -1; }
+CONTROL=""; adb shell am start -W -a android.settings.APP_SEARCH_SETTINGS >/dev/null; sleep 4; adb shell input tap 500 96; sleep 6
+for n in $(seq 1 60); do up || adb shell input tap 500 96; tapkey 918; sleep 4; C=$(cursor); [ "${C:-0}" -gt 0 ] && { CONTROL=" $C letters"; break; }; done
+echo "control: Android's own search took${CONTROL:- nothing} after $n tries (cursor: ${C:-unknown})"; shot 14-search-control
 KB=$(adb shell pidof $GB | tr -d '\r'); life
 adb shell input keyevent KEYCODE_HOME; sleep 3; home
 [ "$T" -lt 700 ] && { X=$(px "$L+(10+14+22)*$D"); Y=$(px "($T+$BB)/2"); adb shell "input motionevent DOWN $X $Y; sleep 1; for i in 1 2 3 4 5 6 7 8; do input motionevent MOVE \$(($X-i*40)) \$(($Y+i*160)); done; input motionevent UP $(($X-320)) $(($Y+1280))"; sleep 3; }
@@ -51,8 +49,10 @@ for i in 1 2 3 4 5 6; do adb shell input keyevent KEYCODE_DEL; done; sleep 1
 adb shell input text clokc; ok "one slip is forgiven" "$(is "s['shown']==['Clock']")"
 adb shell wm size 1568x1503; sleep 4
 ok "the words outlast a turn" "$(is "s['open'] and s['query']=='clokc' and s['shown']==['Clock'] and (k is None or p[3]<=k) and f[3]<=p[3]")"; shot 14f-search-turned
-# With the keyboard back up after the turn, the grid has to know it and stand clear of it (it had hidden behind it)
-for t in $(seq 1 10); do up && break; sleep 1; done; if up; then sleep 3; ok "and stand clear of the keyboard that came back" "$(is "s['query']=='clokc' and k and p[3]<=k and f[3]<=k")"; else echo "::warning::Search: no keyboard came back after the turn"; fi; shot 14f2-search-turned-up
+# Whenever Android says the keyboard is up in this window, the grid has to know its edge and stand clear of it
+# (it had hidden behind it). Looked at over a while, for it comes back after the turn in its own time
+late=0; for t in 1 2 3 4 5 6; do is1=$(stand); echo "  $is1"; case "$is1" in *'"up":true,"keyboard":null'*) late=$((late+1));; *) late=0;; esac; sleep 1; done
+ok "and stand clear of a keyboard that comes back" "$([ $late -lt 2 ] && is "s['query']=='clokc' and (not up or (k and p[3]<=k and f[3]<=k))")"; shot 14f2-search-turned-up
 adb shell input keyevent KEYCODE_ENTER; sleep 5; front
 ok "Enter opens the first" "$(front | grep deskclock)"
 ok "and the grid is put away" "$(is "not s['open'] and not s['searching'] and s['query']==''")"

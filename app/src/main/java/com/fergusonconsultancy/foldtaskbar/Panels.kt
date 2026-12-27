@@ -623,7 +623,7 @@ class AppDrawer(
     /** For the emulator's test alone: how the grid stands, written to the log when asked. */
     fun stand(): String {
         fun box(v: View?) = v?.let { val l = IntArray(2); it.getLocationOnScreen(l); "[${l[0]},${l[1]},${l[0] + it.width},${l[1] + it.height}]" } ?: "null"
-        return "{\"open\":$isOpen,\"searching\":$searching,\"query\":\"$query\",\"keyboard\":$keyboardTop,\"panel\":${box(panel)},\"field\":${box(field)}," +
+        return "{\"open\":$isOpen,\"searching\":$searching,\"query\":\"$query\",\"up\":${keysAreUp()},\"keyboard\":$keyboardTop,\"panel\":${box(panel)},\"field\":${box(field)}," +
             "\"shown\":[${adapter?.names().orEmpty().joinToString(",") { "\"$it\"" }}]}"
     }
 
