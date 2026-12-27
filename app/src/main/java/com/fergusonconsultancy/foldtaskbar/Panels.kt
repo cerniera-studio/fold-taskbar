@@ -475,8 +475,19 @@ class AppDrawer(
         // looked for as it comes, and called again while it has never been seen: one that Android had put to sleep
         // can take seconds to wake, and misses the calls made meanwhile
         longArrayOf(120, 300, 550, 900, 1500, 2500, 4000, 7000, 11000).forEach { at -> watch.postDelayed({
-            if (searching) { look(); if (!heard && at in CALLS && !keysAreUp()) keys()?.showSoftInput(e, 0) }
+            if (searching) { look(); if (!heard && at in CALLS && !keysAreUp()) callAgain(e, afresh = at >= 4000L) }
         }, at) }
+    }
+
+    /**
+     * Android can count the keyboard as shown while none is drawn, after a turn of the screen above all, and
+     * then lets every further call pass by. So a late one takes the call back first and makes it anew.
+     */
+    private fun callAgain(e: android.widget.EditText, afresh: Boolean) {
+        val k = keys() ?: return
+        if (!afresh) { k.showSoftInput(e, 0); return }
+        k.hideSoftInputFromWindow(e.windowToken, 0)
+        watch.postDelayed({ if (searching && !heard) k.showSoftInput(e, 0) }, 150)
     }
 
     private val watch = android.os.Handler(android.os.Looper.getMainLooper())

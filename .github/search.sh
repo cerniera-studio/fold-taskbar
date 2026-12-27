@@ -26,8 +26,9 @@ GB=com.google.android.inputmethod.latin
 # one works at once (27 Dec). So it is waited for until Android's own search has taken a letter from it, by where the
 # cursor of that search then stands: that is the control, and only then the grid
 cursor() { adb shell dumpsys input_method | tr -d '\r' | grep -oE 'mCursorSelStart=[0-9]+' | cut -d= -f2 | sort -n | tail -1; }
-CONTROL=""; adb shell am start -W -a android.settings.APP_SEARCH_SETTINGS >/dev/null; sleep 4; adb shell input tap 500 96; sleep 6
-for n in $(seq 1 60); do up || adb shell input tap 500 96; tapkey 918; sleep 4; C=$(cursor); [ "${C:-0}" -gt 0 ] && { CONTROL=" $C letters"; break; }; done
+awake() { CONTROL=""; adb shell am force-stop com.google.android.settings.intelligence; adb shell am start -W -a android.settings.APP_SEARCH_SETTINGS >/dev/null; sleep 4; adb shell input tap 500 96; sleep 6
+  for n in $(seq 1 60); do up || adb shell input tap 500 96; tapkey 918; sleep 4; C=$(cursor); [ "${C:-0}" -gt 0 ] && { CONTROL=" $C letters"; break; }; done; }
+awake
 echo "control: Android's own search took${CONTROL:- nothing} after $n tries (cursor: ${C:-unknown})"; shot 14-search-control
 KB=$(adb shell pidof $GB | tr -d '\r'); life
 adb shell input keyevent KEYCODE_HOME; sleep 3; home
@@ -58,8 +59,13 @@ ok "Enter opens the first" "$(front | grep deskclock)"
 ok "and the grid is put away" "$(is "not s['open'] and not s['searching'] and s['query']==''")"
 adb shell wm size 1503x1568; sleep 5; open_grid; settle; P=$(stand | python3 -c "import sys,json; print(json.loads(sys.stdin.read())['panel'][3])")
 ok "after a turn and back, the grid and the bar don't overlap ($P, $T)" "$([ "$P" -le $((T+18)) ] && echo yes)"
-life; adb shell input tap $(mid field)
-ok "the keyboard comes the second time too" "$(is "s['searching'] and k")"; life; for t in $(seq 1 15); do up && break; sleep 2; done; echo "waited $t more"; stand
+adb shell input tap $(mid field); GOT="$(is "s['searching'] and k")"; [ -z "$GOT" ] && GOT="$(is "s['searching'] and k")"
+# If it doesn't come, is it the grid or the emulator's keyboard? Android's own search is asked there and then
+if [ -z "$GOT" ]; then life; keys; shot 14j-search-silent; adb shell am broadcast -a $PKG.SHOWCASE -p $PKG --es drawer close >/dev/null; sleep 1; awake; shot 14k-search-silent-control
+  echo "after the turn, Android's own search took${CONTROL:- nothing} on try $n"
+  if [ "$n" -gt 1 ]; then echo "::warning::Search: the emulator's keyboard was silent after the turn in Android's own search as well; asked again now it is awake"
+    adb shell input keyevent KEYCODE_HOME; sleep 2; open_grid; adb shell input tap $(mid field); GOT="$(is "s['searching'] and k")"; fi; fi
+ok "the keyboard comes the second time too" "$GOT"; for t in $(seq 1 15); do up && break; sleep 2; done; echo "waited $t more"; stand
 adb shell input text ma; sleep 1; ok "and it is up before back is pressed" "$(is "s['query']=='ma' and k")"
 adb shell input keyevent KEYCODE_BACK; ok "back puts the keyboard away and keeps the answers" "$(is "s['open'] and s['query']=='ma' and k is None")"
 adb shell input keyevent KEYCODE_BACK; ok "back again shows the whole grid" "$(is "s['open'] and s['query']=='' and not s['searching'] and h==$H")"
