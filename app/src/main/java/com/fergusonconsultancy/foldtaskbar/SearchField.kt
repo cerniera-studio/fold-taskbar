@@ -27,12 +27,12 @@ class SearchField(context: Context, private val onBegin: () -> Unit, private val
 
     private val channel = GradientDrawable().apply { cornerRadius = context.dp(24).toFloat() }
     private val lens = Mark(context, cross = false)
-    private val clear = Mark(context, cross = true).apply {
+    private val clear: Mark = Mark(context, cross = true).apply {
         contentDescription = "Clear search"
         visibility = GONE
         setOnClickListener { it.tick(); edit.setText("") }
     }
-    val edit = EditText(context).apply {
+    val edit: EditText = EditText(context).apply {
         background = null
         hint = "Search apps"
         textSize = 16f
