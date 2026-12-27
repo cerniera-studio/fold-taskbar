@@ -56,7 +56,9 @@ ok "and stand clear of a keyboard that comes back" "$([ $late -lt 2 ] && is "s['
 adb shell input keyevent KEYCODE_ENTER; sleep 5; front
 ok "Enter opens the first" "$(front | grep deskclock)"
 ok "and the grid is put away" "$(is "not s['open'] and not s['searching'] and s['query']==''")"
-adb shell wm size 1503x1568; sleep 5; open_grid; life; adb shell input tap $(mid field)
+adb shell wm size 1503x1568; sleep 5; open_grid; settle; P=$(stand | python3 -c "import sys,json; print(json.loads(sys.stdin.read())['panel'][3])")
+ok "after a turn and back, the grid and the bar don't overlap ($P, $T)" "$([ "$P" -le $((T+18)) ] && echo yes)"
+life; adb shell input tap $(mid field)
 ok "the keyboard comes the second time too" "$(is "s['searching'] and k")"; life; for t in $(seq 1 15); do up && break; sleep 2; done; echo "waited $t more"; stand
 adb shell input text ma; sleep 1; ok "and it is up before back is pressed" "$(is "s['query']=='ma' and k")"
 adb shell input keyevent KEYCODE_BACK; ok "back puts the keyboard away and keeps the answers" "$(is "s['open'] and s['query']=='ma' and k is None")"

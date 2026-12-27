@@ -3405,6 +3405,10 @@ class TaskbarService : AccessibilityService(), CapsuleActions, DragListener, Gri
      */
     private fun attachDrawer() {
         if (!::drawer.isInitialized) return
+        // The bar first, by the same reading of the screen (27 Dec 2026): as it turns, Android can keep room at the foot
+        // for a taskbar of its own and then give it back. The bar kept the first reading and the grid took the
+        // second, so one lay over the other and a touch on the search field opened the app above it
+        hosts.indices.forEach { i -> if (i !in settling && (hosts[i] as? BarHost)?.dragging != true) place(i) }
         val s = screen()
         val spot = spotFor(Prefs.shape(this), 0)
         val host = hosts.firstOrNull()
