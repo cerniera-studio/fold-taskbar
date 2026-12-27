@@ -137,6 +137,10 @@ object Curves {
 
 private const val POUR_MS = 380L
 private const val DRAIN_MS = 220L
+/** How long the keyboard must be gone before the grid believes it. */
+private const val GONE_MS = 350L
+/** When the keyboard is called again, counted from the touch, if it has not been seen by then. */
+private val CALLS = setOf(550L, 1500L, 4000L, 7000L, 11000L)
 
 /**
  * The all-apps grid. Built and attached once, invisible until called, so opening it is
@@ -149,6 +153,8 @@ class AppDrawer(
     private val onOpenApp: (String, View) -> Unit,
     private val onHoldApp: (String, View) -> Unit,
     private val drag: GridDrag,
+    /** Asks the bar to look again at the windows on screen, the keyboard's among them. */
+    private val look: () -> Unit,
 ) {
     // Dragging an app out of the grid: hold it, then slide. A plain slide scrolls the grid.
     private var armedPkg: String? = null
@@ -222,9 +228,10 @@ class AppDrawer(
 
     /** Builds the windows for this size and finish. Cheap to call: does nothing if unchanged. */
     /** [rect] is where the panel sits on screen; [side] is its edge facing the bar. */
-    fun attach(finish: Finish, rect: android.graphics.Rect, side: Side, lat: Lattice? = null): Boolean {
+    /** [roof] is the highest the panel may reach when the keyboard pushes it up. */
+    fun attach(finish: Finish, rect: android.graphics.Rect, side: Side, lat: Lattice? = null, roof: Int = rect.top): Boolean {
         val widthPx = rect.width(); val heightPx = rect.height()
-        val k = "$finish|$rect|$side|$lat"
+        val k = "$finish|$rect|$side|$lat|$roof"
         finishNow = finish
         if (k == key && panelHost != null) return false
         // Never rebuilt under your finger: an open grid keeps its windows until it closes
@@ -232,6 +239,9 @@ class AppDrawer(
         detach()
         key = k
         this.side = side
+        this.roof = roof
+        home = android.graphics.Rect(rect)
+        this.rowH = 0; keyboardTop = null; found = null
         // The grid is cut like the bar (3 Dec 2026): the same corner as the capsule it rises
         // from, round ends or the slim slab's tighter ones, so the two read as one shape
         cornerPx = lat?.corner?.takeIf { !it.isNaN() } ?: context.dp(30).toFloat()
@@ -282,6 +292,7 @@ class AppDrawer(
                 padTop = (lat.anchor + k0 * lat.pitch - iconMid - gridTop).toInt().coerceAtLeast(0)
             }
         }
+        this.rowH = rowH; this.columns = columns
         adapter = Adapter(finish, iconPx, rowH)
         grid = RecyclerView(context).apply {
             layoutManager = GridLayoutManager(context, columns)
@@ -317,10 +328,29 @@ class AppDrawer(
             setPadding(padStart, padTop, padEnd, pad)
             clipToPadding = false
         }
+        // Search (Job 9): on the edge nearest the bar, lined up with the outer icons
+        val inset = ((cellW - iconPx) / 2f).toInt()
+        val face = if (finish.adaptive) faceFor(finish, 0xFF1A1F1C.toInt(), false) else null
+        field = SearchField(context, ::beginSearch, ::search, ::openFirst).apply { tint(face?.ink ?: finish.ink, face?.glow ?: finish.indicator) }
+        val fieldAt = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, context.dp(SearchField.HEIGHT_DP)).apply {
+            marginStart = (padStart + inset).coerceAtLeast(context.dp(16)); marginEnd = (padEnd + inset).coerceIn(context.dp(16), marginStart.coerceAtLeast(context.dp(22)))
+            if (side == Side.TOP) bottomMargin = context.dp(14) else { topMargin = context.dp(6); bottomMargin = context.dp(16) }
+        }
+        nothing = TextView(context).apply {
+            textSize = 14.5f
+            typeface = Kit.sans(context, 500)
+            inked(this, face?.ink ?: finish.ink)
+            setPadding(fieldAt.marginStart, context.dp(10), fieldAt.marginEnd, 0)
+            maxLines = 2; ellipsize = TextUtils.TruncateAt.END
+            visibility = View.GONE
+            accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
+        }
+        grid?.setPadding(padStart, padTop, padEnd, context.dp(8))
         panel = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
+            if (side == Side.TOP) addView(field, fieldAt)
             // The glass is drawn by the liquid around it; the grid carries its own side padding
-            setPadding(0, context.dp(18), 0, 0)
+            setPadding(0, context.dp(18), 0, if (side == Side.TOP) context.dp(10) else 0)
             // The doctrine's eyebrow: small champagne capitals, widely spaced
             addView(TextView(context).apply {
                 text = "ALL APPS"
@@ -332,49 +362,296 @@ class AppDrawer(
                 setPadding(padStart + ((cellW - iconPx) / 2f).toInt(), 0, 0, context.dp(4))
                 minHeight = titleH - context.dp(18)
             }.also { title = it })
-            addView(grid, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
+            addView(FrameLayout(context).apply {
+                addView(grid, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
+                addView(nothing)
+            }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
+            if (side != Side.TOP) addView(field, fieldAt)
         }
         panel?.isClickable = true
+        // The panel at home shows whole rows too: its edge by the bar, or its rows beside one, stay where they are
+        panel?.measure(View.MeasureSpec.makeMeasureSpec(widthPx, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(heightPx, View.MeasureSpec.EXACTLY))
+        chrome = heightPx - (grid?.measuredHeight ?: 0) + padTop + context.dp(8)
+        wholeRows(heightPx).let { h -> if (side == Side.BOTTOM) home.top = home.bottom - h else home.bottom = home.top + h }
         // The liquid spans the whole screen, so it can rise out of the grid button itself
         // and drain back into it, wherever the bar sits.
         liquid = LiquidPanel(finish).apply {
-            addView(panel, FrameLayout.LayoutParams(widthPx, heightPx, Gravity.TOP or Gravity.START).apply {
-                leftMargin = rect.left; topMargin = rect.top
+            addView(panel, FrameLayout.LayoutParams(widthPx, home.height(), Gravity.TOP or Gravity.START).apply {
+                leftMargin = home.left; topMargin = home.top
             })
             setOnClickListener { close() }
         }
-        panelHost = FrameLayout(context).apply {
+        panelHost = object : FrameLayout(context) {
+            // Only while searching does this window take keys (see [takesKeys])
+            override fun onWindowFocusChanged(on: Boolean) { super.onWindowFocusChanged(on); if (on && searching) callKeyboard() }
+            override fun dispatchKeyEvent(e: android.view.KeyEvent): Boolean {
+                if (searching && (e.keyCode == android.view.KeyEvent.KEYCODE_BACK || e.keyCode == android.view.KeyEvent.KEYCODE_ESCAPE)) {
+                    // Back leaves the search first, then the grid
+                    if (e.action == android.view.KeyEvent.ACTION_UP) { if (query.isBlank()) close() else endSearch() }
+                    return true
+                }
+                return super.dispatchKeyEvent(e)
+            }
+        }.apply {
             addView(liquid, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
             visibility = View.INVISIBLE
         }
         wm.addView(panelHost, params(WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.MATCH_PARENT, Gravity.TOP, 0).apply {
             if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S) { flags = flags or WindowManager.LayoutParams.FLAG_BLUR_BEHIND; blurBehindRadius = 0 }
+            // The panel is moved clear of the keyboard here (see [dock]), never by Android
+            softInputMode = WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING
         })
+        // The keyboard coming or going is known to the window typed into before anyone else
+        panelHost?.setOnApplyWindowInsetsListener { v, i -> if (searching) v.post { edgeByInsets()?.let { keyboard(it) }; look() }; i }
         adapter?.submit(apps.all())
         return true
     }
 
     fun detach() {
-        running?.cancel()
+        running?.cancel(); docking?.cancel(); watch.removeCallbacksAndMessages(null)
+        searching = false; query = ""
         listOf(scrim, panelHost).forEach { v -> if (v != null) runCatching { wm.removeView(v) } }
-        scrim = null; panelHost = null; panel = null; grid = null; adapter = null; liquid = null
+        scrim = null; panelHost = null; panel = null; grid = null; adapter = null; liquid = null; field = null; nothing = null
         isOpen = false
         key = ""
     }
 
     fun refreshApps() = adapter?.submit(apps.all())
 
+    // ---- Search (Job 9, 27 Dec 2026) ----------------------------------------------------
+    //
+    // The grid opens as it always has, with no keyboard. Touch the field and the panel rises clear of
+    // the keys; type, and the apps that don't answer fall away while the rest draw together, the panel
+    // closing round them (the membrane). Enter opens the first, which wears a faint well of its own.
+
+    private var field: SearchField? = null
+    private var nothing: TextView? = null
+    private var home = android.graphics.Rect()
+    private var roof = 0
+    private var rowH = 0
+    /** The panel's height that is not rows: its eyebrow, its field and the clear glass around them. */
+    private var chrome = 0
+    private var columns = 1
+    private var query = ""
+    private var heading = "All apps"
+    /** Rows the answers need, or null while nothing is typed and the panel keeps its full height. */
+    private var found: Int? = null
+    private var keyboardTop: Int? = null
+    private var docking: ValueAnimator? = null
+
+    /** Whether the grid is taking what is typed. The bar's own keyboard manners wait meanwhile. */
+    var searching = false
+        private set
+
+    /** What was being looked for, to be taken up again when the screen turns under it. */
+    data class Held(val heading: String, val query: String, val typing: Boolean)
+    fun held(): Held? = if (isOpen && (searching || query.isNotEmpty())) Held(heading, query, searching) else null
+    fun resume(h: Held) {
+        if (!isOpen) return
+        field?.edit?.run { setText(h.query); setSelection(text.length) }
+        // Once this new window has its size, by which the keyboard is measured
+        if (h.typing) panelHost?.post { beginSearch() }
+    }
+
+    private fun beginSearch() {
+        if (!isOpen) return
+        if (searching) { callKeyboard(); return }
+        searching = true
+        wholeH = panelHost?.height ?: 0
+        grid?.itemAnimator = androidx.recyclerview.widget.DefaultItemAnimator().apply { moveDuration = 200; removeDuration = 90; addDuration = 140; supportsChangeAnimations = false }
+        takesKeys(true)
+        field?.edit?.requestFocus()
+        // The keyboard is called when the window has the keys; if it had them already, now
+        if (panelHost?.hasWindowFocus() == true) callKeyboard()
+    }
+
+    private fun callKeyboard() {
+        val e = field?.edit ?: return
+        e.requestFocus()
+        e.post { if (searching) keys()?.showSoftInput(e, 0) }
+        watch.removeCallbacksAndMessages(null)
+        heard = keyboardTop != null; doubts = 0
+        // A keyboard rises over some frames, and Android may tell of its window only as it sets out. So it is
+        // looked for as it comes, and called again while it has never been seen: one that Android had put to sleep
+        // can take seconds to wake, and misses the calls made meanwhile
+        longArrayOf(120, 300, 550, 900, 1500, 2500, 4000, 7000, 11000).forEach { at -> watch.postDelayed({
+            if (searching) { look(); if (!heard && at in CALLS && !keysAreUp()) callAgain(e, afresh = at >= 4000L) }
+        }, at) }
+    }
+
+    /**
+     * Android can count the keyboard as shown while none is drawn, after a turn of the screen above all, and
+     * then lets every further call pass by. So a late one takes the call back first and makes it anew.
+     */
+    private fun callAgain(e: android.widget.EditText, afresh: Boolean) {
+        val k = keys() ?: return
+        if (!afresh) { k.showSoftInput(e, 0); return }
+        k.hideSoftInputFromWindow(e.windowToken, 0)
+        watch.postDelayed({ if (searching && !heard) k.showSoftInput(e, 0) }, 150)
+    }
+
+    private val watch = android.os.Handler(android.os.Looper.getMainLooper())
+    /** Whether the keyboard has been seen since it was called, so one put away at once is never called back. */
+    private var heard = false
+    /** Put away by hand with nothing typed: the search is over. Never on a first glance, for a keyboard still arriving can blink. */
+    private val overIfGone = Runnable { if (searching && keyboardTop == null && query.isBlank() && !keysAreUp()) endSearch() }
+
+    private fun keys() = context.getSystemService(android.view.inputmethod.InputMethodManager::class.java)
+
+    /** Lets the grid's window be typed into, or gives the keys back to the app beneath. */
+    private fun takesKeys(on: Boolean) {
+        val host = panelHost ?: return
+        val lp = host.layoutParams as? WindowManager.LayoutParams ?: return
+        lp.flags = if (on) lp.flags and WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE.inv() else lp.flags or WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
+        // Said outright: a window that doesn't say it wants the keyboard has it put away as it takes the focus
+        lp.softInputMode = WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING or
+            (if (on) WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE else WindowManager.LayoutParams.SOFT_INPUT_STATE_UNSPECIFIED)
+        runCatching { wm.updateViewLayout(host, lp) }
+    }
+
+    /** The keyboard goes and the app beneath has its keys back; the answers stay as they are. */
+    private fun dropKeys() {
+        if (!searching) return
+        searching = false
+        watch.removeCallbacksAndMessages(null)
+        panelHost?.windowToken?.let { keys()?.hideSoftInputFromWindow(it, 0) }
+        field?.edit?.clearFocus()
+        takesKeys(false)
+        keyboardTop = null
+        clearOfKeys()
+    }
+
+    /** Back to the whole grid, still open. */
+    private fun endSearch() {
+        dropKeys()
+        field?.edit?.setText("")
+        dock()
+    }
+
+    /** Told by the bar's own watch of the windows: where the keyboard's top edge is, or null with none up. */
+    fun keyboard(seen: Int?) {
+        if (!searching) return
+        val top = seen ?: edgeByInsets() ?: keyboardTop.takeIf { keysAreUp() }
+        if (top == null && keysAreUp()) {
+            // Android says it is up, only the list of windows has lost it, as it does while a keyboard starts: ask again
+            watch.removeCallbacks(again)
+            if (doubts++ < 12) watch.postDelayed(again, 300)
+            return
+        }
+        doubts = 0
+        if (top == keyboardTop) return
+        keyboardTop = top
+        watch.removeCallbacks(overIfGone)
+        if (top == null) { watch.postDelayed(settleDown, GONE_MS); watch.postDelayed(overIfGone, GONE_MS + 1L) }
+        else { heard = true; watch.removeCallbacks(settleDown); clearOfKeys(); dock() }
+    }
+
+    private var wholeH = 0
+    private var doubts = 0
+    private val again = Runnable { if (searching) look() }
+    /** Android's own word on it, given to the window being typed into. */
+    private fun keysAreUp() = panelHost?.rootWindowInsets?.isVisible(android.view.WindowInsets.Type.ime()) == true
+
+    /**
+     * The keyboard's top edge as Android measures it for this window: known from its first frame, while the
+     * list of windows can be seconds behind a keyboard that is only starting. Nothing once the window stops at
+     * the keyboard's edge, for then the two no longer overlap.
+     */
+    private fun edgeByInsets(): Int? {
+        val h = panelHost ?: return null
+        val under = h.rootWindowInsets?.getInsets(android.view.WindowInsets.Type.ime())?.bottom ?: 0
+        // Only while the window is whole: as it shrinks or grows back, its size and the measure don't belong together.
+        // The whole is the most it has been, for after a turn the search can begin before the new window has its size
+        val asked = h.layoutParams.height == WindowManager.LayoutParams.MATCH_PARENT
+        if (asked) wholeH = maxOf(wholeH, h.height)
+        if (under <= context.dp(48) || !asked || h.height == 0 || h.height != wholeH) return null
+        return IntArray(2).also { h.getLocationOnScreen(it) }[1] + h.height - under
+    }
+
+    /** The keyboard's edge while the grid is typed into, for the bar to step aside by. */
+    val keysTop: Int? get() = if (searching) keyboardTop else null
+
+    private val settleDown = Runnable { if (keyboardTop == null) { clearOfKeys(); dock() } }
+
+    /** The windows stop at the keyboard's edge, so no key ever lies under them, whichever Android puts on top. */
+    private fun clearOfKeys() {
+        listOf(scrim, panelHost).forEach { v ->
+            val lp = v?.layoutParams as? WindowManager.LayoutParams ?: return@forEach
+            val h = keyboardTop ?: WindowManager.LayoutParams.MATCH_PARENT
+            if (lp.height != h) { lp.height = h; runCatching { wm.updateViewLayout(v, lp) } }
+        }
+    }
+
+    /** Where the panel belongs now: home, or clear of the keyboard, and no taller than the answers need. */
+    private fun berth(): android.graphics.Rect {
+        if (keyboardTop == null && found == null) return home
+        val floor = keyboardTop?.let { minOf(home.bottom, it - context.dp(8)) } ?: home.bottom
+        val least = chrome + rowH
+        val top = if (side == Side.TOP) minOf(home.top, floor - least).coerceAtLeast(roof) else roof
+        val room = wholeRows(minOf(home.height(), floor - top))
+        val want = found?.let { minOf(room, chrome + it.coerceAtLeast(1) * rowH) } ?: room
+        return if (side == Side.TOP) android.graphics.Rect(home.left, top, home.right, top + want)
+        else android.graphics.Rect(home.left, floor - want, home.right, floor)
+    }
+
+    /** The most of [h] that shows whole rows, so no name is ever cut through at the panel's edge. */
+    private fun wholeRows(h: Int) = chrome + ((h - chrome) / rowH.coerceAtLeast(1)).coerceAtLeast(1) * rowH
+
+    /** Glides the panel to its berth, from wherever it is. */
+    private fun dock(now: Boolean = false) {
+        val p = panel ?: return
+        val lp = p.layoutParams as? FrameLayout.LayoutParams ?: return
+        val to = berth()
+        docking?.cancel()
+        val t0 = lp.topMargin; val h0 = lp.height
+        if (t0 == to.top && h0 == to.height()) return
+        fun at(k: Float) { lp.topMargin = (t0 + (to.top - t0) * k).toInt(); lp.height = (h0 + (to.height() - h0) * k).toInt(); p.layoutParams = lp; liquid?.invalidate() }
+        if (now) { at(1f); return }
+        docking = ValueAnimator.ofFloat(0f, 1f).apply {
+            duration = Kit.SETTLE; interpolator = Curves.OPEN
+            addUpdateListener { at(it.animatedValue as Float) }
+            start()
+        }
+    }
+
+    private fun search(q: String) {
+        query = q
+        val n = adapter?.look(q) ?: return
+        found = if (q.isBlank()) null else (n + columns - 1) / columns
+        nothing?.run { visibility = if (n == 0) View.VISIBLE else View.GONE; if (n == 0) text = "No app called “${q.trim()}”" }
+        grid?.scrollToPosition(0)
+        if (isOpen) dock()
+    }
+
+    private fun openFirst() {
+        val app = if (query.isBlank()) null else adapter?.first()
+        if (app == null) { field?.performHapticFeedback(android.view.HapticFeedbackConstants.REJECT); return }
+        // Enter can come before its icon has been drawn: then it opens out of the field itself
+        val cell = (grid?.findViewHolderForAdapterPosition(0) as? Holder)?.itemView?.takeIf { it.isAttachedToWindow && it.contentDescription == app.label }
+        if (cell != null) cell.performClick() else field?.let { dropKeys(); onOpenApp(app.pkg, it) }
+    }
+
+    /** For the emulator's test alone: how the grid stands, written to the log when asked. */
+    fun stand(): String {
+        fun box(v: View?) = v?.let { val l = IntArray(2); it.getLocationOnScreen(l); "[${l[0]},${l[1]},${l[0] + it.width},${l[1] + it.height}]" } ?: "null"
+        return "{\"open\":$isOpen,\"searching\":$searching,\"query\":\"$query\",\"up\":${keysAreUp()},\"keyboard\":$keyboardTop,\"panel\":${box(panel)},\"field\":${box(field)}," +
+            "\"shown\":[${adapter?.names().orEmpty().joinToString(",") { "\"$it\"" }}]}"
+    }
+
     /** [from] is the grid button: the grid pours up out of it and drains back into it. */
     fun open(from: GlyphView?, heading: String = "All apps") {
         title?.text = heading.uppercase()
+        this.heading = heading
         val host = panelHost ?: return
         val l = liquid ?: return
         val s = scrim ?: return
         if (isOpen) return
+        running?.cancel()
+        // Opened again before it had finished closing: whole, whatever was being looked for
+        afresh()
         isOpen = true
         button = from
         drainTo = null
-        running?.cancel()
         setTouchable(true)
         // Once drawn, make sure the change held
         host.post { if (isOpen) ensureTouchable() }
@@ -399,6 +676,8 @@ class AppDrawer(
 
     fun close(animated: Boolean = true) {
         if (!isOpen) return
+        dropKeys()
+        docking?.cancel()
         isOpen = false
         setTouchable(false)
         running?.cancel()
@@ -469,6 +748,7 @@ class AppDrawer(
         val alpha = maxOf((face.fill ushr 24), if (blurSupported) 0xE0 else 0xF5)
         val from = l.tone; val fromEdge = l.edgeColour; val fromInk = adapter?.ink ?: face.ink
         val fromTitle = title?.currentTextColor ?: face.glow
+        nothing?.let { inked(it, face.ink) }
         android.animation.ValueAnimator.ofFloat(0f, 1f).apply {
             duration = 220
             interpolator = Curves.OPEN
@@ -479,6 +759,7 @@ class AppDrawer(
                 l.invalidate()
                 adapter?.ink = blend(fromInk, face.ink, k)
                 title?.setTextColor(blend(fromTitle, face.glow, k))
+                field?.tint(blend(fromInk, face.ink, k), blend(fromTitle, face.glow, k))
             }
             start()
         }
@@ -492,7 +773,15 @@ class AppDrawer(
         grid?.let { g -> (0 until g.childCount).map { g.getChildAt(it) }.forEach { c ->
             c.animate().cancel(); c.alpha = 1f; c.scaleX = 1f; c.scaleY = 1f; c.translationX = 0f; c.translationY = 0f
         } }
+        afresh()
+    }
+
+    /** The whole grid at its own place, nothing looked for. */
+    private fun afresh() {
+        grid?.itemAnimator = null
+        if (query.isNotEmpty()) field?.edit?.setText("")
         grid?.scrollToPosition(0)
+        dock(now = true)
     }
 
     /**
@@ -664,10 +953,29 @@ class AppDrawer(
                 field = v
                 grid?.let { g -> for (i in 0 until g.childCount) (g.getChildViewHolder(g.getChildAt(i)) as? Holder)?.label?.let { inked(it, v) } }
             }
+        private var all: List<AppEntry> = emptyList()
         private var items: List<AppEntry> = emptyList()
+        private val well = { android.graphics.drawable.GradientDrawable().apply { cornerRadius = context.dp(18).toFloat(); setColor((ink and 0x00FFFFFF) or 0x1C000000) } }
 
         @SuppressLint("NotifyDataSetChanged")
-        fun submit(list: List<AppEntry>) { items = list; notifyDataSetChanged() }
+        fun submit(list: List<AppEntry>) { all = list; items = Find.among(all, query) { it.label }; notifyDataSetChanged() }
+
+        /** Keeps the apps that answer [q], best first, and says how many there are. */
+        fun look(q: String): Int {
+            val was = items; val now = Find.among(all, q) { it.label }
+            items = now
+            androidx.recyclerview.widget.DiffUtil.calculateDiff(object : androidx.recyclerview.widget.DiffUtil.Callback() {
+                override fun getOldListSize() = was.size
+                override fun getNewListSize() = now.size
+                override fun areItemsTheSame(a: Int, b: Int) = was[a].pkg == now[b].pkg
+                // The first answer is drawn differently, so an app that takes or leaves that place is drawn again
+                override fun areContentsTheSame(a: Int, b: Int) = a != 0 && b != 0
+            }).dispatchUpdatesTo(this)
+            return now.size
+        }
+
+        fun names() = items.map { it.label }
+        fun first() = items.firstOrNull()
 
         override fun getItemCount() = items.size
 
@@ -702,10 +1010,14 @@ class AppDrawer(
             h.label.text = app.label
             inked(h.label, ink)
             h.label.alpha = labelDetail
+            // The one Enter opens
+            h.itemView.background = if (position == 0 && query.isNotBlank()) well() else null
             h.itemView.contentDescription = app.label
             h.itemView.setOnClickListener {
                 it.tick()
                 drainTo = h.icon
+                // The keyboard is out of the way before the app arrives
+                dropKeys()
                 h.icon.animate().scaleX(1.14f).scaleY(1.14f).setDuration(140).setInterpolator(Curves.OPEN).start()
                 onOpenApp(app.pkg, h.icon)
             }

@@ -84,6 +84,10 @@ class TaskbarService : AccessibilityService(), CapsuleActions, DragListener, Gri
     @Volatile private var onScreenLeft: Map<String, Int> = emptyMap()
     @Volatile private var onScreenBounds: Map<String, Rect> = emptyMap()
     @Volatile private var keyboardTop: Int? = null
+    /** Looks still to be taken at a keyboard that has just moved. Worker thread only. */
+    private var keyboardLooks = 0
+    /** Where the keyboard's window was last seen, up or not. Worker thread only. */
+    private var keyboardAt: Int? = null
     /** Set when the bar is called back while a keyboard is up: the call wins until a keyboard next comes up. */
     @Volatile private var keyboardOverride = false
     @Volatile private var systemInFront = false
@@ -180,7 +184,7 @@ class TaskbarService : AccessibilityService(), CapsuleActions, DragListener, Gri
         Spia.watch(spiaChanged)
         meter = Meter(this, { Meter.using(onScreen, noRecents - Meter.SETTINGS, locked()) }) { isMainScreen() }
         meter.start()
-        drawer = AppDrawer(this, wm, apps, onOpenApp = { pkg, v -> fromGrid(pkg, v) }, onHoldApp = { pkg, v -> openMenu(pkg, v) }, drag = this)
+        drawer = AppDrawer(this, wm, apps, onOpenApp = { pkg, v -> fromGrid(pkg, v) }, onHoldApp = { pkg, v -> openMenu(pkg, v) }, drag = this, look = ::scheduleScan)
         // The bar now stays on the home screen too; only system surfaces such as the
         // notification shade push it aside.
         hidePackages = setOf("com.android.systemui")
@@ -413,6 +417,7 @@ class TaskbarService : AccessibilityService(), CapsuleActions, DragListener, Gri
         if (!want) returnFromRecede(gentle = false)
     }
 
+    private val keyboardWatch = Runnable { scheduleScan() }
     private val scan = Runnable {
         runCatching { scanWindows() }.onFailure { EventLog.add(this, "Recovered from ${it.javaClass.simpleName} while reading the screen") }
         main.post(applyNow)
@@ -445,11 +450,14 @@ class TaskbarService : AccessibilityService(), CapsuleActions, DragListener, Gri
 
     /** Runs on the worker thread. */
     private fun scanWindows() {
+        // Read afresh while a keyboard is thought to be up, never from what this service remembers of the screen
+        if (keyboardAt != null && android.os.Build.VERSION.SDK_INT >= 33) runCatching { clearCache() }
         val list = runCatching { windows }.getOrDefault(emptyList())
         val found = mutableListOf<String>()
         val lefts = HashMap<String, Int>()
         val boxes = HashMap<String, Rect>()
         var imeTop: Int? = null
+        var imeAt: Int? = null
         var system = false
         var statusSeen = false
         var unreadableFront = false
@@ -466,7 +474,11 @@ class TaskbarService : AccessibilityService(), CapsuleActions, DragListener, Gri
                 AccessibilityWindowInfo.TYPE_INPUT_METHOD -> {
                     w.getBoundsInScreen(r)
                     val showing = runCatching { w.root?.isVisibleToUser }.getOrNull() != false
-                    if (showing && r.height() >= dp(120) && r.top < liveBounds().bottom - dp(48)) imeTop = r.top
+                    // 27 Dec 2026: only the part of it on the screen counts. Sliding away, its window is as tall
+                    // as ever and mostly below the glass; caught so, once, the bar went on believing in it
+                    val foot = liveBounds().bottom
+                    if (showing && minOf(r.bottom, foot) - r.top >= dp(120)) imeTop = r.top
+                    imeAt = r.top
                 }
                 // 30 Oct 2026, the log showed the bar hidden for "a system panel" on the home
                 // screen and after unlocking or unfolding. Any focused system window counted,
@@ -512,6 +524,17 @@ class TaskbarService : AccessibilityService(), CapsuleActions, DragListener, Gri
                 hosts.indices.forEach(::place)
             }
         }
+        // Told at every look, not only at a change: the grid may have doubted the last word
+        main.post { if (::drawer.isInitialized) drawer.keyboard(imeTop) }
+        // Each time the keyboard's window has moved it is looked at again for about a second: Android may tell of it
+        // only as it sets out, coming or going, and never of where it came to rest. At rest, nothing more is asked
+        if (imeAt != keyboardAt) keyboardLooks = KEYBOARD_LOOKS
+        keyboardAt = imeAt
+        // And while the bar stands aside for one, it makes sure of it every second. Android's word that the keyboard
+        // went can be lost, and with it the bar: hidden for minutes, on the home screen, for a keyboard long gone
+        bg.removeCallbacks(keyboardWatch)
+        if (keyboardLooks > 0) { keyboardLooks--; bg.postDelayed(keyboardWatch, KEYBOARD_LOOK_MS) }
+        else if (imeTop != null) bg.postDelayed(keyboardWatch, KEYBOARD_WATCH_MS)
         keyboardTop = imeTop
         systemInFront = system
         if (!seenIgnored) ignoredSystemId = -1
@@ -627,6 +650,7 @@ class TaskbarService : AccessibilityService(), CapsuleActions, DragListener, Gri
         hosts.forEach { Tuning.cancel(it); it.animate().cancel(); it.tag = null; it.visibility = View.GONE; it.alpha = 1f; it.scaleX = 1f; it.scaleY = 1f }
         closeMenu()
         if (::drawer.isInitialized) drawer.close(animated = false)
+        heldSearch = null
         if (::pour.isInitialized) pour.cancel()
         guide.end()
         removeStrips()
@@ -756,9 +780,14 @@ class TaskbarService : AccessibilityService(), CapsuleActions, DragListener, Gri
                 main.removeCallbacks(applyNow); main.postDelayed(applyNow, SETTLE_MS)
             } else {
                 pendingKey = null
+                // A search under way when the screen turns is taken up again on the new one (Job 9)
+                heldSearch = drawer.held() ?: heldSearch
                 removeBar()
                 layoutBounds = Rect(bounds)
                 buildBar(shape, finish, iconDp)
+                // Once the bar has its icons and its place, so the grid lines up with it as ever
+                main.removeCallbacks(resumeSearch)
+                if (heldSearch != null) main.postDelayed(resumeSearch, 260)
                 // Laid out afresh in the dark: the new capsules sink straight into the trim
                 if (buio) main.post(restNow)
                 layoutKey = key
@@ -782,14 +811,14 @@ class TaskbarService : AccessibilityService(), CapsuleActions, DragListener, Gri
         // While a keyboard is up and would cover the bar, the bar steps aside but never vanishes:
         // it waits as a tab on the right edge, clear of the text field above the keyboard, and a
         // tap brings it back above the keys (2 Nov 2026)
-        if (collapsed != null) showTab(collapsed) else if (keyboardHidesBar()) showTab(KEYBOARD_TAB) else removeTab()
+        if (collapsed != null) showTab(collapsed) else if (keyboardHidesBar() && !drawer.searching) showTab(KEYBOARD_TAB) else removeTab()
         if (autoHidden) showStrips() else removeStrips()
         setBarOn(true)
         checkCucitura()
     }
 
     private fun keyboardHidesBar(): Boolean {
-        val top = keyboardTop ?: return false
+        val top = keyboardTop ?: drawer.keysTop ?: return false
         if (keyboardOverride || !barOn) return false
         return hosts.any { h -> (h.layoutParams as? WindowManager.LayoutParams)?.let { it.y + h.height - dp(10) > top } ?: false }
     }
@@ -800,7 +829,7 @@ class TaskbarService : AccessibilityService(), CapsuleActions, DragListener, Gri
         if (Prefs.autoHide(this) && !revealed && !drawer.isOpen && menuWindow == null && !hubInFull()) return false
         // The keyboard only pushes aside a capsule it would actually cover, and never one just called back
         if (keyboardOverride) return true
-        val top = keyboardTop ?: return true
+        val top = keyboardTop ?: drawer.keysTop ?: return true
         val lp = hosts[i].layoutParams as? WindowManager.LayoutParams ?: return true
         return lp.y + hosts[i].height - dp(10) <= top
     }
@@ -835,6 +864,7 @@ class TaskbarService : AccessibilityService(), CapsuleActions, DragListener, Gri
                 when (i?.getStringExtra("drawer")) {
                     "open" -> if (!drawer.isOpen) { closeMenu(); attachDrawer(); readDrawerBackdrop(); drawer.open(null) }
                     "close" -> if (drawer.isOpen) drawer.close()
+                    "stand" -> android.util.Log.i("FoldTaskbar", "grid ${drawer.stand()}")
                 }
                 i?.getStringExtra("cucitura")?.let(::testCucitura)
                 // Emulator showcase only: a still of a Solco style as the home wallpaper. The permission is
@@ -2652,6 +2682,14 @@ class TaskbarService : AccessibilityService(), CapsuleActions, DragListener, Gri
         hosts.forEach(::remove); hosts.clear(); capsules.clear()
     }
 
+    private var heldSearch: AppDrawer.Held? = null
+    private val resumeSearch = Runnable {
+        val h = heldSearch ?: return@Runnable
+        heldSearch = null
+        if (!barOn || drawer.isOpen) return@Runnable
+        attachDrawer(); readDrawerBackdrop(); drawer.open(null, h.heading); drawer.resume(h)
+    }
+
     private fun closePanels() { closeMenu(); if (::drawer.isInitialized) drawer.close() }
 
     // ---- Actions ------------------------------------------------------------------
@@ -3374,11 +3412,18 @@ class TaskbarService : AccessibilityService(), CapsuleActions, DragListener, Gri
      */
     private fun attachDrawer() {
         if (!::drawer.isInitialized) return
+        // The bar first, by the same reading of the screen (27 Dec 2026): as it turns, Android can keep room at the foot
+        // for a taskbar of its own and then give it back. The bar kept the first reading and the grid took the
+        // second, so one lay over the other and a touch on the search field opened the app above it
+        hosts.indices.forEach { i -> if (i !in settling && (hosts[i] as? BarHost)?.dragging != true) place(i) }
         val s = screen()
         val spot = spotFor(Prefs.shape(this), 0)
         val host = hosts.firstOrNull()
         val (bw, bh) = host?.let { hostSize(it) } ?: (dp(Prefs.iconDp(this) + 42) to dp(Prefs.iconDp(this) + 42))
-        val cx = spot.fx * s.width(); val cy = spot.fy * s.height()
+        val cx = spot.fx * s.width()
+        // Called back over a keyboard the bar sits on the keys, not on its own spot: the grid goes by where it is
+        val raised = if (keyboardOverride && keyboardTop != null) (host?.layoutParams as? WindowManager.LayoutParams)?.y else null
+        val cy = raised?.let { it + bh / 2f } ?: (spot.fy * s.height())
         val bar = android.graphics.RectF(cx - bw / 2f, cy - bh / 2f, cx + bw / 2f, cy + bh / 2f)
         val gap = dp(2).toFloat()   // the capsule's window already carries ~10 dp of clear space
         val margin = dp(12)
@@ -3397,7 +3442,8 @@ class TaskbarService : AccessibilityService(), CapsuleActions, DragListener, Gri
             AppDrawer.Side.BOTTOM, AppDrawer.Side.TOP -> {
                 val w = minOf((s.width() * 0.8f).toInt(), dp(760))
                 val room = if (side == AppDrawer.Side.BOTTOM) roomAbove else roomBelow
-                val h = minOf((s.height() * 0.6f).toInt(), room.toInt()).coerceAtLeast(dp(240))
+                // The search field's own height comes on top, so the grid shows the rows it always has
+                val h = minOf((s.height() * 0.6f).toInt() + dp(SearchField.HEIGHT_DP + 22), room.toInt()).coerceAtLeast(dp(240))
                 val l = (cx - w / 2f).toInt().coerceIn(margin, (s.width() - w - margin).coerceAtLeast(margin))
                 val t = if (side == AppDrawer.Side.BOTTOM) (bar.top - gap - h).toInt() else (bar.bottom + gap).toInt()
                 Rect(l, t, l + w, t + h)
@@ -3429,7 +3475,7 @@ class TaskbarService : AccessibilityService(), CapsuleActions, DragListener, Gri
                 Rect(l, free.top, r, free.bottom)
             }
             else -> {
-                val minH = dp(380)
+                val minH = dp(380 + SearchField.HEIGHT_DP + 22)
                 var t = lat.bar.top; var b = lat.bar.bottom
                 if (b - t < minH) { val c = (t + b) / 2; t = c - minH / 2; b = c + minH / 2 }
                 if (t < top) { b += top - t; t = top }
@@ -3437,7 +3483,7 @@ class TaskbarService : AccessibilityService(), CapsuleActions, DragListener, Gri
                 Rect(free.left, t.coerceAtLeast(top), free.right, b)
             }
         }
-        val rebuilt = drawer.attach(Prefs.finish(this), rect, side, lat)
+        val rebuilt = drawer.attach(Prefs.finish(this), rect, side, lat, roof = top)
         // The pour sits above the grid, so an app opened from the grid swells over it, and
         // under the bar, which is lifted back above both
         if (rebuilt) {
@@ -3467,6 +3513,10 @@ class TaskbarService : AccessibilityService(), CapsuleActions, DragListener, Gri
         const val RECEDE_HOLD_MS = 700L
         /** While the bar is hidden on the unfolded, unlocked main screen, how often it looks again. */
         const val WATCH_MS = 350L
+        const val KEYBOARD_LOOKS = 4
+        const val KEYBOARD_LOOK_MS = 280L
+        /** While the bar stands aside for a keyboard, how often it makes sure the keyboard is still there. */
+        const val KEYBOARD_WATCH_MS = 1000L
         /** Below this the phone is as good as shut, and the bar leaves. */
         const val SHUT_DEG = 30f
         /** Above it, even a fast close is a change of posture, not a close. */
