@@ -348,6 +348,8 @@ class TaskbarService : AccessibilityService(), CapsuleActions, DragListener, Gri
     // ---- Watching the screen ------------------------------------------------------
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
+        if (event != null && event.eventType != AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED && event.eventType != AccessibilityEvent.TYPE_VIEW_SCROLLED)
+            android.util.Log.i("FTDIAG", "event ${event.eventType} ${event.packageName} what=${event.windowChanges}")
         // Scrolls are only listened for when the bar's presence is Recede, and never rescan the screen
         if (event?.eventType == AccessibilityEvent.TYPE_VIEW_SCROLLED) {
             if (event.packageName?.toString() == onScreen.firstOrNull()) main.post { recede(); lookSoon(LOOK_SCROLLED_MS) }
@@ -449,7 +451,12 @@ class TaskbarService : AccessibilityService(), CapsuleActions, DragListener, Gri
 
     private val keyboardWatch = Runnable { scheduleScan() }
     private val scan = Runnable {
-        runCatching { scanWindows() }.onFailure { EventLog.add(this, "Recovered from ${it.javaClass.simpleName} while reading the screen") }
+        val t0 = SystemClock.uptimeMillis()
+        runCatching { scanWindows() }.also { r ->
+            val t1 = SystemClock.uptimeMillis()
+            val list = runCatching { windows }.getOrNull()?.joinToString(" ") { w -> "${w.type}${if (w.isFocused) "*" else ""}:${runCatching { w.root?.packageName?.toString()?.substringAfterLast('.') }.getOrNull()}" }
+            android.util.Log.i("FTDIAG", "scan ${t1 - t0}ms front=${onScreen.firstOrNull()} unsure=$unsure kb=$keyboardTop moves=${moves.map { if (it.thin) "T" else it.along.toString() }} vis=${hosts.map { it.visibility }} on=$barOn [$list] ${r.exceptionOrNull() ?: ""}")
+        }.onFailure { EventLog.add(this, "Recovered from ${it.javaClass.simpleName} while reading the screen") }
         main.post(applyNow)
     }
     private val applyNow = Runnable {
