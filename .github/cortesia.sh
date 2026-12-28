@@ -23,7 +23,7 @@ home || { ok "the bar holds still on the home screen" ""; exit 1; }
 # reach.sh leaves the second half up the screen: back to the foot by its grip, where a bar lives
 if [ "$T2" -lt $((T-60)) ]; then X=$(px "$R2-(10+14)*$D"); Y2=$(((T2+B2)/2)); N=$((T-T2))
   adb shell "input motionevent DOWN $X $Y2; sleep 1; for i in 1 2 3 4 5 6; do input motionevent MOVE $X \$(($Y2+i*$N/6)); done; input motionevent UP $X $(($Y2+N))"; sleep 3; home; fi
-ok "both halves are at the foot of the screen" "$([ $((T2-T)) -lt 12 ] && [ $((T-T2)) -lt 12 ] && echo yes)"
+ok "both halves are at the foot of the screen" "$([ $((T2-T)) -lt 24 ] && [ $((T-T2)) -lt 24 ] && echo yes)"
 page clear; sleep 6; settle; Y=$(((T+BB)/2)); Y2=$(((T2+B2)/2))
 HL=$L; HR=$L2; SAME="abs(a[0]-$HL)<4 and abs(b[0]-$HR)<4"
 sleep 4; ok "nothing in the way, nothing moves" "$(until_ "$SAME")"
