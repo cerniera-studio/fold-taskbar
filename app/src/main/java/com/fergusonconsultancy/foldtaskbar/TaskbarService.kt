@@ -2083,8 +2083,13 @@ class TaskbarService : AccessibilityService(), CapsuleActions, DragListener, Gri
             val seen = runCatching { Cortesia.look(windows, near, surface) }.getOrNull() ?: return@post
             main.post {
                 if (round != lookRound || front != onScreen.firstOrNull() || keyboardTop != null) return@post
-                // Cut short, it may have missed the very button it stepped aside for: never a reason to go home
-                if (!seen.whole && seen.buttons.isEmpty()) return@post
+                // Cut short (an app still starting answers slowly), it may have missed the very button it stepped
+                // aside for: never a reason to go home, and always one to look again, for a still page says nothing more
+                if (!seen.whole) {
+                    lookGap = (lookGap * 8 / 5).coerceAtMost(LOOK_GAP_MOST_MS)
+                    lookSoon()
+                    if (seen.buttons.isEmpty()) return@post
+                }
                 beneath = seen.buttons
                 decide()
             }

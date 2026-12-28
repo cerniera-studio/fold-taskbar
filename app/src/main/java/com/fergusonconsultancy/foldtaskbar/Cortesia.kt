@@ -27,21 +27,22 @@ object Cortesia {
     fun look(windows: List<AccessibilityWindowInfo>, near: List<Box>, surface: Int): Look {
         val walk = Walk(near, surface)
         val above = mutableListOf<Rect>()
+        var silent = false
         // The top window first: what a dialog lies over can't be tapped, so it needs no courtesy
         windows.filter { it.type == AccessibilityWindowInfo.TYPE_APPLICATION }.sortedByDescending { it.layer }.forEach { w ->
             val from = walk.found.size
             val root = runCatching { w.root }.getOrNull()
             if (root != null) {
                 if (android.os.Build.VERSION.SDK_INT < 33) runCatching { root.refresh() }
-                runCatching { walk.into(root, atEnd = false, depth = 0) }
-            }
+                runCatching { walk.into(root, atEnd = false, depth = 0) }.onFailure { silent = true }
+            } else silent = true
             if (above.isNotEmpty()) for (i in walk.found.indices.reversed()) if (i >= from) {
                 val b = walk.found[i].box
                 if (above.any { it.contains((b.l + b.r) / 2, (b.t + b.b) / 2) }) walk.found.removeAt(i)
             }
             above += Rect().also { w.getBoundsInScreen(it) }
         }
-        return Look(walk.found.distinct(), walk.asked, !walk.spent)
+        return Look(walk.found.distinct(), walk.asked, !walk.spent && !silent)
     }
 
     private class Walk(private val near: List<Box>, private val surface: Int) {
