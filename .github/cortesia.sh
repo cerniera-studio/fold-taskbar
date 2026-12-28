@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Job 18 (28 Dec 2026): Cortesia. A stand-in app (.github/stage) puts buttons where the bar sits, in place, as an
 # app's own come and go. Read back: where the bar's two windows stand, and who got each real touch.
-# Runs after reach.sh, with the hinge pair and its sample apps.
+# Runs after search.sh, with the hinge pair and its sample apps.
 set +e
 source .github/emu.sh
 PKG=com.fergusonconsultancy.foldtaskbar; ST=com.cerniera.stage; fails=0
@@ -20,6 +20,9 @@ adb install -r stage.apk >/dev/null
 adb shell wm density 280; adb shell wm size 1503x1568; sleep 5
 adb shell am start -W --activity-clear-top -n $PKG/.MainActivity --es lume off >/dev/null; sleep 3
 home || { ok "the bar holds still on the home screen" ""; exit 1; }
+# search.sh leaves the first half at the top: carried back to the foot by the grid button
+for n in 1 2 3; do [ "$T" -ge 700 ] && break; X=$(px "$L+(10+14+22)*$D"); Y=$(px "($T+$BB)/2")
+  adb shell "input motionevent DOWN $X $Y; sleep 1; for i in 1 2 3 4 5 6 7 8; do input motionevent MOVE \$(($X-i*40)) \$(($Y+i*160)); done; input motionevent UP $(($X-320)) $(($Y+1280))"; sleep 3; home; done
 # reach.sh leaves the second half up the screen: back to the foot by its grip, where a bar lives
 if [ "$T2" -lt $((T-60)) ]; then X=$(px "$R2-(10+14)*$D"); Y2=$(((T2+B2)/2)); N=$((T-T2))
   adb shell "input motionevent DOWN $X $Y2; sleep 1; for i in 1 2 3 4 5 6; do input motionevent MOVE $X \$(($Y2+i*$N/6)); done; input motionevent UP $X $(($Y2+N))"; sleep 3; home; fi
