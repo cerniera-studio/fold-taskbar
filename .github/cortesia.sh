@@ -50,7 +50,10 @@ ok "a touch on the line is the bar's, not the button's" "$got"
 G=$((R2-42)); sleep 6; ok "as a line, the grip's place belongs to the button" "$(taps $G $Y2 tab)"
 got=""; for t in 1 2 3; do adb logcat -c; adb shell "input tap $(((L2+R2)/2)) $((B2-14)); sleep 0.7; input tap $G $Y2"; sleep 1.5
   adb logcat -d -s Stage:I | grep -q tapped || { got=yes; break; }; sleep 6; done; ok "open, its glass is its own again" "$got"
-sleep 6; ok "left alone, it is the line again" "$(taps $C3 $Y2 tab3)"; shot 15d-cortesia-line-again
+# Each try left alone longer than the bar stays open: a touch that finds it open keeps it so, and only a bar that never
+# settles fails them all
+got=""; for t in 1 2 3; do sleep 7; [ $t = 1 ] && shot 15d-cortesia-line-again; adb logcat -c; adb shell input tap $C3 $Y2; sleep 2.5
+  adb logcat -d -s Stage:I | grep -q "tapped tab3" && { got=yes; break; }; echo "still open at try $t"; done; ok "left alone, it is the line again" "$got"
 page clear; sleep 5; shot 15e-cortesia-back; ok "the way clear, the bar is back in full" "$(until_ "$SAME")"
 got=""; for t in 1 2 3; do home; adb shell am start -W --activity-single-top -n $ST/.Stage --es page clear >/dev/null; sleep 5; settle
   adb shell input tap $(px "$L+(24+56.3+22)*$D") $(px "($T+$BB)/2"); sleep 5; [ -n "$(front | grep com.android.settings)" ] && { got=yes; break; }; done
