@@ -56,6 +56,16 @@ got=""; for t in 1 2 3; do home; adb shell am start -W --activity-single-top -n 
   adb shell input tap $(px "$L+(24+56.3+22)*$D") $(px "($T+$BB)/2"); sleep 5; [ -n "$(front | grep com.android.settings)" ] && { got=yes; break; }; done
 ok "and its icons open apps" "$got"
 
+# 2b. Straight home from being a line, and home from an app whose keyboard had hidden the line: all of the glass is the bar's
+page tabs --ei y $Y2; sleep 5; got=""; adb shell input keyevent KEYCODE_HOME; sleep 4; settle
+for t in 1 2 3; do adb shell input tap $(px "$L+(24+56.3+22)*$D") $(px "($T+$BB)/2"); sleep 4; [ -n "$(front | grep com.android.settings)" ] && { got=yes; break; }; done
+ok "home from a line, its icons open apps" "$got"
+adb shell settings put secure show_ime_with_hard_keyboard 1; got=""
+page tabs --ei y $Y2; sleep 4; adb shell am start -W -a android.settings.APP_SEARCH_SETTINGS >/dev/null; sleep 4; adb shell input tap 500 96; sleep 8; shot 15e2-cortesia-keyboard
+adb shell input keyevent KEYCODE_HOME; sleep 4; settle
+for t in 1 2 3; do adb shell input tap $(px "$L+(24+56.3+22)*$D") $(px "($T+$BB)/2"); sleep 4; [ -n "$(front | grep 'com.android.settings/')" ] && { got=yes; break; }; done
+ok "home from a keyboard over a line, its icons open apps" "$got"; adb shell settings put secure show_ime_with_hard_keyboard 0
+
 # 3. A list with more to scroll never moves it, nor does one scrolling by
 page list; sleep 4; ok "a list beneath leaves it be" "$(until_ "$SAME")"
 for n in 1 2 3; do adb shell input swipe 750 900 750 400 250; done; sleep 3; ok "scrolled, it is still where it was" "$(until_ "$SAME")"; shot 15f-cortesia-list

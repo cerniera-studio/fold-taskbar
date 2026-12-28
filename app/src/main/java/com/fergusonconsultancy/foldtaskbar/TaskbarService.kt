@@ -1562,6 +1562,8 @@ class TaskbarService : AccessibilityService(), CapsuleActions, DragListener, Gri
         if (show) {
             host.tag = null
             host.visibility = View.VISIBLE
+            // What was said to a window out of view may not have been heard
+            host.post { giveTouches(hosts.indexOf(host)) }
             if (entering) {
                 entrance(host)
             } else if (toward != null) {
@@ -1616,6 +1618,7 @@ class TaskbarService : AccessibilityService(), CapsuleActions, DragListener, Gri
             host.addOnLayoutChangeListener { v, l, t, r, b, ol, ot, or_, ob ->
                 val i = hosts.indexOf(v)
                 if ((r - l != or_ - ol || b - t != ob - ot) && !(v as BarHost).dragging && i !in settling) { place(i); main.removeCallbacks(reseat); main.post(reseat) }
+                if (r - l != or_ - ol || b - t != ob - ot) v.post { giveTouches(hosts.indexOf(v)) }
             }
             // Watches touches outside it, for the infinite holding time
             add(host, params(Gravity.TOP or Gravity.START, 0, 0, watchOutside = true))
@@ -2013,6 +2016,8 @@ class TaskbarService : AccessibilityService(), CapsuleActions, DragListener, Gri
     private var lookScene = ""
     private var lookRound = 0
     private var clearSince = 0L
+    /** The halves that have ever handed touches over: from then on their window's own have to be said each time it changes. */
+    private val gaveTouches = mutableSetOf<View>()
 
     private fun cortesiaApplies(): Boolean {
         val front = onScreen.firstOrNull() ?: return false
@@ -2181,7 +2186,14 @@ class TaskbarService : AccessibilityService(), CapsuleActions, DragListener, Gri
         val capsule = capsules.getOrNull(i) ?: return
         val surface = host.rootSurfaceControl ?: return
         val lp = host.layoutParams as? WindowManager.LayoutParams ?: return
-        if (moves.getOrNull(i)?.thin != true || !capsule.atRest || host.width <= 0) { runCatching { surface.setTouchableRegion(null) }; return }
+        if (moves.getOrNull(i)?.thin != true || !capsule.atRest || host.width <= 0) {
+            // Given back in so many words, the whole window. "No region" (null) is not always passed on by Android,
+            // and the bar was left deaf where a button had once been (28 Dec 2026, the search test's taps)
+            if (host in gaveTouches && host.width > 0)
+                runCatching { surface.setTouchableRegion(android.graphics.Region(0, 0, host.width, host.height)) }
+            return
+        }
+        gaveTouches += host
         val pad = dp(10); val into = dp(6)
         val w = host.width; val h = host.height
         val glass = CortesiaRules.Box(pad, pad, w - pad, h - pad)
@@ -2947,7 +2959,7 @@ class TaskbarService : AccessibilityService(), CapsuleActions, DragListener, Gri
         forgetCourtesy()
         if (::drawer.isInitialized) drawer.detach()
         if (::pour.isInitialized) pour.detach()
-        hosts.forEach(::remove); hosts.clear(); capsules.clear()
+        hosts.forEach(::remove); hosts.clear(); capsules.clear(); gaveTouches.clear()
     }
 
     private var heldSearch: AppDrawer.Held? = null
