@@ -456,7 +456,11 @@ class TaskbarService : AccessibilityService(), CapsuleActions, DragListener, Gri
 
     private val keyboardWatch = Runnable { scheduleScan() }
     private val scan = Runnable {
-        runCatching { scanWindows() }.onFailure { EventLog.add(this, "Recovered from ${it.javaClass.simpleName} while reading the screen") }
+        val t0 = SystemClock.uptimeMillis(); val waited = t0 - scanAskedAt
+        runCatching { scanWindows() }.also { r -> val t1 = SystemClock.uptimeMillis()
+            if (t1 - t0 > 200 || waited > 400 || keyboardTop != kbSaid) { kbSaid = keyboardTop
+            android.util.Log.i("FTDIAG", "scan took=${t1 - t0} waited=$waited front=${onScreen.firstOrNull()?.substringAfterLast('.')} unsure=$unsure kb=$keyboardTop vis=${hosts.map { it.visibility }}") }
+        }.onFailure { EventLog.add(this, "Recovered from ${it.javaClass.simpleName} while reading the screen") }
         main.post(applyNow)
     }
     private val applyNow = Runnable {
@@ -480,7 +484,10 @@ class TaskbarService : AccessibilityService(), CapsuleActions, DragListener, Gri
     private val watch = Runnable { scheduleScan() }
     private fun watchSoon() { main.removeCallbacks(watch); main.postDelayed(watch, WATCH_MS) }
 
+    @Volatile private var scanAskedAt = 0L
+    private var kbSaid: Int? = null
     private fun scheduleScan() {
+        scanAskedAt = SystemClock.uptimeMillis() + 40
         bg.removeCallbacks(scan)
         bg.postDelayed(scan, 40)
     }
@@ -2131,7 +2138,9 @@ class TaskbarService : AccessibilityService(), CapsuleActions, DragListener, Gri
         val surface = dp(180)
         lookedAt = SystemClock.uptimeMillis()
         eyes.post {
+            val t0 = SystemClock.uptimeMillis()
             val seen = runCatching { Cortesia.look(windows, near, surface) }.getOrNull() ?: return@post
+            android.util.Log.i("FTDIAG", "look took=${SystemClock.uptimeMillis() - t0} asked=${seen.asked} whole=${seen.whole}")
             main.post {
                 if (round != lookRound || wentHome() || front != onScreen.firstOrNull() || keyboardTop != null) return@post
                 // Cut short (an app still starting answers slowly), it may have missed the very button it stepped
