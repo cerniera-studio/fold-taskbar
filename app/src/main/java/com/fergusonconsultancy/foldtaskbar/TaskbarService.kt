@@ -348,6 +348,7 @@ class TaskbarService : AccessibilityService(), CapsuleActions, DragListener, Gri
     // ---- Watching the screen ------------------------------------------------------
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
+        event?.let { e -> val k = "${Integer.toHexString(e.eventType)}:${e.packageName?.toString()?.substringAfterLast('.')}"; evs[k] = (evs[k] ?: 0) + 1 }
         // Scrolls are only listened for when the bar's presence is Recede, and never rescan the screen
         if (event?.eventType == AccessibilityEvent.TYPE_VIEW_SCROLLED) {
             if (event.packageName?.toString() == onScreen.firstOrNull()) main.post { recede(); lookSoon(LOOK_SCROLLED_MS) }
@@ -454,7 +455,12 @@ class TaskbarService : AccessibilityService(), CapsuleActions, DragListener, Gri
 
     private val keyboardWatch = Runnable { scheduleScan() }
     private val scan = Runnable {
-        runCatching { scanWindows() }.onFailure { EventLog.add(this, "Recovered from ${it.javaClass.simpleName} while reading the screen") }
+        val t0 = SystemClock.uptimeMillis()
+        runCatching { scanWindows() }.also { r -> val t1 = SystemClock.uptimeMillis(); scans++; scanMs += t1 - t0
+            if (t1 - saidAt > 1500 || keyboardTop != kbSaid) { kbSaid = keyboardTop; saidAt = t1
+                val list = runCatching { windows }.getOrNull()?.joinToString(" ") { w -> "${w.type}${if (w.isFocused) "*" else ""}#${w.id}" }
+                android.util.Log.i("FTDIAG", "scans=$scans ms=$scanMs ev=$evs front=${onScreen.firstOrNull()?.substringAfterLast('.')} unsure=$unsure kb=$keyboardTop vis=${hosts.map { it.visibility }} [$list]"); scans = 0; scanMs = 0; evs.clear() }
+        }.onFailure { EventLog.add(this, "Recovered from ${it.javaClass.simpleName} while reading the screen") }
         main.post(applyNow)
     }
     private val applyNow = Runnable {
@@ -478,6 +484,8 @@ class TaskbarService : AccessibilityService(), CapsuleActions, DragListener, Gri
     private val watch = Runnable { scheduleScan() }
     private fun watchSoon() { main.removeCallbacks(watch); main.postDelayed(watch, WATCH_MS) }
 
+    private var scans = 0; private var scanMs = 0L; private var saidAt = 0L; private var kbSaid: Int? = null
+    private val evs = java.util.concurrent.ConcurrentHashMap<String, Int>()
     private fun scheduleScan() {
         bg.removeCallbacks(scan)
         bg.postDelayed(scan, 40)
