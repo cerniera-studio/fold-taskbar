@@ -46,6 +46,9 @@ class TaskbarService : AccessibilityService(), CapsuleActions, DragListener, Gri
     private val main = Handler(Looper.getMainLooper())
     private val worker = HandlerThread("taskbar-scan").apply { start() }
     private val bg = Handler(worker.looper)
+    /** Cortesia looks from here, so an app slow to answer never holds up the reading of the screen. */
+    private val looker = HandlerThread("taskbar-cortesia").apply { start() }
+    private val eyes = Handler(looker.looper)
 
     private val capsules = mutableListOf<Capsule>()
     private val hosts = mutableListOf<BarHost>()
@@ -283,6 +286,7 @@ class TaskbarService : AccessibilityService(), CapsuleActions, DragListener, Gri
         removeTab()
         closePanels()
         worker.quitSafely()
+        looker.quitSafely()
         super.onDestroy()
     }
 
@@ -355,8 +359,14 @@ class TaskbarService : AccessibilityService(), CapsuleActions, DragListener, Gri
             val what = event.contentChangeTypes
             val wordsOnly = what != 0 && what and (AccessibilityEvent.CONTENT_CHANGE_TYPE_TEXT or
                 AccessibilityEvent.CONTENT_CHANGE_TYPE_CONTENT_DESCRIPTION or AccessibilityEvent.CONTENT_CHANGE_TYPE_STATE_DESCRIPTION).inv() == 0
-            if (!wordsOnly && event.packageName?.toString() in onScreen) main.post { lookSoon() }
+            // A busy app says so many times a second: heard as one
+            if (!wordsOnly && !stirred && event.packageName?.toString() in onScreen) { stirred = true; main.postDelayed(settled, 100) }
             return
+        }
+        // Home says so itself, sooner and surer than its window can be read: whatever step aside was being kept ends now
+        if (event?.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED && event.packageName?.toString() in homes) {
+            homeSaidAt = SystemClock.uptimeMillis()
+            if (moves.any { !it.still }) step(hosts.map { CortesiaRules.Move() })
         }
         scheduleScan()
     }
@@ -563,6 +573,8 @@ class TaskbarService : AccessibilityService(), CapsuleActions, DragListener, Gri
         // Nothing readable in front, and nothing seen yet: it is almost always the home screen,
         // which used to leave the bar hidden until the first app was opened
         if (found.isEmpty() && unreadableFront && onScreen.isEmpty()) homes.firstOrNull()?.let { found.add(it) }
+        // Whether the app in front was read this time, or only remembered from before (Cortesia)
+        unsure = if (unreadableFront || found.isEmpty()) unsure + 1 else 0
         if (found.isNotEmpty()) {
             val changed = found.first() != onScreen.firstOrNull()
             if (changed) markUsed()
@@ -2022,7 +2034,27 @@ class TaskbarService : AccessibilityService(), CapsuleActions, DragListener, Gri
     private fun cortesiaApplies(): Boolean {
         val front = onScreen.firstOrNull() ?: return false
         return Prefs.cortesia(this) && !Prefs.autoHide(this) && Prefs.collapsed(this) == null && front !in homes &&
-            front !in hidePackages && isMainScreen() && !locked()
+            front !in hidePackages && unsure < UNSURE_MOST && isMainScreen() && !locked()
+    }
+
+    /** Scans in a row that couldn't read what is in front. Remembered, it may be long gone: no step aside is kept on its account. */
+    @Volatile private var unsure = 0
+    private var homeSaidAt = 0L
+    /** Something in the app has changed since the last look was asked for. */
+    private var stirred = false
+    private val settled = Runnable { stirred = false; lookSoon() }
+
+    /**
+     * While the bar stands aside, or is a line, it makes sure of the screen every so often, as it does for a
+     * keyboard. Android's word that an app has gone can be lost or late: the bar stayed a line on the home screen
+     * for up to twenty seconds, its touches still the app's (28 Dec 2026).
+     */
+    private val asideWatch = object : Runnable {
+        override fun run() {
+            if (!barOn || moves.none { !it.still }) return
+            scheduleScan()
+            main.postDelayed(this, ASIDE_WATCH_MS)
+        }
     }
 
     /** From apply(), whenever the bar has been laid out over what is on screen. */
@@ -2040,6 +2072,8 @@ class TaskbarService : AccessibilityService(), CapsuleActions, DragListener, Gri
     private fun lookSoon(after: Long = LOOK_AFTER_MS, atOnce: Boolean = false) {
         if (!barOn || !cortesiaApplies()) return
         val now = SystemClock.uptimeMillis()
+        // Just gone home, by its own word: the app remembered as in front no longer is
+        if (now - homeSaidAt < HOME_SAID_MS) { main.removeCallbacks(lookNow); main.postAtTime(lookNow, homeSaidAt + HOME_SAID_MS + after); return }
         if (lookAskedAt == 0L) lookAskedAt = now
         val still = if (now - lookAskedAt > LOOK_AT_LATEST_MS) now else now + after
         val due = if (atOnce) now + after else maxOf(still, lookedAt + lookGap)
@@ -2077,9 +2111,7 @@ class TaskbarService : AccessibilityService(), CapsuleActions, DragListener, Gri
         val round = ++lookRound
         val surface = dp(180)
         lookedAt = SystemClock.uptimeMillis()
-        bg.post {
-            // Where things are now, not where this service last remembers them
-            if (android.os.Build.VERSION.SDK_INT >= 33) runCatching { clearCache() }
+        eyes.post {
             val seen = runCatching { Cortesia.look(windows, near, surface) }.getOrNull() ?: return@post
             main.post {
                 if (round != lookRound || front != onScreen.firstOrNull() || keyboardTop != null) return@post
@@ -2131,6 +2163,8 @@ class TaskbarService : AccessibilityService(), CapsuleActions, DragListener, Gri
         val was = moves
         if (want == was) return
         moves = want
+        main.removeCallbacks(asideWatch)
+        if (want.any { !it.still }) main.postDelayed(asideWatch, ASIDE_WATCH_MS)
         want.forEachIndexed { i, m ->
             val before = was.getOrNull(i) ?: CortesiaRules.Move()
             if (m == before) return@forEachIndexed
@@ -3843,6 +3877,12 @@ class TaskbarService : AccessibilityService(), CapsuleActions, DragListener, Gri
         /** The bar never moves this soon after a touch on it: the next tap is already on its way. */
         const val HAND_NEAR_MS = 1300L
         const val STROLL_MS = 360L
+        /** While it stands aside, how often it makes sure the app is still there. */
+        const val ASIDE_WATCH_MS = 900L
+        /** Scans in a row that can't read what is in front before a step aside is given up. */
+        const val UNSURE_MOST = 2
+        /** After the home screen has said it is there, how long nothing remembered is believed over it. */
+        const val HOME_SAID_MS = 1500L
 
         @Volatile var running = false
         @Volatile var instance: TaskbarService? = null

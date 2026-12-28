@@ -13,7 +13,7 @@ import com.fergusonconsultancy.foldtaskbar.CortesiaRules.Button
  * Of each thing on the screen it asks only: where is it, can it be seen, can it be tapped, does it
  * scroll. It never asks what a button says or is called (CortesiaRulesTest holds this file to that).
  * The places are used at once to seat the bar, held in memory until the next look, and never written
- * down or sent. It runs on the service's worker thread, over the stretch of the edge the bar could
+ * down or sent. It runs on a thread of its own, over the stretch of the edge the bar could
  * use and no more, and gives up after [MAX_MS] or [MAX_NODES] so a heavy page can't hold it.
  */
 object Cortesia {
@@ -33,7 +33,6 @@ object Cortesia {
             val from = walk.found.size
             val root = runCatching { w.root }.getOrNull()
             if (root != null) {
-                if (android.os.Build.VERSION.SDK_INT < 33) runCatching { root.refresh() }
                 runCatching { walk.into(root, atEnd = false, depth = 0) }.onFailure { silent = true }
             } else silent = true
             if (above.isNotEmpty()) for (i in walk.found.indices.reversed()) if (i >= from) {
@@ -66,7 +65,14 @@ object Cortesia {
                 Scroll.END -> row = true
                 Scroll.NONE -> Unit
             }
-            if (n.isClickable && box.w > 0 && box.h > 0 && !(box.w > surface && box.h > surface)) found += Button(box, row)
+            if (n.isClickable && box.w > 0 && box.h > 0 && !(box.w > surface && box.h > surface)) {
+                // Android keeps what it was last told of each thing; a button that counts is asked where it is now
+                if (runCatching { n.refresh() }.getOrDefault(false) && n.isVisibleToUser) {
+                    n.getBoundsInScreen(r)
+                    val now = Box(r.left, r.top, r.right, r.bottom)
+                    if (now.w > 0 && now.h > 0 && near.any { it.meets(now) }) found += Button(now, row)
+                }
+            }
             for (i in 0 until n.childCount) {
                 if (spent) return
                 val c = runCatching { n.getChild(i) }.getOrNull() ?: continue

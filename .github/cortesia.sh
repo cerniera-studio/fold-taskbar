@@ -57,6 +57,11 @@ got=""; for t in 1 2 3; do home; adb shell am start -W --activity-single-top -n 
 ok "and its icons open apps" "$got"
 
 # 2b. Straight home from being a line, and home from an app whose keyboard had hidden the line: all of the glass is the bar's
+# (Six times, touched soon after: the bar once stayed a line for twenty seconds of home. Reading where it stands takes longer than that)
+home; FX=$(px "$L+(24+56.3+22)*$D"); FY=$(px "($T+$BB)/2"); went=0
+for n in 1 2 3 4 5 6; do page tabs --ei y $Y2; sleep 5; adb shell input keyevent KEYCODE_HOME; sleep 2.5; adb shell input tap $FX $FY; sleep 4
+  [ -n "$(front | grep com.android.settings)" ] && went=$((went+1)); done
+ok "home from a line, its icons open at the first touch ($went of 6)" "$([ $went -ge 5 ] && echo yes)"
 page tabs --ei y $Y2; sleep 5; got=""; adb shell input keyevent KEYCODE_HOME; sleep 4; settle
 for t in 1 2 3; do adb shell input tap $(px "$L+(24+56.3+22)*$D") $(px "($T+$BB)/2"); sleep 4; [ -n "$(front | grep com.android.settings)" ] && { got=yes; break; }; done
 ok "home from a line, its icons open apps" "$got"
