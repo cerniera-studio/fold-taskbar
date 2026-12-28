@@ -20,10 +20,13 @@ adb install -r stage.apk >/dev/null
 adb shell wm density 280; adb shell wm size 1503x1568; sleep 5
 adb shell am start -W --activity-clear-top -n $PKG/.MainActivity --es lume off >/dev/null; sleep 3
 home || { ok "the bar holds still on the home screen" ""; exit 1; }
-HL=$L; HR=$L2; W2=$((R2-L2)); Y=$(((T+BB)/2)); Y2=$(((T2+B2)/2))
-SAME="abs(a[0]-$HL)<4 and abs(b[0]-$HR)<4"
-page clear; sleep 6; settle
-ok "nothing in the way, nothing moves" "$(until_ "$SAME")"; HL=$L; HR=$L2; SAME="abs(a[0]-$HL)<4 and abs(b[0]-$HR)<4"
+# reach.sh leaves the second half up the screen: back to the foot by its grip, where a bar lives
+if [ "$T2" -lt $((T-60)) ]; then X=$(px "$R2-(10+14)*$D"); Y2=$(((T2+B2)/2)); N=$((T-T2))
+  adb shell "input motionevent DOWN $X $Y2; sleep 1; for i in 1 2 3 4 5 6; do input motionevent MOVE $X \$(($Y2+i*$N/6)); done; input motionevent UP $X $(($Y2+N))"; sleep 3; home; fi
+ok "both halves are at the foot of the screen" "$([ $((T2-T)) -lt 12 ] && [ $((T-T2)) -lt 12 ] && echo yes)"
+page clear; sleep 6; settle; Y=$(((T+BB)/2)); Y2=$(((T2+B2)/2))
+HL=$L; HR=$L2; SAME="abs(a[0]-$HL)<4 and abs(b[0]-$HR)<4"
+sleep 4; ok "nothing in the way, nothing moves" "$(until_ "$SAME")"
 adb shell dumpsys accessibility | tr -d '\r' | grep -iE "eventTypes|foldtaskbar" | head -4
 
 # 1. A round button under the outer end of the second half: it slides, and the button is there to press
@@ -36,6 +39,7 @@ page clear; ok "the way clear, it goes home" "$(until_ "$SAME")"
 page tabs --ei y $Y2; sleep 5; settle; shot 15b-cortesia-line
 ok "with no room it stays in its place" "$(until_ "$SAME")"
 C3=$((1503*7/10))
+lines=$(adb shell "run-as $PKG cat shared_prefs/fold_taskbar_log.xml" | tr -d '\r' | sed 's/&#10;/\n/g' | grep -c "half is its line"); ok "both halves are lines ($lines)" "$([ "${lines:-0}" -ge 2 ] && echo yes)"
 ok "a button under the first half's line is pressed" "$(taps $((1503*3/10)) $Y2 tab1)"
 ok "a button under the second half's line is pressed" "$(taps $C3 $Y2 tab3)"
 # The line itself, along the bottom of the glass, opens the bar; then the bar has the touches again

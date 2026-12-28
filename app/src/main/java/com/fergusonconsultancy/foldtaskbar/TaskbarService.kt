@@ -395,8 +395,9 @@ class TaskbarService : AccessibilityService(), CapsuleActions, DragListener, Gri
         else if (!recededByTap) { main.removeCallbacks(comeBack); main.postDelayed(comeBack, RECEDE_HOLD_MS) }
         if (receded) return
         receded = true
-        hosts.forEach { h ->
-            if (h.visibility != View.VISIBLE || h.tag != null) return@forEach
+        hosts.forEachIndexed { i, h ->
+            // As Cortesia's line it has already stepped back; fainter still, it couldn't be found
+            if (h.visibility != View.VISIBLE || h.tag != null || moves.getOrNull(i)?.thin == true) return@forEachIndexed
             h.animate().cancel()
             h.animate().alpha(0.22f).scaleX(0.95f).scaleY(0.95f).setStartDelay(0).setDuration(240).setInterpolator(Curves.OPEN).start()
         }
@@ -2132,6 +2133,11 @@ class TaskbarService : AccessibilityService(), CapsuleActions, DragListener, Gri
                 val (_, nearStart) = restingEdge(host)
                 capsule.leanTo(if (!m.thin) 0f else if (nearStart) -1f else 1f)
                 val trim = Prefs.presence(this) == Presence.TRIM || buio
+                if (receded && host.visibility == View.VISIBLE && host.tag == null) {
+                    host.animate().cancel()
+                    val f = if (m.thin) 1f else 0.22f; val k = if (m.thin) 1f else 0.95f
+                    host.animate().alpha(f).scaleX(k).scaleY(k).setStartDelay(0).setDuration(240).setInterpolator(Curves.OPEN).start()
+                }
                 if (m.thin) capsule.setResting(true) else if (!trim || hubInFull()) capsule.setResting(false)
                 giveTouches(i)
             }
