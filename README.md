@@ -28,6 +28,14 @@ A taskbar for the Galaxy Z Fold 8 Ultra's main screen that works with any launch
 - **Adaptive pill:** the active-app light reads the glass beneath it and takes the tone that stands out, ringed in the opposite tone. It sits centred in its own 9dp strip beneath the icon, ring and glow included, so it clears the icon and the bar's rim whether the bar lies flat or stands upright.
 - **Membrana switching:** the app arrives as a membrane whose edges bow against their own speed and snap taut.
 
+## Cortesia (28 Dec 2026)
+
+A courtesy: the step aside that lets someone pass. When the bar's place lies over one of an app's buttons, that half slides along its edge to the nearest clear stretch, 8 dp from the button, keeping to its own side of the crease and clear of the other half. With nowhere in reach (two fifths of the screen) it shrinks to its line of trim, against the edge, and the button beneath answers its own touches; touch the line and the bar opens for a few seconds. Once the way has been clear for about a second it goes home. The saved place is never changed.
+
+It asks each thing on the screen only where it is, whether it can be seen or tapped, and whether it scrolls: never its words (a unit test holds `Cortesia.kt` to that). A list with more to scroll never moves the bar; its last rows do, when no part of one is left to touch. During a full-screen video nothing slides. It applies to Always, Recede and Trim, over apps on the main screen, and can be switched off under Showing the bar.
+
+Known limits: a web page's fixed buttons can't be told from the page that scrolls behind them; a game or a drawing that tells Android nothing about its buttons is not seen; before Android 13 the line can't hand its touches over.
+
 ## Buio in sala (5 Dec 2026)
 
 When an app plays a video full screen (it has hidden the status bar, fills the screen and its media session is playing), the bar sinks into its line of trim and the trim dims slowly, as the lights go down for the film. Pause the video and it comes back at once. Swipe up where it sits, or touch the trim, and it wakes; untouched for a few seconds while the film plays on, it sinks again. A swipe that brings back Android's own bars lifts it too, until they hide again. A tab dims with it. Hide already keeps the bar out of the picture, so the dark applies to Always, Recede and Trim. It uses the notification access that now playing and Spia use, and can be switched off under Showing the bar.
@@ -78,7 +86,7 @@ The **Build APK** workflow runs on every push. Open the latest green run under *
 
 ## Why an accessibility service
 
-It is the only way an ordinary app can draw over every other app, know which app is on screen and ask for split screen. The service listens for window changes only. It does not read text or content inside apps. (Spia's lamps come from notification access, a separate permission you grant in Settings.)
+It is the only way an ordinary app can draw over every other app, know which app is on screen and ask for split screen. The service listens for window changes, and over an app for scrolls and changes, so Cortesia can read where the buttons along the bar's edge sit. It does not read text, or what a button says. (Spia's lamps come from notification access, a separate permission you grant in Settings.)
 
 ## Limits
 

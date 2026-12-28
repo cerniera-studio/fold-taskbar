@@ -231,6 +231,30 @@ class Capsule(
     private var rest = 0f
     private var restAnim: android.animation.ValueAnimator? = null
     val resting get() = rest > 0.5f
+    /** Where it is going, whatever the animation has reached: the line answers touches by this (Cortesia). */
+    var atRest = false; private set
+    /** Told when the bar becomes its line or wakes from it. */
+    var onRest: (() -> Unit)? = null
+
+    /**
+     * Cortesia (28 Dec 2026): resting as the line because an app's button lies beneath. The line slips from
+     * the middle of the glass to the edge the bar rests against, so it never strikes through the button, and
+     * Lume waits with the icons. -1 the top or left side of the glass, 1 the other, 0 the middle.
+     */
+    private var lean = 0f
+    private var leanTo = 0f
+    private var leanAnim: android.animation.ValueAnimator? = null
+    fun leanTo(side: Float) {
+        if (side == leanTo) return
+        leanTo = side
+        leanAnim?.cancel()
+        leanAnim = android.animation.ValueAnimator.ofFloat(lean, side).apply {
+            duration = 360; interpolator = Curves.OPEN
+            addUpdateListener { lean = it.animatedValue as Float; glass.invalidateSelf(); invalidate() }
+            start()
+        }
+        if (atRest) lume?.let { v -> v.animate().cancel(); v.animate().alpha(if (side != 0f) 0f else 1f).setStartDelay(0).setDuration(220).start() }
+    }
 
     /** Every icon, handle and pair in the capsule, in order. */
     private fun items(): List<View> = (0 until childCount).map { getChildAt(it) }.filter { it !in dividers }
@@ -243,12 +267,13 @@ class Capsule(
      */
     fun setResting(on: Boolean, x: Float = Float.NaN, y: Float = Float.NaN) {
         val target = if (on) 1f else 0f
+        if (atRest != on) { atRest = on; onRest?.invoke() }
         if (rest == target && restAnim?.isRunning != true) return
         restAnim?.cancel()
         val loc = IntArray(2).also { getLocationOnScreen(it) }
         val along = if (vertical) (if (y.isNaN()) height / 2f else y - loc[1]) else (if (x.isNaN()) width / 2f else x - loc[0])
         // Lume stays in the trim while the bar rests: a moment may still call it out
-        items().filter { it !is LumeView }.forEach { v ->
+        items().filter { it !is LumeView || (on && leanTo != 0f) || (!on && it.alpha < 1f) }.forEach { v ->
             val c = if (vertical) v.top + v.height / 2f else v.left + v.width / 2f
             val d = kotlin.math.abs(c - along) / context.dp(iconDp)
             v.animate().cancel()
@@ -443,8 +468,8 @@ class Capsule(
             // Trim: at rest the capsule narrows to a fine line of trim along its length
             if (rest > 0f) {
                 val thin = context.dp(5).toFloat()
-                if (vertical) { val cx = r.centerX(); val half = (r.width() / 2f) + (thin / 2f - r.width() / 2f) * rest; r.left = cx - half; r.right = cx + half; val inset = r.height() * 0.18f * rest; r.top += inset; r.bottom -= inset }
-                else { val cy = r.centerY(); val half = (r.height() / 2f) + (thin / 2f - r.height() / 2f) * rest; r.top = cy - half; r.bottom = cy + half; val inset = r.width() * 0.18f * rest; r.left += inset; r.right -= inset }
+                if (vertical) { val cx = r.centerX(); val half = (r.width() / 2f) + (thin / 2f - r.width() / 2f) * rest; r.left = cx - half; r.right = cx + half; val inset = r.height() * 0.18f * rest; r.top += inset; r.bottom -= inset; r.offset(lean * rest * (b.width() / 2f - thin / 2f - context.dp(1)), 0f) }
+                else { val cy = r.centerY(); val half = (r.height() / 2f) + (thin / 2f - r.height() / 2f) * rest; r.top = cy - half; r.bottom = cy + half; val inset = r.width() * 0.18f * rest; r.left += inset; r.right -= inset; r.offset(0f, lean * rest * (b.height() / 2f - thin / 2f - context.dp(1))) }
             }
             val radius = cornerFor(r.width(), r.height())
             val x1 = if (vertical) r.left else r.right
@@ -753,6 +778,8 @@ class Capsule(
                 lp.bottomMargin = context.dp(LIGHT_STRIP_DP / 2f)
             v.layoutParams = lp
             addView(v)
+            // New icons on a bar that is resting stay in the trim with the rest, until a touch wakes it
+            if (atRest && v !in dividers && (v !is LumeView || leanTo != 0f)) { v.alpha = 0f; v.scaleX = 0.55f; v.scaleY = 0.55f }
         }
         post { paint(fills, inks, edges, glows) }
     }

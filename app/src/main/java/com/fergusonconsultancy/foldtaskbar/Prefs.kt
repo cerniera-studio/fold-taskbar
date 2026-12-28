@@ -281,6 +281,11 @@ object Prefs {
     fun setBuio(c: Context, v: Boolean) = of(c).edit().putBoolean(BUIO, v).apply()
     const val BUIO = "buio_in_sala"
 
+    /** Cortesia (28 Dec 2026): the bar slides along its edge, or shrinks to its line, rather than cover an app's button. */
+    fun cortesia(c: Context) = of(c).getBoolean(CORTESIA, true)
+    fun setCortesia(c: Context, v: Boolean) = of(c).edit().putBoolean(CORTESIA, v).apply()
+    const val CORTESIA = "cortesia"
+
     /** Cucitura (18 Dec 2026): while something plays, a finger along the crease turns the volume or scrubs. */
     fun cucitura(c: Context) = of(c).getBoolean(CUCITURA, true)
     fun setCucitura(c: Context, v: Boolean) = of(c).edit().putBoolean(CUCITURA, v).apply()

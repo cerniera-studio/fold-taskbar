@@ -1,7 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Window events only by default: which app is on screen and whether the keyboard is up.
-     Scroll events are added at run time only while the Recede presence is chosen. It never
-     reads text or content inside apps. The screenshot permission reads the colours around the
+     Scroll events are added at run time only while the Recede presence is chosen, or Cortesia has
+     a bar to seat. Cortesia (28 Dec 2026) also listens, over an app on the main screen, for something
+     in it having changed, and then reads where the buttons along the bar's edge are. It never
+     reads text or what a button says. The screenshot permission reads the colours around the
      bar, and pictures each app for the switching animations; those pictures stay in the app's
      private storage, are never kept for secure screens, and are never sent anywhere. Gestures are
      performed only to repeat your own tap or flick when it lands on the crease while something
