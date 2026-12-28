@@ -17,15 +17,11 @@ opens() { local t x got=""; for t in 1 2 3; do home; x=$(px "$L+$3*$D"); adb she
     echo "tapped $x: $(front)"; [ -n "$(front | grep "$2")" ] && { got=yes; break; }; done; ok "$1" "$got"; }
 opens "a tap on the first icon opens it (the control)" com.android.settings "(24+56.3+22)"
 opens "a tap in the gap before the fifth icon opens it" deskclock "(24+5*56.3-4)"
-# Whether the grid is up, from the screen itself: its window is always there, so counting windows says nothing
-grid() { python3 - "$1" "$2" <<'PY'
-import sys; from PIL import Image, ImageChops
-a,b=(Image.open(f).convert('L').crop((60,950,760,1380)) for f in sys.argv[1:3])
-h=ImageChops.difference(a,b).histogram(); share=sum(h[25:])/sum(h); print("changed: %.2f"%share, file=sys.stderr); print("yes" if share>.5 else "")
-PY
-}
-got=""; for t in 1 2 3; do home; adb exec-out screencap -p > shots/13-reach-before.png; adb shell input tap $(px "$L+(10+5)*$D") $(px "($T+$BB)/2"); sleep 4
-  adb exec-out screencap -p > shots/13a-reach-grid.png; got=$(grid shots/13-reach-before.png shots/13a-reach-grid.png); [ -n "$got" ] && break; done
+# Whether the grid is up, in its own words: from the screen, a dark grid over a wallpaper the emulator hadn't drawn
+# looked like nothing at all (28 Dec 2026)
+grid() { adb logcat -c; adb shell am broadcast -a $PKG.SHOWCASE -p $PKG --es drawer stand >/dev/null; sleep 1; adb logcat -d -s FoldTaskbar:I | grep -o '"open":true'; }
+got=""; for t in 1 2 3; do home; adb shell input tap $(px "$L+(10+5)*$D") $(px "($T+$BB)/2"); sleep 4
+  adb exec-out screencap -p > shots/13a-reach-grid.png; got=$(grid); echo "grid: ${got:-closed}"; [ -n "$got" ] && break; done
 ok "a tap at the end of the bar opens the grid" "$got"
 adb shell am broadcast -a $PKG.SHOWCASE -p $PKG --es drawer close >/dev/null; sleep 2
 # Beside the grip: hold in the end of the second half, then slide it up the screen. It has to come along, the first half stay

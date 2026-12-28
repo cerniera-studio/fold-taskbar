@@ -46,6 +46,9 @@ class TaskbarService : AccessibilityService(), CapsuleActions, DragListener, Gri
     private val main = Handler(Looper.getMainLooper())
     private val worker = HandlerThread("taskbar-scan").apply { start() }
     private val bg = Handler(worker.looper)
+    /** Cortesia looks from here, so an app slow to answer never holds up the reading of the screen. */
+    private val looker = HandlerThread("taskbar-cortesia").apply { start() }
+    private val eyes = Handler(looker.looper)
 
     private val capsules = mutableListOf<Capsule>()
     private val hosts = mutableListOf<BarHost>()
@@ -283,6 +286,7 @@ class TaskbarService : AccessibilityService(), CapsuleActions, DragListener, Gri
         removeTab()
         closePanels()
         worker.quitSafely()
+        looker.quitSafely()
         super.onDestroy()
     }
 
@@ -346,8 +350,28 @@ class TaskbarService : AccessibilityService(), CapsuleActions, DragListener, Gri
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
         // Scrolls are only listened for when the bar's presence is Recede, and never rescan the screen
         if (event?.eventType == AccessibilityEvent.TYPE_VIEW_SCROLLED) {
-            if (event.packageName?.toString() == onScreen.firstOrNull()) main.post { recede() }
+            if (event.packageName?.toString() == onScreen.firstOrNull()) main.post { recede(); lookSoon(LOOK_SCROLLED_MS) }
             return
+        }
+        // Cortesia: something in the app has moved, come or gone. Only that it did is used, never what.
+        // A change of words alone (a clock, a timer) moves no button and is passed over
+        if (event?.eventType == AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED) {
+            val what = event.contentChangeTypes
+            val wordsOnly = what != 0 && what and (AccessibilityEvent.CONTENT_CHANGE_TYPE_TEXT or
+                AccessibilityEvent.CONTENT_CHANGE_TYPE_CONTENT_DESCRIPTION or AccessibilityEvent.CONTENT_CHANGE_TYPE_STATE_DESCRIPTION).inv() == 0
+            // A busy app says so many times a second: heard as one
+            if (!wordsOnly && !stirred && event.packageName?.toString() in onScreen) { stirred = true; main.postDelayed(settled, 100) }
+            return
+        }
+        // Home says so itself, sooner and surer than its window can be read: whatever step aside was being kept ends now
+        // Only the home screen itself opening counts: a launcher also reports its own panes changing, out of sight
+        if (event?.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED && event.contentChangeTypes == 0 &&
+            "${event.packageName}/${event.className}" in homeScreens && onScreen.firstOrNull() != criedHome) {
+            homeSaidAt = SystemClock.uptimeMillis(); leftBehind = onScreen.firstOrNull()
+            if (moves.any { !it.still }) step(hosts.map { CortesiaRules.Move() })
+        } else if (event?.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED && event.packageName?.toString() == leftBehind) {
+            // The same app come back, by its own word too
+            homeSaidAt = 0L; leftBehind = null
         }
         scheduleScan()
     }
@@ -386,8 +410,9 @@ class TaskbarService : AccessibilityService(), CapsuleActions, DragListener, Gri
         else if (!recededByTap) { main.removeCallbacks(comeBack); main.postDelayed(comeBack, RECEDE_HOLD_MS) }
         if (receded) return
         receded = true
-        hosts.forEach { h ->
-            if (h.visibility != View.VISIBLE || h.tag != null) return@forEach
+        hosts.forEachIndexed { i, h ->
+            // As Cortesia's line it has already stepped back; fainter still, it couldn't be found
+            if (h.visibility != View.VISIBLE || h.tag != null || moves.getOrNull(i)?.thin == true) return@forEachIndexed
             h.animate().cancel()
             h.animate().alpha(0.22f).scaleX(0.95f).scaleY(0.95f).setStartDelay(0).setDuration(240).setInterpolator(Curves.OPEN).start()
         }
@@ -406,16 +431,26 @@ class TaskbarService : AccessibilityService(), CapsuleActions, DragListener, Gri
         }
     }
 
-    /** Listens for scrolls only while the presence is Recede, so no other presence pays for them. */
+    /**
+     * Listens for scrolls only while the presence is Recede, and for scrolls and changes inside the app only
+     * while Cortesia has a bar to seat there, so nothing else pays for them.
+     */
     private fun listenForScrolls() {
-        val info = serviceInfo ?: return
-        val want = Prefs.presence(this) == Presence.RECEDE
-        val has = info.eventTypes and AccessibilityEvent.TYPE_VIEW_SCROLLED != 0
-        if (want == has) return
-        info.eventTypes = if (want) info.eventTypes or AccessibilityEvent.TYPE_VIEW_SCROLLED else info.eventTypes and AccessibilityEvent.TYPE_VIEW_SCROLLED.inv()
-        serviceInfo = info
-        if (!want) returnFromRecede(gentle = false)
+        val recedes = Prefs.presence(this) == Presence.RECEDE
+        // Asked for once and kept while the main screen is in use, not app by app: telling Android afresh each time
+        // an app came or went is a change to the whole phone's accessibility, and costs far more than it saves
+        val courteous = Prefs.cortesia(this) && !Prefs.autoHide(this) && isMainScreen() && !locked()
+        val want = (if (recedes || courteous) AccessibilityEvent.TYPE_VIEW_SCROLLED else 0) or
+            (if (courteous) AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED else 0)
+        if (want != listening) {
+            val info = serviceInfo ?: return
+            info.eventTypes = (info.eventTypes and (AccessibilityEvent.TYPE_VIEW_SCROLLED or AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED).inv()) or want
+            serviceInfo = info
+            listening = want
+        }
+        if (!recedes) returnFromRecede(gentle = false)
     }
+    private var listening = -1
 
     private val keyboardWatch = Runnable { scheduleScan() }
     private val scan = Runnable {
@@ -545,6 +580,8 @@ class TaskbarService : AccessibilityService(), CapsuleActions, DragListener, Gri
         // Nothing readable in front, and nothing seen yet: it is almost always the home screen,
         // which used to leave the bar hidden until the first app was opened
         if (found.isEmpty() && unreadableFront && onScreen.isEmpty()) homes.firstOrNull()?.let { found.add(it) }
+        // Whether the app in front was read this time, or only remembered from before (Cortesia)
+        unsure = if (unreadableFront || found.isEmpty()) unsure + 1 else 0
         if (found.isNotEmpty()) {
             val changed = found.first() != onScreen.firstOrNull()
             if (changed) markUsed()
@@ -556,7 +593,10 @@ class TaskbarService : AccessibilityService(), CapsuleActions, DragListener, Gri
     private fun homePackages(): Set<String> =
         packageManager.queryIntentActivities(
             Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME), PackageManager.MATCH_ALL
-        ).map { it.activityInfo.packageName }.toSet()
+        ).also { all -> homeScreens = all.flatMap { r -> listOfNotNull(r.activityInfo.name, r.activityInfo.targetActivity).map { "${r.activityInfo.packageName}/$it" } }.toSet() }
+            .map { it.activityInfo.packageName }.toSet()
+    /** The home screens themselves, package and activity. */
+    @Volatile private var homeScreens: Set<String> = emptySet()
 
     /**
      * Asks the display itself, not this service's copy of its size, which can lag the
@@ -662,6 +702,8 @@ class TaskbarService : AccessibilityService(), CapsuleActions, DragListener, Gri
         buioSince = 0L
         main.removeCallbacks(buioRecheck)
         cucitura?.drop()
+        forgetCourtesy()
+        listenForScrolls()
     }
 
     private fun shouldShow(): Boolean {
@@ -815,6 +857,7 @@ class TaskbarService : AccessibilityService(), CapsuleActions, DragListener, Gri
         if (autoHidden) showStrips() else removeStrips()
         setBarOn(true)
         checkCucitura()
+        beCourteous()
     }
 
     private fun keyboardHidesBar(): Boolean {
@@ -1162,7 +1205,7 @@ class TaskbarService : AccessibilityService(), CapsuleActions, DragListener, Gri
             capsules.forEach { it.setDark(false) }
             tab?.animate()?.alpha(1f)?.setStartDelay(0)?.setDuration(220)?.setInterpolator(Curves.OPEN)?.start()
             // The lights come up: the bar returns as its presence has it (Trim rests again later)
-            if (Prefs.presence(this) == Presence.TRIM && !hubInFull()) scheduleRest()
+            if ((Prefs.presence(this) == Presence.TRIM || moves.any { it.thin }) && !hubInFull()) scheduleRest()
             else { main.removeCallbacks(restNow); capsules.forEach { it.setResting(false) } }
         }
     }
@@ -1541,6 +1584,8 @@ class TaskbarService : AccessibilityService(), CapsuleActions, DragListener, Gri
         if (show) {
             host.tag = null
             host.visibility = View.VISIBLE
+            // What was said to a window out of view may not have been heard
+            host.post { giveTouches(hosts.indexOf(host), again = true) }
             if (entering) {
                 entrance(host)
             } else if (toward != null) {
@@ -1589,11 +1634,13 @@ class TaskbarService : AccessibilityService(), CapsuleActions, DragListener, Gri
         repeat(count) { i ->
             val capsule = Capsule(this, apps, finish, iconDp, this)
             capsule.vertical = spotFor(shape, i).vertical
+            capsule.onRest = { giveTouches(capsules.indexOf(capsule)) }
             val host = BarHost(this, this).apply { visibility = View.GONE; addView(capsule) }
             // Keep each capsule centred on its spot as icons come and go
             host.addOnLayoutChangeListener { v, l, t, r, b, ol, ot, or_, ob ->
                 val i = hosts.indexOf(v)
-                if ((r - l != or_ - ol || b - t != ob - ot) && !(v as BarHost).dragging && i !in settling) place(i)
+                if ((r - l != or_ - ol || b - t != ob - ot) && !(v as BarHost).dragging && i !in settling) { place(i); main.removeCallbacks(reseat); main.post(reseat) }
+                if (r - l != or_ - ol || b - t != ob - ot) v.post { giveTouches(hosts.indexOf(v), again = true) }
             }
             // Watches touches outside it, for the infinite holding time
             add(host, params(Gravity.TOP or Gravity.START, 0, 0, watchOutside = true))
@@ -1643,16 +1690,31 @@ class TaskbarService : AccessibilityService(), CapsuleActions, DragListener, Gri
 
     private fun spotFor(shape: Shape, i: Int) = Prefs.spot(this, shape, i) ?: defaultSpot(shape, i)
 
-    /** Puts capsule [i] on its saved spot, kept fully on screen. */
-    private fun place(i: Int) {
-        val host = hosts.getOrNull(i) ?: return
-        val lp = host.layoutParams as? WindowManager.LayoutParams ?: return
+    /** Where capsule [i]'s window sits on its saved spot, kept fully on screen. */
+    private fun ownSeat(i: Int, host: View): Pair<Int, Int> {
         val s = screen()
         val spot = spotFor(Prefs.shape(this), i)
         val (w, h) = hostSize(host)
         val pad = dp(10)
-        val x = (spot.fx * s.width() - w / 2f).toInt().coerceIn(-pad, s.width() - w + pad)
-        var y = (spot.fy * s.height() - h / 2f).toInt().coerceIn(statusInset() - pad, s.height() - h + pad)
+        return (spot.fx * s.width() - w / 2f).toInt().coerceIn(-pad, s.width() - w + pad) to
+            (spot.fy * s.height() - h / 2f).toInt().coerceIn(statusInset() - pad, s.height() - h + pad)
+    }
+
+    /** The same, moved along its edge as Cortesia asks. */
+    private fun seat(i: Int, host: View): Pair<Int, Int> {
+        val (x, y) = ownSeat(i, host)
+        val along = moves.getOrNull(i)?.along ?: 0
+        return if (spotFor(Prefs.shape(this), i).vertical) x to y + along else x + along to y
+    }
+
+    /** Puts capsule [i] on its saved spot, or beside it while Cortesia has it stand aside. */
+    private fun place(i: Int) {
+        val host = hosts.getOrNull(i) ?: return
+        val lp = host.layoutParams as? WindowManager.LayoutParams ?: return
+        val (_, h) = hostSize(host)
+        val pad = dp(10)
+        val (x, y0) = seat(i, host)
+        var y = y0
         // Called back over a keyboard: it sits on the keyboard's top edge, not over the keys
         val kb = keyboardTop
         if (keyboardOverride && kb != null && y + h - pad > kb) y = (kb - h + pad).coerceAtLeast(statusInset() - pad)
@@ -1669,6 +1731,9 @@ class TaskbarService : AccessibilityService(), CapsuleActions, DragListener, Gri
         removeTicket()
         closePanels()
         main.removeCallbacks(autoHideNow)
+        // In the hand it is where the hand puts it
+        hosts.indexOf(host).let { i -> strolls.remove(i)?.let { it.removeAllListeners(); it.cancel(); settling -= i }
+            if (i in moves.indices) moves = moves.toMutableList().also { it[i] = CortesiaRules.Move() } }
         val lp = host.layoutParams as WindowManager.LayoutParams
         dragFrom = intArrayOf(lp.x, lp.y)
     }
@@ -1829,6 +1894,8 @@ class TaskbarService : AccessibilityService(), CapsuleActions, DragListener, Gri
     private fun restall(pkg: String?, arrived: Boolean) {
         EventLog.add(this, if (pkg != null) "Stallo: ${apps.entry(pkg)?.label ?: pkg}'s own place" else "Stallo: the usual place")
         val shape = Prefs.shape(this)
+        // Another place of its own: any stepping aside is worked out afresh from there
+        forgetCourtesy()
         hosts.forEachIndexed { i, host ->
             val spot = spotFor(shape, i)
             capsules.getOrNull(i)?.let { if (it.vertical != spot.vertical) it.vertical = spot.vertical }
@@ -1948,6 +2015,277 @@ class TaskbarService : AccessibilityService(), CapsuleActions, DragListener, Gri
             EventLog.add(this, "Stallo: kept for $label (from the menu)")
             main.removeCallbacks(applyNow); main.post(applyNow); Unit
         })
+    }
+
+    // ---- Cortesia (28 Dec 2026): the bar gives way to an app's buttons -----------------------------
+    // When the bar's place lies over one of the app's buttons, that half slides along its edge to the
+    // nearest clear stretch; with none in reach it shrinks to its line of trim, against the edge, and the
+    // button beneath answers its own touches. Once the way is clear it goes home. Cortesia.kt reads where
+    // the buttons are (never what they say), CortesiaRules.kt decides, and this seats the bar.
+    //
+    // It applies wherever the bar is in view over an app: Always, Recede and Trim. Not on the home screen,
+    // where the bar belongs in full, nor with Hide, which keeps it out of the way already. Saved places
+    // are never touched: a step aside is only ever an offset from them.
+
+    /** What each half is doing now, by its place in [hosts]. */
+    private var moves: List<CortesiaRules.Move> = emptyList()
+    private var beneath: List<CortesiaRules.Button> = emptyList()
+    private val strolls = HashMap<Int, ValueAnimator>()
+    private var touchedAt = 0L
+    private var lookedAt = 0L
+    private var lookAskedAt = 0L
+    private var lookGap = LOOK_GAP_MS
+    private var lookScene = ""
+    private var lookRound = 0
+    private var clearSince = 0L
+    /** The halves that have ever handed touches over: from then on their window's own have to be said each time it changes. */
+    private val gaveTouches = HashMap<View, android.graphics.Region>()
+
+    private fun cortesiaApplies(): Boolean {
+        val front = onScreen.firstOrNull() ?: return false
+        return Prefs.cortesia(this) && !Prefs.autoHide(this) && Prefs.collapsed(this) == null && front !in homes &&
+            front !in hidePackages && unsure < UNSURE_MOST && isMainScreen() && !locked()
+    }
+
+    /** Scans in a row that couldn't read what is in front. Remembered, it may be long gone: no step aside is kept on its account. */
+    @Volatile private var unsure = 0
+    private var homeSaidAt = 0L
+    /** An app that home once spoke over and that stayed all the same: over it, only what is read is believed. */
+    private var criedHome: String? = null
+    /** The app that was in front as home said so. Until it speaks again, or another is read, it isn't believed to be there. */
+    private var leftBehind: String? = null
+    private fun wentHome() = homeSaidAt > 0L && onScreen.firstOrNull() == leftBehind && SystemClock.uptimeMillis() - homeSaidAt < HOME_SAID_MS
+    /** Something in the app has changed since the last look was asked for. */
+    private var stirred = false
+    private val settled = Runnable { stirred = false; lookSoon() }
+
+    /**
+     * While the bar stands aside, or is a line, it makes sure of the screen every so often, as it does for a
+     * keyboard. Android's word that an app has gone can be lost or late: the bar stayed a line on the home screen
+     * for up to twenty seconds, its touches still the app's (28 Dec 2026).
+     */
+    private val asideWatch = object : Runnable {
+        override fun run() {
+            if (!barOn || moves.none { !it.still }) return
+            scheduleScan()
+            main.postDelayed(this, ASIDE_WATCH_MS)
+        }
+    }
+
+    /** From apply(), whenever the bar has been laid out over what is on screen. */
+    private fun beCourteous() {
+        listenForScrolls()
+        if (!cortesiaApplies()) { main.removeCallbacks(lookNow); lookAskedAt = 0L; clearSince = 0L; beneath = emptyList(); step(hosts.map { CortesiaRules.Move() }); return }
+        val scene = "$onScreen|$onScreenBounds|$layoutKey|$buio"
+        if (criedHome != null && criedHome != onScreen.firstOrNull()) criedHome = null
+        if (homeSaidAt > 0L && !wentHome()) { if (onScreen.firstOrNull() == leftBehind) criedHome = leftBehind; homeSaidAt = 0L; leftBehind = null }
+        if (scene != lookScene) { lookScene = scene; lookGap = LOOK_GAP_MS }
+        lookSoon()
+    }
+
+    private val lookNow = Runnable { lookAround() }
+
+    /** Asks for a look once the app has held still for [after], no closer together than [lookGap]. */
+    private fun lookSoon(after: Long = LOOK_AFTER_MS, atOnce: Boolean = false) {
+        if (!barOn || !cortesiaApplies()) return
+        val now = SystemClock.uptimeMillis()
+        // Just gone home, by its own word: the app remembered as in front no longer is
+        if (wentHome()) { main.removeCallbacks(lookNow); main.postAtTime(lookNow, homeSaidAt + HOME_SAID_MS + after); return }
+        if (lookAskedAt == 0L) lookAskedAt = now
+        val still = if (now - lookAskedAt > LOOK_AT_LATEST_MS) now else now + after
+        val due = if (atOnce) now + after else maxOf(still, lookedAt + lookGap)
+        main.removeCallbacks(lookNow)
+        main.postAtTime(lookNow, due)
+    }
+
+    /** Each half at its own place, never where it has stepped to. Null until the bar has been laid out. */
+    private fun ownBars(): List<CortesiaRules.Bar>? {
+        if (hosts.isEmpty() || hosts.any { it.width <= 0 || it.height <= 0 }) return null
+        val s = screen(); val pad = dp(10); val rim = dp(6)
+        val shape = Prefs.shape(this)
+        return hosts.mapIndexed { i, h ->
+            val (x, y) = ownSeat(i, h)
+            val box = CortesiaRules.Box(x + pad, y + pad, x + h.width - pad, y + h.height - pad)
+            if (spotFor(shape, i).vertical) CortesiaRules.Bar(box, true, statusInset() + rim, s.height() - navInset() - rim)
+            else {
+                // The hinge pair's halves keep to their own side of the crease
+                val mid = s.width() / 2
+                val own = shape == Shape.PAIR && !creaseAcross()
+                CortesiaRules.Bar(box, false, if (own && box.l >= mid) mid + rim else rim, if (own && box.r <= mid) mid - rim else s.width() - rim)
+            }
+        }
+    }
+
+    private fun lookAround() {
+        lookAskedAt = 0L
+        // Under a keyboard or a panel the bar has its own manners; what it was doing holds until they go
+        if (!barOn || !cortesiaApplies() || wentHome() || keyboardTop != null || systemInFront || covered()) return
+        val bars = ownBars() ?: return
+        val s = screen()
+        // The whole stretch of each edge in use, and nothing beyond it
+        val near = bars.map { if (it.upright) CortesiaRules.Box(it.box.l, 0, it.box.r, s.height()) else CortesiaRules.Box(0, it.box.t, s.width(), it.box.b) }
+        val front = onScreen.firstOrNull()
+        val round = ++lookRound
+        val surface = dp(180)
+        lookedAt = SystemClock.uptimeMillis()
+        eyes.post {
+            val seen = runCatching { Cortesia.look(windows, near, surface) }.getOrNull() ?: return@post
+            main.post {
+                if (round != lookRound || wentHome() || front != onScreen.firstOrNull() || keyboardTop != null) return@post
+                // Cut short (an app still starting answers slowly), it may have missed the very button it stepped
+                // aside for: never a reason to go home, and always one to look again, for a still page says nothing more
+                if (!seen.whole) {
+                    lookGap = (lookGap * 8 / 5).coerceAtMost(LOOK_GAP_MOST_MS)
+                    lookSoon()
+                    if (seen.buttons.isEmpty()) return@post
+                }
+                beneath = seen.buttons
+                decide()
+            }
+        }
+    }
+
+    /** The bar changed length (an app joined it, a lamp lit): the same buttons, judged again. */
+    private val reseat = Runnable { if (barOn && !wentHome() && cortesiaApplies() && beneath.isNotEmpty()) decide() }
+
+    private fun handNear() = touchingBar || draggingBar || systemDragging || focused != null || drawer.isOpen || menuWindow != null ||
+        hosts.any { it.dragging } || settling.isNotEmpty() || SystemClock.uptimeMillis() - touchedAt < HAND_NEAR_MS
+
+    private fun decide() {
+        val bars = ownBars() ?: return
+        val was = hosts.indices.map { moves.getOrNull(it) ?: CortesiaRules.Move() }
+        val z = CortesiaRules.Sizes(gap = dp(8), target = dp(48), reach = (maxOf(screen().width(), screen().height()) * 0.4f).toInt())
+        // In the dark (Buio in sala) nothing may move across the film: the line alone, and the button its touches
+        val want = CortesiaRules.plan(bars, beneath, was, z, slide = !buio)
+        if (want == was) {
+            clearSince = 0L
+            lookGap = (lookGap * 8 / 5).coerceAtMost(LOOK_GAP_MOST_MS)
+            // The same step, but the button under the line may have moved
+            hosts.indices.forEach(::giveTouches)
+            return
+        }
+        lookGap = LOOK_GAP_MS
+        if (handNear()) { lookSoon(HAND_NEAR_MS / 2, atOnce = true); return }
+        val now = SystemClock.uptimeMillis()
+        if (want.indices.any { want[it].still && !was[it].still }) {
+            if (clearSince == 0L) clearSince = now
+            if (now - clearSince < HOME_AFTER_MS) { lookSoon(HOME_AFTER_MS - (now - clearSince) + 20, atOnce = true); return }
+        }
+        clearSince = 0L
+        step(want)
+    }
+
+    /** Seats each half as asked: along its edge on the landing curve, into its line, or home. */
+    private fun step(want: List<CortesiaRules.Move>) {
+        val was = moves
+        if (want == was) return
+        moves = want
+        main.removeCallbacks(asideWatch)
+        if (want.any { !it.still }) main.postDelayed(asideWatch, ASIDE_WATCH_MS)
+        want.forEachIndexed { i, m ->
+            val before = was.getOrNull(i) ?: CortesiaRules.Move()
+            if (m == before) return@forEachIndexed
+            val host = hosts.getOrNull(i) ?: return@forEachIndexed
+            val capsule = capsules.getOrNull(i) ?: return@forEachIndexed
+            if (m.along != before.along) {
+                if (host.visibility == View.VISIBLE && host.isAttachedToWindow && !host.dragging) stroll(i, host) else place(i)
+            }
+            if (m.thin != before.thin) {
+                val (_, nearStart) = restingEdge(host)
+                capsule.leanTo(if (!m.thin) 0f else if (nearStart) -1f else 1f)
+                val trim = Prefs.presence(this) == Presence.TRIM || buio
+                if (receded && host.visibility == View.VISIBLE && host.tag == null) {
+                    host.animate().cancel()
+                    val f = if (m.thin) 1f else 0.22f; val k = if (m.thin) 1f else 0.95f
+                    host.animate().alpha(f).scaleX(k).scaleY(k).setStartDelay(0).setDuration(240).setInterpolator(Curves.OPEN).start()
+                }
+                if (m.thin) capsule.setResting(true) else if (!trim || hubInFull()) capsule.setResting(false)
+                giveTouches(i)
+            }
+            val half = if (hosts.size < 2) "the bar" else if (i == 0) "the first half" else "the second half"
+            EventLog.add(this, "Cortesia: $half " + when {
+                m.thin -> "is its line, a button lies beneath and there is no room beside it"
+                m.along != 0 -> "slides ${(kotlin.math.abs(m.along) / resources.displayMetrics.density).toInt()} dp clear of a button"
+                else -> "goes home, the way is clear"
+            })
+        }
+        sampleSoon(STROLL_MS + 60)
+    }
+
+    private fun stroll(i: Int, host: BarHost) {
+        strolls.remove(i)?.let { it.removeAllListeners(); it.cancel() }
+        val lp = host.layoutParams as? WindowManager.LayoutParams ?: return
+        val fromX = lp.x; val fromY = lp.y
+        val (toX, toY) = seat(i, host)
+        settling += i
+        strolls[i] = ValueAnimator.ofFloat(0f, 1f).apply {
+            duration = STROLL_MS
+            interpolator = Curves.OPEN
+            addUpdateListener {
+                val t = it.animatedValue as Float
+                lp.x = (fromX + (toX - fromX) * t).toInt()
+                lp.y = (fromY + (toY - fromY) * t).toInt()
+                if (host.isAttachedToWindow) runCatching { wm.updateViewLayout(host, lp) }
+            }
+            doOnEnd { strolls.remove(i); settling -= i; place(i); giveTouches(i) }
+            start()
+        }
+    }
+
+    /**
+     * As a line over a button, the bar's window answers only where no button lies, and along the line itself
+     * against the edge: every other touch goes to the app. Awake, all of it is the bar's again.
+     */
+    private fun giveTouches(i: Int, again: Boolean = false) {
+        if (android.os.Build.VERSION.SDK_INT < 33) return
+        val host = hosts.getOrNull(i) ?: return
+        val capsule = capsules.getOrNull(i) ?: return
+        val surface = host.rootSurfaceControl ?: return
+        val lp = host.layoutParams as? WindowManager.LayoutParams ?: return
+        if (moves.getOrNull(i)?.thin != true || !capsule.atRest || host.width <= 0) {
+            // Given back in so many words, the whole window. "No region" (null) is not always passed on by Android,
+            // and the bar was left deaf where a button had once been (28 Dec 2026, the search test's taps)
+            if (host in gaveTouches && host.width > 0) tell(host, surface, android.graphics.Region(0, 0, host.width, host.height), again)
+            return
+        }
+        val pad = dp(10); val into = dp(6)
+        val w = host.width; val h = host.height
+        val glass = CortesiaRules.Box(pad, pad, w - pad, h - pad)
+        val (vertical, nearStart) = restingEdge(host)
+        // As long as the line is drawn, from a little inside the glass out past its rim, where no button is
+        val band = if (vertical) {
+            val end = pad + (glass.h * 0.18f).toInt()
+            if (nearStart) CortesiaRules.Box(0, end, pad + into, h - end) else CortesiaRules.Box(w - pad - into, end, w, h - end)
+        } else {
+            val end = pad + (glass.w * 0.18f).toInt()
+            if (nearStart) CortesiaRules.Box(end, 0, w - end, pad + into) else CortesiaRules.Box(end, h - pad - into, w - end, h)
+        }
+        val local = beneath.map { b -> CortesiaRules.Button(CortesiaRules.Box(b.box.l - lp.x, b.box.t - lp.y, b.box.r - lp.x, b.box.b - lp.y)) }
+        val region = android.graphics.Region()
+        CortesiaRules.touchable(glass, band, local).forEach { region.op(it.l, it.t, it.r, it.b, android.graphics.Region.Op.UNION) }
+        tell(host, surface, region, again)
+    }
+
+    /** Only when it differs from what was last said: each telling has Android go over every window on the screen. */
+    private fun tell(host: View, surface: android.view.AttachedSurfaceControl, region: android.graphics.Region, again: Boolean) {
+        if (!again && gaveTouches[host] == region) return
+        runCatching { surface.setTouchableRegion(region) }.onSuccess { gaveTouches[host] = region }
+    }
+
+    /** Gone for a fold, a lock or a new layout: no step aside is carried over. */
+    private fun forgetCourtesy() {
+        main.removeCallbacks(lookNow); main.removeCallbacks(reseat)
+        lookRound++
+        lookAskedAt = 0L; lookedAt = 0L; clearSince = 0L; lookScene = ""; lookGap = LOOK_GAP_MS
+        strolls.forEach { (i, a) -> a.removeAllListeners(); a.cancel(); settling -= i }
+        strolls.clear()
+        val was = moves
+        moves = emptyList(); beneath = emptyList()
+        was.forEachIndexed { i, m ->
+            if (!m.thin) return@forEachIndexed
+            capsules.getOrNull(i)?.let { it.leanTo(0f); if (Prefs.presence(this) != Presence.TRIM && !buio) it.setResting(false) }
+            giveTouches(i)
+        }
     }
 
     // ---- Collapsed to a tab -------------------------------------------------------
@@ -2429,6 +2767,7 @@ class TaskbarService : AccessibilityService(), CapsuleActions, DragListener, Gri
     private fun onBarTouched() {
         markUsed()
         removePeeks()
+        touchedAt = SystemClock.uptimeMillis()
         returnFromRecede(gentle = false)
         if (Prefs.autoHide(this) && revealed) scheduleAutoHide()
         scheduleRest()
@@ -2677,9 +3016,10 @@ class TaskbarService : AccessibilityService(), CapsuleActions, DragListener, Gri
 
     private fun removeBar() {
         removeStrips()
+        forgetCourtesy()
         if (::drawer.isInitialized) drawer.detach()
         if (::pour.isInitialized) pour.detach()
-        hosts.forEach(::remove); hosts.clear(); capsules.clear()
+        hosts.forEach(::remove); hosts.clear(); capsules.clear(); gaveTouches.clear()
     }
 
     private var heldSearch: AppDrawer.Held? = null
@@ -3129,16 +3469,16 @@ class TaskbarService : AccessibilityService(), CapsuleActions, DragListener, Gri
     private fun restIfTrim() {
         main.removeCallbacks(restNow)
         val trim = Prefs.presence(this) == Presence.TRIM || buio
-        if (!trim || hubInFull()) { capsules.forEach { it.setResting(false); it.setDark(false) }; return }
+        if ((!trim && moves.none { it.thin }) || hubInFull()) { capsules.forEach { it.setResting(false); it.setDark(false) }; return }
         if ((::drawer.isInitialized && drawer.isOpen) || menuWindow != null || focused != null || hosts.any { it.dragging }) {
             main.postDelayed(restNow, 1500); return
         }
-        capsules.forEach { it.setResting(true); it.setDark(buio) }
+        capsules.forEachIndexed { i, c -> c.setResting(trim || moves.getOrNull(i)?.thin == true); c.setDark(buio) }
     }
 
     private fun scheduleRest() {
         main.removeCallbacks(restNow)
-        if (Prefs.presence(this) == Presence.TRIM || buio) main.postDelayed(restNow, 3200)
+        if (Prefs.presence(this) == Presence.TRIM || buio || moves.any { it.thin }) main.postDelayed(restNow, 3200)
     }
 
     override fun isResting(host: BarHost) = capsules.getOrNull(hosts.indexOf(host))?.resting == true
@@ -3420,10 +3760,12 @@ class TaskbarService : AccessibilityService(), CapsuleActions, DragListener, Gri
         val spot = spotFor(Prefs.shape(this), 0)
         val host = hosts.firstOrNull()
         val (bw, bh) = host?.let { hostSize(it) } ?: (dp(Prefs.iconDp(this) + 42) to dp(Prefs.iconDp(this) + 42))
-        val cx = spot.fx * s.width()
+        // Where the bar stands, a step aside included (Cortesia)
+        val aside = moves.firstOrNull()?.along ?: 0
+        val cx = spot.fx * s.width() + (if (spot.vertical) 0 else aside)
         // Called back over a keyboard the bar sits on the keys, not on its own spot: the grid goes by where it is
         val raised = if (keyboardOverride && keyboardTop != null) (host?.layoutParams as? WindowManager.LayoutParams)?.y else null
-        val cy = raised?.let { it + bh / 2f } ?: (spot.fy * s.height())
+        val cy = raised?.let { it + bh / 2f } ?: (spot.fy * s.height() + (if (spot.vertical) aside else 0))
         val bar = android.graphics.RectF(cx - bw / 2f, cy - bh / 2f, cx + bw / 2f, cy + bh / 2f)
         val gap = dp(2).toFloat()   // the capsule's window already carries ~10 dp of clear space
         val margin = dp(12)
@@ -3492,6 +3834,8 @@ class TaskbarService : AccessibilityService(), CapsuleActions, DragListener, Gri
             hosts.forEach { h ->
                 val lp = h.layoutParams as? WindowManager.LayoutParams ?: return@forEach
                 runCatching { wm.removeViewImmediate(h); wm.addView(h, lp) }
+                // A new window under it: what was said to the old one went with it
+                if (h in gaveTouches) h.post { giveTouches(hosts.indexOf(h), again = true) }
             }
         } else pour.ensure()
     }
@@ -3543,6 +3887,25 @@ class TaskbarService : AccessibilityService(), CapsuleActions, DragListener, Gri
         const val TAB_DARK = 0.35f
         /** Longest the bar waits for Fold Motion to say its reveal is over. */
         const val COVER_FAILSAFE_MS = 2200L
+        /** Cortesia: how long the app must hold still before it is looked at, and after a scroll. */
+        const val LOOK_AFTER_MS = 260L
+        const val LOOK_SCROLLED_MS = 420L
+        /** An app that never holds still is looked at anyway after this. */
+        const val LOOK_AT_LATEST_MS = 900L
+        /** Between looks: short after a change, stretching to the longer while each finds the same. */
+        const val LOOK_GAP_MS = 400L
+        const val LOOK_GAP_MOST_MS = 2500L
+        /** The way must stay clear this long before the bar goes home, so a button that hides on a scroll never has it swaying. */
+        const val HOME_AFTER_MS = 900L
+        /** The bar never moves this soon after a touch on it: the next tap is already on its way. */
+        const val HAND_NEAR_MS = 1300L
+        const val STROLL_MS = 360L
+        /** While it stands aside, how often it makes sure the app is still there. */
+        const val ASIDE_WATCH_MS = 900L
+        /** Scans in a row that can't read what is in front before a step aside is given up. */
+        const val UNSURE_MOST = 2
+        /** After the home screen has said it is there, the longest the app remembered as in front is doubted: Android's list can run seconds behind. */
+        const val HOME_SAID_MS = 6000L
 
         @Volatile var running = false
         @Volatile var instance: TaskbarService? = null

@@ -161,6 +161,7 @@ class BarHost(context: Context, private val listener: DragListener) : FrameLayou
 /** Whether a point on screen falls on a Lume inside [v], with a little room around it. */
 private fun onLume(v: View, x: Float, y: Float): Boolean {
     if (v is LumeView) {
+        if (v.alpha < 0.5f) return false
         val loc = IntArray(2).also { v.getLocationOnScreen(it) }
         val pad = v.context.dp(6)
         return x >= loc[0] - pad && x <= loc[0] + v.width + pad && y >= loc[1] - pad && y <= loc[1] + v.height + pad
