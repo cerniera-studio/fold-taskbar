@@ -11,4 +11,4 @@ adb shell am start -W -n $PKG/.MainActivity --es shape PAIR --es pinned com.andr
 adb shell settings put secure enabled_accessibility_services $PKG/.TaskbarService; adb shell settings put secure accessibility_enabled 1; sleep 8
 adb shell settings put secure show_ime_with_hard_keyboard 1
 cp /dev/null shots/x
-bash .github/cortesia.sh; bash .github/search.sh; exit 0
+bash .github/cortesia.sh; exit 0

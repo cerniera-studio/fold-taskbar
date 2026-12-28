@@ -5,7 +5,7 @@
 set +e
 source .github/emu.sh
 PKG=com.fergusonconsultancy.foldtaskbar; ST=com.cerniera.stage; fails=0
-ok() { if [ -n "$2" ]; then echo "::notice::Cortesia: $1"; else echo "::error::Cortesia: $1: no"; fails=$((fails+1)); why; fi; }
+ok() { echo "DIAG $1"; adb logcat -d -v time -s FTDIAG:I | tail -45 | cut -c7-18,40-; if [ -n "$2" ]; then echo "::notice::Cortesia: $1"; else echo "::error::Cortesia: $1: no"; fails=$((fails+1)); why; fi; }
 why() { adb shell "run-as $PKG cat shared_prefs/fold_taskbar_log.xml" 2>/dev/null | tr -d '\r' | sed 's/&#10;/\n/g' | grep -iE "cortesia|recovered" | tail -12; bars; }
 shot() { alive "$1"; adb exec-out screencap -p > "shots/$1.png"; }
 page() { adb logcat -c; adb shell am start -W --activity-single-top -n $ST/.Stage --es page "$@" >/dev/null 2>&1; }
