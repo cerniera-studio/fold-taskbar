@@ -364,7 +364,9 @@ class TaskbarService : AccessibilityService(), CapsuleActions, DragListener, Gri
             return
         }
         // Home says so itself, sooner and surer than its window can be read: whatever step aside was being kept ends now
-        if (event?.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED && event.packageName?.toString() in homes) {
+        // Only the home screen itself opening counts: a launcher also reports its own panes changing, out of sight
+        if (event?.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED && event.contentChangeTypes == 0 &&
+            "${event.packageName}/${event.className}" in homeScreens && onScreen.firstOrNull() != criedHome) {
             homeSaidAt = SystemClock.uptimeMillis(); leftBehind = onScreen.firstOrNull()
             if (moves.any { !it.still }) step(hosts.map { CortesiaRules.Move() })
         } else if (event?.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED && event.packageName?.toString() == leftBehind) {
@@ -591,7 +593,10 @@ class TaskbarService : AccessibilityService(), CapsuleActions, DragListener, Gri
     private fun homePackages(): Set<String> =
         packageManager.queryIntentActivities(
             Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME), PackageManager.MATCH_ALL
-        ).map { it.activityInfo.packageName }.toSet()
+        ).also { all -> homeScreens = all.flatMap { r -> listOfNotNull(r.activityInfo.name, r.activityInfo.targetActivity).map { "${r.activityInfo.packageName}/$it" } }.toSet() }
+            .map { it.activityInfo.packageName }.toSet()
+    /** The home screens themselves, package and activity. */
+    @Volatile private var homeScreens: Set<String> = emptySet()
 
     /**
      * Asks the display itself, not this service's copy of its size, which can lag the
@@ -2045,6 +2050,8 @@ class TaskbarService : AccessibilityService(), CapsuleActions, DragListener, Gri
     /** Scans in a row that couldn't read what is in front. Remembered, it may be long gone: no step aside is kept on its account. */
     @Volatile private var unsure = 0
     private var homeSaidAt = 0L
+    /** An app that home once spoke over and that stayed all the same: over it, only what is read is believed. */
+    private var criedHome: String? = null
     /** The app that was in front as home said so. Until it speaks again, or another is read, it isn't believed to be there. */
     private var leftBehind: String? = null
     private fun wentHome() = homeSaidAt > 0L && onScreen.firstOrNull() == leftBehind && SystemClock.uptimeMillis() - homeSaidAt < HOME_SAID_MS
@@ -2070,6 +2077,8 @@ class TaskbarService : AccessibilityService(), CapsuleActions, DragListener, Gri
         listenForScrolls()
         if (!cortesiaApplies()) { main.removeCallbacks(lookNow); lookAskedAt = 0L; clearSince = 0L; beneath = emptyList(); step(hosts.map { CortesiaRules.Move() }); return }
         val scene = "$onScreen|$onScreenBounds|$layoutKey|$buio"
+        if (criedHome != null && criedHome != onScreen.firstOrNull()) criedHome = null
+        if (homeSaidAt > 0L && !wentHome()) { if (onScreen.firstOrNull() == leftBehind) criedHome = leftBehind; homeSaidAt = 0L; leftBehind = null }
         if (scene != lookScene) { lookScene = scene; lookGap = LOOK_GAP_MS }
         lookSoon()
     }
@@ -3896,7 +3905,7 @@ class TaskbarService : AccessibilityService(), CapsuleActions, DragListener, Gri
         /** Scans in a row that can't read what is in front before a step aside is given up. */
         const val UNSURE_MOST = 2
         /** After the home screen has said it is there, the longest the app remembered as in front is doubted: Android's list can run seconds behind. */
-        const val HOME_SAID_MS = 8000L
+        const val HOME_SAID_MS = 6000L
 
         @Volatile var running = false
         @Volatile var instance: TaskbarService? = null
