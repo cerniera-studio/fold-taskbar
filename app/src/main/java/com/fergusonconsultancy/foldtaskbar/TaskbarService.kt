@@ -365,8 +365,11 @@ class TaskbarService : AccessibilityService(), CapsuleActions, DragListener, Gri
         }
         // Home says so itself, sooner and surer than its window can be read: whatever step aside was being kept ends now
         if (event?.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED && event.packageName?.toString() in homes) {
-            homeSaidAt = SystemClock.uptimeMillis()
+            homeSaidAt = SystemClock.uptimeMillis(); leftBehind = onScreen.firstOrNull()
             if (moves.any { !it.still }) step(hosts.map { CortesiaRules.Move() })
+        } else if (event?.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED && event.packageName?.toString() == leftBehind) {
+            // The same app come back, by its own word too
+            homeSaidAt = 0L; leftBehind = null
         }
         scheduleScan()
     }
@@ -1577,7 +1580,7 @@ class TaskbarService : AccessibilityService(), CapsuleActions, DragListener, Gri
             host.tag = null
             host.visibility = View.VISIBLE
             // What was said to a window out of view may not have been heard
-            host.post { giveTouches(hosts.indexOf(host)) }
+            host.post { giveTouches(hosts.indexOf(host), again = true) }
             if (entering) {
                 entrance(host)
             } else if (toward != null) {
@@ -1632,7 +1635,7 @@ class TaskbarService : AccessibilityService(), CapsuleActions, DragListener, Gri
             host.addOnLayoutChangeListener { v, l, t, r, b, ol, ot, or_, ob ->
                 val i = hosts.indexOf(v)
                 if ((r - l != or_ - ol || b - t != ob - ot) && !(v as BarHost).dragging && i !in settling) { place(i); main.removeCallbacks(reseat); main.post(reseat) }
-                if (r - l != or_ - ol || b - t != ob - ot) v.post { giveTouches(hosts.indexOf(v)) }
+                if (r - l != or_ - ol || b - t != ob - ot) v.post { giveTouches(hosts.indexOf(v), again = true) }
             }
             // Watches touches outside it, for the infinite holding time
             add(host, params(Gravity.TOP or Gravity.START, 0, 0, watchOutside = true))
@@ -2031,7 +2034,7 @@ class TaskbarService : AccessibilityService(), CapsuleActions, DragListener, Gri
     private var lookRound = 0
     private var clearSince = 0L
     /** The halves that have ever handed touches over: from then on their window's own have to be said each time it changes. */
-    private val gaveTouches = mutableSetOf<View>()
+    private val gaveTouches = HashMap<View, android.graphics.Region>()
 
     private fun cortesiaApplies(): Boolean {
         val front = onScreen.firstOrNull() ?: return false
@@ -2042,6 +2045,9 @@ class TaskbarService : AccessibilityService(), CapsuleActions, DragListener, Gri
     /** Scans in a row that couldn't read what is in front. Remembered, it may be long gone: no step aside is kept on its account. */
     @Volatile private var unsure = 0
     private var homeSaidAt = 0L
+    /** The app that was in front as home said so. Until it speaks again, or another is read, it isn't believed to be there. */
+    private var leftBehind: String? = null
+    private fun wentHome() = homeSaidAt > 0L && onScreen.firstOrNull() == leftBehind && SystemClock.uptimeMillis() - homeSaidAt < HOME_SAID_MS
     /** Something in the app has changed since the last look was asked for. */
     private var stirred = false
     private val settled = Runnable { stirred = false; lookSoon() }
@@ -2075,7 +2081,7 @@ class TaskbarService : AccessibilityService(), CapsuleActions, DragListener, Gri
         if (!barOn || !cortesiaApplies()) return
         val now = SystemClock.uptimeMillis()
         // Just gone home, by its own word: the app remembered as in front no longer is
-        if (now - homeSaidAt < HOME_SAID_MS) { main.removeCallbacks(lookNow); main.postAtTime(lookNow, homeSaidAt + HOME_SAID_MS + after); return }
+        if (wentHome()) { main.removeCallbacks(lookNow); main.postAtTime(lookNow, homeSaidAt + HOME_SAID_MS + after); return }
         if (lookAskedAt == 0L) lookAskedAt = now
         val still = if (now - lookAskedAt > LOOK_AT_LATEST_MS) now else now + after
         val due = if (atOnce) now + after else maxOf(still, lookedAt + lookGap)
@@ -2104,7 +2110,7 @@ class TaskbarService : AccessibilityService(), CapsuleActions, DragListener, Gri
     private fun lookAround() {
         lookAskedAt = 0L
         // Under a keyboard or a panel the bar has its own manners; what it was doing holds until they go
-        if (!barOn || !cortesiaApplies() || keyboardTop != null || systemInFront || covered()) return
+        if (!barOn || !cortesiaApplies() || wentHome() || keyboardTop != null || systemInFront || covered()) return
         val bars = ownBars() ?: return
         val s = screen()
         // The whole stretch of each edge in use, and nothing beyond it
@@ -2116,7 +2122,7 @@ class TaskbarService : AccessibilityService(), CapsuleActions, DragListener, Gri
         eyes.post {
             val seen = runCatching { Cortesia.look(windows, near, surface) }.getOrNull() ?: return@post
             main.post {
-                if (round != lookRound || front != onScreen.firstOrNull() || keyboardTop != null) return@post
+                if (round != lookRound || wentHome() || front != onScreen.firstOrNull() || keyboardTop != null) return@post
                 // Cut short (an app still starting answers slowly), it may have missed the very button it stepped
                 // aside for: never a reason to go home, and always one to look again, for a still page says nothing more
                 if (!seen.whole) {
@@ -2131,7 +2137,7 @@ class TaskbarService : AccessibilityService(), CapsuleActions, DragListener, Gri
     }
 
     /** The bar changed length (an app joined it, a lamp lit): the same buttons, judged again. */
-    private val reseat = Runnable { if (barOn && cortesiaApplies() && beneath.isNotEmpty()) decide() }
+    private val reseat = Runnable { if (barOn && !wentHome() && cortesiaApplies() && beneath.isNotEmpty()) decide() }
 
     private fun handNear() = touchingBar || draggingBar || systemDragging || focused != null || drawer.isOpen || menuWindow != null ||
         hosts.any { it.dragging } || settling.isNotEmpty() || SystemClock.uptimeMillis() - touchedAt < HAND_NEAR_MS
@@ -2221,7 +2227,7 @@ class TaskbarService : AccessibilityService(), CapsuleActions, DragListener, Gri
      * As a line over a button, the bar's window answers only where no button lies, and along the line itself
      * against the edge: every other touch goes to the app. Awake, all of it is the bar's again.
      */
-    private fun giveTouches(i: Int) {
+    private fun giveTouches(i: Int, again: Boolean = false) {
         if (android.os.Build.VERSION.SDK_INT < 33) return
         val host = hosts.getOrNull(i) ?: return
         val capsule = capsules.getOrNull(i) ?: return
@@ -2230,11 +2236,9 @@ class TaskbarService : AccessibilityService(), CapsuleActions, DragListener, Gri
         if (moves.getOrNull(i)?.thin != true || !capsule.atRest || host.width <= 0) {
             // Given back in so many words, the whole window. "No region" (null) is not always passed on by Android,
             // and the bar was left deaf where a button had once been (28 Dec 2026, the search test's taps)
-            if (host in gaveTouches && host.width > 0)
-                runCatching { surface.setTouchableRegion(android.graphics.Region(0, 0, host.width, host.height)) }
+            if (host in gaveTouches && host.width > 0) tell(host, surface, android.graphics.Region(0, 0, host.width, host.height), again)
             return
         }
-        gaveTouches += host
         val pad = dp(10); val into = dp(6)
         val w = host.width; val h = host.height
         val glass = CortesiaRules.Box(pad, pad, w - pad, h - pad)
@@ -2250,7 +2254,13 @@ class TaskbarService : AccessibilityService(), CapsuleActions, DragListener, Gri
         val local = beneath.map { b -> CortesiaRules.Button(CortesiaRules.Box(b.box.l - lp.x, b.box.t - lp.y, b.box.r - lp.x, b.box.b - lp.y)) }
         val region = android.graphics.Region()
         CortesiaRules.touchable(glass, band, local).forEach { region.op(it.l, it.t, it.r, it.b, android.graphics.Region.Op.UNION) }
-        runCatching { surface.setTouchableRegion(region) }
+        tell(host, surface, region, again)
+    }
+
+    /** Only when it differs from what was last said: each telling has Android go over every window on the screen. */
+    private fun tell(host: View, surface: android.view.AttachedSurfaceControl, region: android.graphics.Region, again: Boolean) {
+        if (!again && gaveTouches[host] == region) return
+        runCatching { surface.setTouchableRegion(region) }.onSuccess { gaveTouches[host] = region }
     }
 
     /** Gone for a fold, a lock or a new layout: no step aside is carried over. */
@@ -3815,6 +3825,8 @@ class TaskbarService : AccessibilityService(), CapsuleActions, DragListener, Gri
             hosts.forEach { h ->
                 val lp = h.layoutParams as? WindowManager.LayoutParams ?: return@forEach
                 runCatching { wm.removeViewImmediate(h); wm.addView(h, lp) }
+                // A new window under it: what was said to the old one went with it
+                if (h in gaveTouches) h.post { giveTouches(hosts.indexOf(h), again = true) }
             }
         } else pour.ensure()
     }
@@ -3883,8 +3895,8 @@ class TaskbarService : AccessibilityService(), CapsuleActions, DragListener, Gri
         const val ASIDE_WATCH_MS = 900L
         /** Scans in a row that can't read what is in front before a step aside is given up. */
         const val UNSURE_MOST = 2
-        /** After the home screen has said it is there, how long nothing remembered is believed over it. */
-        const val HOME_SAID_MS = 1500L
+        /** After the home screen has said it is there, the longest the app remembered as in front is doubted: Android's list can run seconds behind. */
+        const val HOME_SAID_MS = 8000L
 
         @Volatile var running = false
         @Volatile var instance: TaskbarService? = null
