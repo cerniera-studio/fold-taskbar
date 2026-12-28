@@ -449,9 +449,7 @@ class TaskbarService : AccessibilityService(), CapsuleActions, DragListener, Gri
 
     private val keyboardWatch = Runnable { scheduleScan() }
     private val scan = Runnable {
-        val t0 = SystemClock.uptimeMillis()
-        android.util.Log.i("FTDIAG", "scan begins")
-        runCatching { scanWindows() }.also { android.util.Log.i("FTDIAG", "scan ${SystemClock.uptimeMillis() - t0} ms front=$onScreen unsure=$unsure kb=$keyboardTop at=$keyboardAt sys=$systemInFront") }.onFailure { EventLog.add(this, "Recovered from ${it.javaClass.simpleName} while reading the screen") }
+        runCatching { scanWindows() }.onFailure { EventLog.add(this, "Recovered from ${it.javaClass.simpleName} while reading the screen") }
         main.post(applyNow)
     }
     private val applyNow = Runnable {
@@ -2116,9 +2114,7 @@ class TaskbarService : AccessibilityService(), CapsuleActions, DragListener, Gri
         val surface = dp(180)
         lookedAt = SystemClock.uptimeMillis()
         eyes.post {
-            val t0 = SystemClock.uptimeMillis()
             val seen = runCatching { Cortesia.look(windows, near, surface) }.getOrNull() ?: return@post
-            android.util.Log.i("FTDIAG", "look ${SystemClock.uptimeMillis() - t0} ms ${seen.asked} asked ${seen.buttons.size} found whole=${seen.whole}")
             main.post {
                 if (round != lookRound || front != onScreen.firstOrNull() || keyboardTop != null) return@post
                 // Cut short (an app still starting answers slowly), it may have missed the very button it stepped

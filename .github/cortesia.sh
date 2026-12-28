@@ -5,7 +5,7 @@
 set +e
 source .github/emu.sh
 PKG=com.fergusonconsultancy.foldtaskbar; ST=com.cerniera.stage; fails=0
-ok() { echo "DIAG $1"; adb logcat -d -v time -s FTDIAG:I | tail -45 | cut -c7-18,40-; if [ -n "$2" ]; then echo "::notice::Cortesia: $1"; else echo "::error::Cortesia: $1: no"; fails=$((fails+1)); why; fi; }
+ok() { if [ -n "$2" ]; then echo "::notice::Cortesia: $1"; else echo "::error::Cortesia: $1: no"; fails=$((fails+1)); why; fi; }
 why() { adb shell "run-as $PKG cat shared_prefs/fold_taskbar_log.xml" 2>/dev/null | tr -d '\r' | sed 's/&#10;/\n/g' | grep -iE "cortesia|recovered" | tail -12; bars; }
 shot() { alive "$1"; adb exec-out screencap -p > "shots/$1.png"; }
 page() { adb logcat -c; adb shell am start -W --activity-single-top -n $ST/.Stage --es page "$@" >/dev/null 2>&1; }
@@ -59,7 +59,8 @@ ok "and its icons open apps" "$got"
 # 2b. Straight home from being a line, and home from an app whose keyboard had hidden the line: all of the glass is the bar's
 # (Six times, touched soon after: the bar once stayed a line for twenty seconds of home. Reading where it stands takes longer than that)
 home; FX=$(px "$L+(24+56.3+22)*$D"); FY=$(px "($T+$BB)/2"); went=0
-for n in 1 2 3 4 5 6; do page tabs --ei y $Y2; sleep 5; adb shell input keyevent KEYCODE_HOME; sleep 2.5; adb shell input tap $FX $FY; sleep 4
+for n in 1 2 3 4 5 6; do page tabs --ei y $Y2; sleep 5; adb shell input keyevent KEYCODE_HOME
+  for k in $(seq 1 12); do [ -n "$(front | grep -i launcher)" ] && break; sleep 0.5; done; sleep 2; adb shell input tap $FX $FY; sleep 4
   [ -n "$(front | grep com.android.settings)" ] && went=$((went+1)); done
 ok "home from a line, its icons open at the first touch ($went of 6)" "$([ $went -ge 5 ] && echo yes)"
 page tabs --ei y $Y2; sleep 5; got=""; adb shell input keyevent KEYCODE_HOME; sleep 4; settle
