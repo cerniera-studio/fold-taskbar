@@ -348,6 +348,8 @@ class TaskbarService : AccessibilityService(), CapsuleActions, DragListener, Gri
     // ---- Watching the screen ------------------------------------------------------
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
+        if (event != null && event.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED)
+            android.util.Log.i("FTDIAG", "state ${event.packageName}/${event.className} types=${event.contentChangeTypes} late=${SystemClock.uptimeMillis() - event.eventTime} front=${onScreen.firstOrNull()} said=$homeSaidAt cried=$criedHome moves=${moves.map { if (it.thin) "T" else "${it.along}" }}")
         // Scrolls are only listened for when the bar's presence is Recede, and never rescan the screen
         if (event?.eventType == AccessibilityEvent.TYPE_VIEW_SCROLLED) {
             if (event.packageName?.toString() == onScreen.firstOrNull()) main.post { recede(); lookSoon(LOOK_SCROLLED_MS) }
@@ -2179,6 +2181,7 @@ class TaskbarService : AccessibilityService(), CapsuleActions, DragListener, Gri
     private fun step(want: List<CortesiaRules.Move>) {
         val was = moves
         if (want == was) return
+        android.util.Log.i("FTDIAG", "step ${want.map { if (it.thin) "T" else "${it.along}" }} front=${onScreen.firstOrNull()} unsure=$unsure said=$homeSaidAt")
         moves = want
         main.removeCallbacks(asideWatch)
         if (want.any { !it.still }) main.postDelayed(asideWatch, ASIDE_WATCH_MS)
