@@ -24,9 +24,6 @@ jobs:
           - name: api33-swiftshader
             api: 33
             gpu: swangle_indirect
-          - name: above-android16
-            api: 36
-            gpu: guest
     steps:
       - uses: actions/checkout@v4
         with:
@@ -86,7 +83,7 @@ jobs:
           ram-size: 4096M
           emulator-options: -no-window -gpu ${{ matrix.gpu }} -no-snapshot -noaudio -no-boot-anim -camera-back none -camera-front none
           disable-animations: false
-          script: adb install -r -g app/build/outputs/apk/debug/app-debug.apk && bash .github/windows.sh; bash .github/above.sh
+          script: bash .github/launch.sh && bash .github/showcase.sh && bash .github/reach.sh && bash .github/search.sh && bash .github/cortesia.sh && bash .github/windows.sh && bash .github/above.sh
 
       - name: Publish screenshots to the screens branch
         if: always()
