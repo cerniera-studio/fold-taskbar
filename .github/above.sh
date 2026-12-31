@@ -15,6 +15,12 @@ for b in re.split(r'\n\s+\* Task\{', t)[1:]:
     if '$ST' in b.split('\n')[0]:
         m=re.search(r'mode=(\S+)', b.split('\n')[0]); r=re.search(r'mBounds=Rect\((-?\d+), (-?\d+) - (-?\d+), (-?\d+)\)', b)
         print(m.group(1) if m else 'none', *(r.groups() if r else ('0','0','0','0'))); break"; }
+# After the restart the home key can go unheard, and the launcher take a minute to come: asked for by name, and seen
+home() { local t; for t in $(seq 1 10); do
+    adb shell input keyevent KEYCODE_HOME; sleep 2; front | grep -qi launcher && break
+    adb shell am start -W -a android.intent.action.MAIN -c android.intent.category.HOME >/dev/null 2>&1; sleep 4
+    front | grep -qi launcher && break; echo "home, try $t: $(front)"; done; sleep 3; settle; }
+opt() { adb shell am start -W --activity-clear-top -n $PKG/.MainActivity --es presence $1 >/dev/null; sleep 2; }
 [ -f stage.apk ] && adb install -r stage.apk >/dev/null
 adb shell settings put secure enabled_accessibility_services "$SVC"; adb shell settings put secure accessibility_enabled 1
 adb shell wm density 280; adb shell wm size 1503x1568; sleep 5
@@ -45,7 +51,7 @@ landed() { local m l t r b t0; for t0 in 1 2 3 4 5; do read m l t r b <<< "$(sta
 adb shell am force-stop $ST
 open_above 16a-above-menu || ok "the hold menu opens" ""
 ok "a fresh app lands just above the bar" "$(landed)"; shot 16b-above-open
-log | grep -i "above the bar" | tail -2
+log | grep -i "above the bar" | tail -2; front
 ok "the log says it is clear of the bar" "$(log | grep 'Above the bar' | tail -1 | grep -o 'clear of the bar')"
 # In apps is Trim: over an app the bar would be a line by now. Left alone, its glass is still whole
 sleep 7; settle; shot 16c-above-in-full
@@ -55,7 +61,8 @@ read m l t r b <<< "$(stage)"; ok "it stays above the bar when it opens another 
 adb shell input tap 750 $((TOP-90)); sleep 2; ok "a button at its foot takes its touch" "$(adb logcat -d -s Stage:I | grep -o 'tapped tab' | head -1)"; shot 16d-above-foot
 
 # The app already open, filling the screen: held in the bar, it comes back above it
-adb shell am force-stop $ST; adb shell am start -W --windowingMode 1 -n $ST/.Stage >/dev/null; sleep 7; settle
+# (Always, for this one: over an app a bar at rest as a line takes the first touch to wake)
+adb shell am force-stop $ST; opt ALWAYS; adb shell am start -W --windowingMode 1 -n $ST/.Stage >/dev/null; sleep 7; settle
 open_above 16e-above-menu-over-app || ok "the hold menu opens over the app" ""
 ok "an app already filling the screen comes back above the bar" "$(landed)"; shot 16f-above-reopened
 
