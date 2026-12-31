@@ -93,6 +93,7 @@ class MainActivity : Activity() {
         // Tests, debug builds only (4 Dec 2026): "shape=CAPSULE" or "PAIR", and "pinned=a,b,c" for the studio site's pictures
         if ((applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0) {
             intent?.getStringExtra("shape")?.let { n -> Shape.entries.find { it.name == n }?.let { Prefs.setShape(this, it) } }
+            intent?.getStringExtra("presence")?.let { n -> Presence.entries.find { it.name == n }?.let { Prefs.setPresence(this, it) } }
             intent?.getStringExtra("pinned")?.let { Prefs.setPinnedForTest(this, it.split(',').filter { p -> p.isNotBlank() }) }
         }
         window.statusBarColor = Kit.GROUND
@@ -816,6 +817,7 @@ class MainActivity : Activity() {
             "Moving the bar" to "Hold the grid button or the grip and slide. Let go near an edge and it docks, upright on the sides. Near the crease it centres on it. Throw it mostly off the screen to collapse it to a tab.",
             "Finding an app" to "Tap the grid button, then Search apps. The first letters of any word will do, or initials, and a slip of the finger is forgiven. Enter opens the first one.",
             "Split screen and pop-ups" to "Press an app and slide it out of the bar for a split screen, or to the centre for a pop-up. In the grid, hold, then slide.",
+            "Above the bar" to "Hold an app and choose Open above the bar: it opens in a window that stops just short of the bar, so nothing sits under it, and the bar stays in full while you are there. With the bar at the top or a side, the menu says below or beside. Some apps may refuse and fill the screen as usual.",
             "Only in this app" to "Move the bar, collapse it or change In apps while an app is in front, and a small plaque beside the bar offers Only in that app for a few seconds. Tap it and that place and choice are kept for that app: the bar goes back there each time it comes forward, and everywhere else it is where it usually is. Changes made in that app afterwards stay its own. Hold the grid button for Only in this app at any time, or Back to usual place. The home screen always has the usual place.",
             "Cortesia" to "If the bar lies over one of an app's buttons, it steps aside by itself and goes back once the way is clear. Where buttons run the whole width, it waits as a thin line against the edge: touch the line and the bar opens, touch a button and the app gets it. Things that scroll never move the bar, because you can scroll them clear.",
             "Buio in sala" to "While a video plays full screen the bar is a faint line of trim. Pause the video and it comes back; or swipe up where it sits, and it sinks again after a few seconds untouched.",
