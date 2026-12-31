@@ -71,6 +71,10 @@ Tap or hold the lamps for one line each: tap a line to open it, or clear a lamp.
 
 When the Riserva app is installed, the bar notes which screen is on (main, cover or off), the app in front, the charge left and the current, on every change and every five minutes while a screen is on, and hands each reading to Riserva. A new app is read as it arrives and sent once it has been in front for five seconds (Consumo, 23 Dec 2026). The home screen, the lock screen and two apps side by side name no app. The app's name goes to Riserva and nowhere else. It does nothing when Riserva is absent, and can be switched off in Settings.
 
+## Spiegato (31 Dec 2026)
+
+*Unfolded.* The bar times how long the phone has been folded, and when a Nodo knot waits for the next unfold, tells Nodo once the main screen is open, unlocked and clear of Fold Motion. Nodo decides whether it was long enough. Time on the lock screen isn't counted, opening and folding again without unlocking doesn't end the wait, and the count survives the bar being restarted. Rules in `Spiegato.kt`, tested by `SpiegatoTest`; Nodo's emulator walk runs the two apps together.
+
 ## Settings
 
 One screen in the apps' own palette and type (Italiana and Jost, bundled under the Open Font Licence): tiles for choices you compare, segmented controls for degrees, switches for on and off, the guide folded right under the title, and the event log and notes folded away at the foot.
