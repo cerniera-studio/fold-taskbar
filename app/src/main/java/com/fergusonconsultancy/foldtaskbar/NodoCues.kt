@@ -13,6 +13,9 @@ import java.util.concurrent.Executors
  * album"). The bar already sees the app in front; Nodo lists the apps its knots wait for (packages
  * only, never the words), and the bar tells Nodo when one of those comes to the front. Nothing is
  * sent for any other app, and nothing at all without Nodo installed.
+ *
+ * Spiegato (31 Dec 2026): a knot can also wait for the phone to be opened after a while folded. Nodo
+ * lists that as one more row ([UNFOLD]), and only then is it told, with how long the phone was folded.
  */
 class NodoCues(context: Context) {
     private val app = context.applicationContext
@@ -52,11 +55,20 @@ class NodoCues(context: Context) {
         EventLog.add(app, "Told Nodo: ${pkg.substringAfterLast('.')} opened")
     }
 
+    /** The phone is open and in use after [ms] folded. Asked behind any read still on its way, so a knot just tied counts. */
+    fun unfolded(ms: Long) = io.execute {
+        if (UNFOLD !in waiting) return@execute
+        val heard = runCatching { app.contentResolver.call(URI, UNFOLD, ms.toString(), null) }.getOrNull() != null
+        EventLog.add(app, (if (heard) "Told Nodo: opened after " else "Nodo didn't answer: opened after ") + "${ms / 60_000} min folded")
+    }
+
     companion object {
         const val NODO = "com.cerniera.nodo"
         const val ACTION = "com.cerniera.nodo.CUE"
         /** The provider's call: an app Nodo waits for has come to the front. */
         const val FRONT = "front"
+        /** Both the row that says a knot waits for the next unfold, and the provider's call when it comes. */
+        const val UNFOLD = "unfold"
         val URI: Uri = Uri.parse("content://com.cerniera.nodo.cues/apps")
     }
 }

@@ -138,8 +138,28 @@ class TaskbarService : AccessibilityService(), CapsuleActions, DragListener, Gri
     /** Nodo's knots that wait for an app: told when one comes to the front (NodoCues.kt). */
     private val nodoCues by lazy { NodoCues(this) }
 
+    // Spiegato (31 Dec 2026): how long the phone was folded, for Nodo's knots that wait for the next unfold
+    /** Beside the bar's health, not among its settings: a change to those lays the bar out again. */
+    private val foldNote by lazy { getSharedPreferences("fold_taskbar_health", MODE_PRIVATE) }
+    private val spiegato by lazy { Spiegato(foldNote.getLong(FOLDED_SINCE, 0L)) }
+    private fun seeFold(shut: Boolean = false) {
+        val main = when { shut -> false; displayIsMain() -> true; displayIsCover() -> false; else -> return }
+        if (spiegato.seen(main, System.currentTimeMillis())) foldNote.edit().putLong(FOLDED_SINCE, spiegato.since).apply()
+    }
+    /** Open and unlocked: told once Fold Motion's opening has cleared, so the knot isn't lost beneath it. */
+    private val unfolded = Runnable {
+        if (!isMainScreen() || locked()) return@Runnable
+        if (covered()) { unfoldedSoon(); return@Runnable }
+        spiegato.arrived(System.currentTimeMillis())?.let { ms ->
+            foldNote.edit().remove(FOLDED_SINCE).apply()
+            nodoCues.unfolded(ms)
+        }
+    }
+    private fun unfoldedSoon() { main.removeCallbacks(unfolded); main.postDelayed(unfolded, UNFOLDED_AFTER_MS) }
+
     override fun onServiceConnected() {
         nodoCues.start()
+        seeFold()
         // If anything ever does take the service down, the reason is written to the event log
         // first, so it can be found and fixed rather than guessed at (29 Oct 2026)
         val previous = Thread.getDefaultUncaughtExceptionHandler()
@@ -264,6 +284,7 @@ class TaskbarService : AccessibilityService(), CapsuleActions, DragListener, Gri
 
     override fun onDestroy() {
         nodoCues.stop()
+        main.removeCallbacks(unfolded)
         if (::nowPlaying.isInitialized) nowPlaying.stop()
         senso?.let { it.unwatch(sensoChanged); it.stop() }
         senso = null
@@ -323,6 +344,7 @@ class TaskbarService : AccessibilityService(), CapsuleActions, DragListener, Gri
         override fun onDisplayAdded(displayId: Int) = Unit
         override fun onDisplayRemoved(displayId: Int) = Unit
         override fun onDisplayChanged(displayId: Int) {
+            seeFold()
             if (::wm.isInitialized && !isMainScreen()) vanish()
             settleScans()
         }
@@ -638,6 +660,7 @@ class TaskbarService : AccessibilityService(), CapsuleActions, DragListener, Gri
         hingeAngle = angle; hingeAt = now
         // Dittico: how fast the phone was last opened (the sensor is coarse, so this comes in steps)
         if (rate > 0f) { openRate = if (now - openAt < 1500) maxOf(openRate, rate) else rate; openAt = now }
+        if (angle < SHUT_DEG) seeFold(shut = true)
         val shutting = angle < SHUT_DEG || (angle < CLOSING_BELOW_DEG && rate < -CLOSING_RATE_DEG_S)
         main.removeCallbacks(hingeStill)
         if (shutting && !folding) {
@@ -674,11 +697,17 @@ class TaskbarService : AccessibilityService(), CapsuleActions, DragListener, Gri
     }
 
     /** The display itself is the main screen, whatever the hinge flag says. */
-    private fun displayIsMain(): Boolean {
+    private fun displayIsMain() = displaySide() >= 600
+
+    /** The display itself is the cover. A display that gives no size is neither. */
+    private fun displayIsCover() = displaySide().let { it > 0 && it < 600 }
+
+    /** The display's shorter side in dp, or 0 when it can't say. */
+    private fun displaySide(): Float {
         val d = getSystemService(DisplayManager::class.java).getDisplay(Display.DEFAULT_DISPLAY)
         val m = android.util.DisplayMetrics()
         @Suppress("DEPRECATION") d?.getRealMetrics(m)
-        return m.widthPixels > 0 && minOf(m.widthPixels, m.heightPixels) / m.density >= 600
+        return if (m.widthPixels > 0) minOf(m.widthPixels, m.heightPixels) / m.density else 0f
     }
 
     /** Gone this frame: no fade, no panels, no tab left behind on either screen. */
@@ -771,6 +800,8 @@ class TaskbarService : AccessibilityService(), CapsuleActions, DragListener, Gri
             if (awake) watchSoon()
             return
         }
+        seeFold()
+        if (spiegato.waiting && !main.hasCallbacks(unfolded)) unfoldedSoon()
         if (!shouldShow()) {
             watchSoon()
             // Anything other than folding waits a moment to be sure.
@@ -3863,6 +3894,11 @@ class TaskbarService : AccessibilityService(), CapsuleActions, DragListener, Gri
         const val KEYBOARD_WATCH_MS = 1000L
         /** Below this the phone is as good as shut, and the bar leaves. */
         const val SHUT_DEG = 30f
+
+        /** Spiegato: when the phone was folded, kept in case the bar is restarted meanwhile. */
+        const val FOLDED_SINCE = "folded_since"
+        /** From the open, unlocked main screen to telling Nodo, so its knot arrives on a settled screen. */
+        const val UNFOLDED_AFTER_MS = 900L
         /** Above it, even a fast close is a change of posture, not a close. */
         const val CLOSING_BELOW_DEG = 120f
         const val CLOSING_RATE_DEG_S = 160f
