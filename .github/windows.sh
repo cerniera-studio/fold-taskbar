@@ -19,9 +19,17 @@ shot() { alive "win-$1"; adb exec-out screencap -p > "shots/win-$1.png"; }
 
 adb shell settings put global enable_freeform_support 1
 adb shell settings put global force_resizable_activities 1
-adb reboot
-adb wait-for-device
-until [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ]; do sleep 2; done
+# Android writes a setting to disk a little after it is given one: restarted at once, late in the long walk, it came back
+# without pop-up windows (31 Dec 2026). So it is given time, and looked at again once it is back
+for try in 1 2 3; do
+  sleep 8; adb shell sync
+  adb reboot; sleep 5
+  adb wait-for-device
+  until [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ]; do sleep 2; done
+  kept=$(adb shell settings get global enable_freeform_support | tr -d '\r'); echo "restart $try: pop-up windows ${kept:-unread}"
+  [ "$kept" = 1 ] && break
+  adb shell settings put global enable_freeform_support 1; adb shell settings put global force_resizable_activities 1
+done
 sleep 30
 adb shell input keyevent 82
 # No "isn't responding" dialogs: after the reboot the emulator's own launcher can stall, and its

@@ -49,6 +49,11 @@ open_above() {
 landed() { local m l t r b t0; for t0 in 1 2 3 4 5; do read m l t r b <<< "$(stage)"; echo "  window: $m $l $t $r $b, glass from $TOP" >&2
   [ "$m" = freeform ] && [ "$b" -le "$TOP" ] && [ "$b" -ge $((TOP-40)) ] && [ $((r-l)) -ge 1480 ] && { echo yes; return; }; sleep 2; done; }
 
+# A phone that opens no windows at all can't be asked this: said so, never passed off as tested
+adb shell am start -W --windowingMode 5 -n $ST/.Stage >/dev/null; sleep 4
+read m l t r b <<< "$(stage)"; adb shell am force-stop $ST
+[ "$m" = freeform ] || { echo "::warning::Above the bar: this emulator opens no pop-up windows (${m:-none}); not tested"; exit 0; }
+home
 adb shell am force-stop $ST
 open_above 16a-above-menu || ok "the hold menu opens" ""
 ok "a fresh app lands just above the bar" "$(landed)"; shot 16b-above-open
