@@ -1,0 +1,4 @@
+task: 8 fullscreen
+::warning::Pop-up window: the emulator would not open one (mode fullscreen); check 1 skipped
+scroll: 640 -> 640
+::notice::Settings across a turn: kept their place (scrolled 640 px)
