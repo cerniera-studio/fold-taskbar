@@ -3768,8 +3768,8 @@ class TaskbarService : AccessibilityService(), CapsuleActions, DragListener, Gri
 
     /**
      * Where it really landed. A window mode is a request: One UI, or the app, may open it full screen all the same.
-     * An app already open becomes a window but keeps a size of Android's own choosing; asked again, now that it is
-     * a window, it can take the one it was given.
+     * Before Android 16 an app already open becomes a window but keeps a size of Android's own choosing, however
+     * often it is asked; later ones lay it out afresh. Asked once more all the same, in case it was still arriving.
      */
     private fun checkAbove(pkg: String, label: String, asked: CortesiaRules.Box, look: Int = 1, again: Boolean = false) { bg.post {
         val win = runCatching { windows }.getOrDefault(emptyList()).firstOrNull { w ->
@@ -3779,7 +3779,7 @@ class TaskbarService : AccessibilityService(), CapsuleActions, DragListener, Gri
         main.post {
             if (abovePkg != pkg) return@post
             val landed = win != null && AboveRules.near(CortesiaRules.Box(r.left, r.top, r.right, r.bottom), asked, dp(12))
-            if (!landed && look < ABOVE_LOOKS) {
+            if (!landed && look < (if (win == null) ABOVE_LOOKS * 2 else ABOVE_LOOKS)) {
                 if (win != null && !again) apps.openPopupAt(pkg, Rect(asked.l, asked.t, asked.r, asked.b))
                 main.postDelayed({ checkAbove(pkg, label, asked, look + 1, again || win != null) }, ABOVE_LOOK_MS)
                 return@post

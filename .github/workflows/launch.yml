@@ -24,6 +24,9 @@ jobs:
           - name: api33-swiftshader
             api: 33
             gpu: swangle_indirect
+          - name: above-android16
+            api: 36
+            gpu: guest
     steps:
       - uses: actions/checkout@v4
         with:
