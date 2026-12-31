@@ -110,6 +110,8 @@ class TaskbarService : AccessibilityService(), CapsuleActions, DragListener, Gri
 
     /** On the home screen with the hub rule on: the bar is in full, and nothing sends it away. */
     private fun hubInFull() = Prefs.homeInFull(this) && onScreen.firstOrNull() in homes
+    /** Where nothing lies beneath the bar, it has no reason to step back: at home, and by an app opened clear of it (Job 29). */
+    private fun inFull() = hubInFull() || besideApp()
     private var noRecents: Set<String> = emptySet()
 
     /** Folding: true from the moment the hinge starts to close until the main screen is back. */
@@ -426,7 +428,7 @@ class TaskbarService : AccessibilityService(), CapsuleActions, DragListener, Gri
         if (buio) return
         // Never on the home screen: turning its pages and its live widgets report as scrolling,
         // and that kept the bar faded on the one screen it exists for (30 Oct 2026)
-        if (hubInFull()) return
+        if (inFull()) return
         if (!receded && stillInFull()) return
         if (byTap) { recededByTap = true; main.removeCallbacks(comeBack) }
         else if (!recededByTap) { main.removeCallbacks(comeBack); main.postDelayed(comeBack, RECEDE_HOLD_MS) }
@@ -833,6 +835,16 @@ class TaskbarService : AccessibilityService(), CapsuleActions, DragListener, Gri
                 if (Prefs.autoHide(this)) { revealed = false }
             }
         }
+        // An app opened clear of the bar (Job 29): its window can land a moment after its name is known
+        val beside = besideApp()
+        if (beside != wasBeside) {
+            wasBeside = beside
+            if (beside) {
+                if (receded) returnFromRecede(gentle = true)
+                capsules.forEach { if (it.resting) it.setResting(false) }
+                main.removeCallbacks(autoHideNow)
+            } else if (!hubInFull()) scheduleRest()
+        }
 
         val shape = Prefs.shape(this)
         val finish = Prefs.finish(this)
@@ -880,7 +892,7 @@ class TaskbarService : AccessibilityService(), CapsuleActions, DragListener, Gri
 
         val collapsed = Prefs.collapsed(this)
         val panelsOpen = drawer.isOpen || menuWindow != null
-        val autoHidden = collapsed == null && Prefs.autoHide(this) && !revealed && !panelsOpen && !hubInFull()
+        val autoHidden = collapsed == null && Prefs.autoHide(this) && !revealed && !panelsOpen && !inFull()
         // While a keyboard is up and would cover the bar, the bar steps aside but never vanishes:
         // it waits as a tab on the right edge, clear of the text field above the keyboard, and a
         // tap brings it back above the keys (2 Nov 2026)
@@ -900,7 +912,7 @@ class TaskbarService : AccessibilityService(), CapsuleActions, DragListener, Gri
     /** Whether one capsule should be on screen right now. */
     private fun hostWanted(i: Int): Boolean {
         if (!barOn || Prefs.collapsed(this) != null) return false
-        if (Prefs.autoHide(this) && !revealed && !drawer.isOpen && menuWindow == null && !hubInFull()) return false
+        if (Prefs.autoHide(this) && !revealed && !drawer.isOpen && menuWindow == null && !inFull()) return false
         // The keyboard only pushes aside a capsule it would actually cover, and never one just called back
         if (keyboardOverride) return true
         val top = keyboardTop ?: drawer.keysTop ?: return true
@@ -1236,7 +1248,7 @@ class TaskbarService : AccessibilityService(), CapsuleActions, DragListener, Gri
             capsules.forEach { it.setDark(false) }
             tab?.animate()?.alpha(1f)?.setStartDelay(0)?.setDuration(220)?.setInterpolator(Curves.OPEN)?.start()
             // The lights come up: the bar returns as its presence has it (Trim rests again later)
-            if ((Prefs.presence(this) == Presence.TRIM || moves.any { it.thin }) && !hubInFull()) scheduleRest()
+            if ((Prefs.presence(this) == Presence.TRIM || moves.any { it.thin }) && !inFull()) scheduleRest()
             else { main.removeCallbacks(restNow); capsules.forEach { it.setResting(false) } }
         }
     }
@@ -2075,7 +2087,7 @@ class TaskbarService : AccessibilityService(), CapsuleActions, DragListener, Gri
     private fun cortesiaApplies(): Boolean {
         val front = onScreen.firstOrNull() ?: return false
         return Prefs.cortesia(this) && !Prefs.autoHide(this) && Prefs.collapsed(this) == null && front !in homes &&
-            front !in hidePackages && unsure < UNSURE_MOST && isMainScreen() && !locked()
+            front !in hidePackages && !besideApp() && unsure < UNSURE_MOST && isMainScreen() && !locked()
     }
 
     /** Scans in a row that couldn't read what is in front. Remembered, it may be long gone: no step aside is kept on its account. */
@@ -2230,7 +2242,7 @@ class TaskbarService : AccessibilityService(), CapsuleActions, DragListener, Gri
                     val f = if (m.thin) 1f else 0.22f; val k = if (m.thin) 1f else 0.95f
                     host.animate().alpha(f).scaleX(k).scaleY(k).setStartDelay(0).setDuration(240).setInterpolator(Curves.OPEN).start()
                 }
-                if (m.thin) capsule.setResting(true) else if (!trim || hubInFull()) capsule.setResting(false)
+                if (m.thin) capsule.setResting(true) else if (!trim || inFull()) capsule.setResting(false)
                 giveTouches(i)
             }
             val half = if (hosts.size < 2) "the bar" else if (i == 0) "the first half" else "the second half"
@@ -3500,7 +3512,7 @@ class TaskbarService : AccessibilityService(), CapsuleActions, DragListener, Gri
     private fun restIfTrim() {
         main.removeCallbacks(restNow)
         val trim = Prefs.presence(this) == Presence.TRIM || buio
-        if ((!trim && moves.none { it.thin }) || hubInFull()) { capsules.forEach { it.setResting(false); it.setDark(false) }; return }
+        if ((!trim && moves.none { it.thin }) || inFull()) { capsules.forEach { it.setResting(false); it.setDark(false) }; return }
         if ((::drawer.isInitialized && drawer.isOpen) || menuWindow != null || focused != null || hosts.any { it.dragging }) {
             main.postDelayed(restNow, 1500); return
         }
@@ -3707,6 +3719,80 @@ class TaskbarService : AccessibilityService(), CapsuleActions, DragListener, Gri
         }, 900)
     }
 
+    // ---- Open above the bar (Job 29, 31 Dec 2026): a trial ------------------------------------------
+    // Only Android's own bar may keep a strip of the screen for itself, so ours lies over apps. Here the app
+    // gives way: a window that stops just short of the bar. One UI has the last word on where it lands, so
+    // that is read back and written in the log, for the trial to be judged by.
+
+    /** The app last opened this way. While its window stays clear of the bar, the bar stays in full. */
+    @Volatile private var abovePkg: String? = null
+    private var wasBeside = false
+
+    /** The bar's glass at its own place, as it will stand, laid out yet or not. */
+    private fun glass(): List<CortesiaRules.Box> = hosts.mapIndexed { i, h ->
+        val (x, y) = ownSeat(i, h); val (w, ht) = hostSize(h); val pad = dp(10)
+        CortesiaRules.Box(x + pad, y + pad, x + w - pad, y + ht - pad)
+    }
+
+    private fun aboveSeat(): AboveRules.Seat? {
+        val s = liveBounds()
+        if (hosts.isEmpty()) return null
+        return AboveRules.seat(CortesiaRules.Box(0, statusInset(), s.width(), s.height() - navInset()), glass(), dp(6))
+    }
+
+    private fun besideApp(): Boolean {
+        val pkg = abovePkg ?: return false
+        if (onScreen.firstOrNull() != pkg || hosts.isEmpty()) return false
+        val b = onScreenBounds[pkg] ?: return false
+        return AboveRules.clear(CortesiaRules.Box(b.left, b.top, b.right, b.bottom), glass())
+    }
+
+    private fun openAbove(pkg: String) {
+        closePanels()
+        val label = apps.entry(pkg)?.label ?: pkg
+        val seat = aboveSeat()
+        if (seat == null) { hint("Move the bar nearer an edge first, to make room for $label", null); return }
+        // Home first: what shows beneath the bar is then the home screen, not a strip of the last app
+        val fromHome = onScreen.firstOrNull() in homes
+        if (!fromHome) performGlobalAction(GLOBAL_ACTION_HOME)
+        main.postDelayed({
+            abovePkg = pkg; markUsed()
+            val b = seat.box
+            if (!apps.openPopupAt(pkg, Rect(b.l, b.t, b.r, b.b))) {
+                abovePkg = null
+                EventLog.add(this, "Above the bar: $label couldn't be opened")
+                hint("$label couldn't open beside the bar", null)
+            } else main.postDelayed({ checkAbove(pkg, label, b) }, ABOVE_LOOK_MS)
+        }, if (fromHome) 0L else ABOVE_HOME_MS)
+    }
+
+    /**
+     * Where it really landed. A window mode is a request: One UI, or the app, may open it full screen all the same.
+     * Before Android 16 an app already open becomes a window but keeps a size of Android's own choosing, however
+     * often it is asked; later ones lay it out afresh. Asked once more all the same, in case it was still arriving.
+     */
+    private fun checkAbove(pkg: String, label: String, asked: CortesiaRules.Box, look: Int = 1, again: Boolean = false) { bg.post {
+        val win = runCatching { windows }.getOrDefault(emptyList()).firstOrNull { w ->
+            w.type == AccessibilityWindowInfo.TYPE_APPLICATION && runCatching { w.root?.packageName?.toString() }.getOrNull() == pkg
+        }
+        val r = Rect().also { win?.getBoundsInScreen(it) }
+        main.post {
+            if (abovePkg != pkg) return@post
+            val landed = win != null && AboveRules.near(CortesiaRules.Box(r.left, r.top, r.right, r.bottom), asked, dp(12))
+            if (!landed && look < (if (win == null) ABOVE_LOOKS * 2 else ABOVE_LOOKS)) {
+                if (win != null && !again) apps.openPopupAt(pkg, Rect(asked.l, asked.t, asked.r, asked.b))
+                main.postDelayed({ checkAbove(pkg, label, asked, look + 1, again || win != null) }, ABOVE_LOOK_MS)
+                return@post
+            }
+            val want = "${asked.l},${asked.t} to ${asked.r},${asked.b}"
+            if (win == null) { EventLog.add(this, "Above the bar: $label asked for $want, not seen"); return@post }
+            val clear = AboveRules.clear(CortesiaRules.Box(r.left, r.top, r.right, r.bottom), glass())
+            EventLog.add(this, "Above the bar: $label asked for $want${if (again) " twice" else ""}, landed ${r.left},${r.top} to ${r.right},${r.bottom}${if (clear) ", clear of the bar" else ", under the bar"}")
+            if (!clear) hint("$label opened under the bar all the same", null)
+            scheduleScan()
+        }
+    } }
+
     private fun openMenu(pkg: String, anchor: View) {
         val label = apps.entry(pkg)?.label ?: pkg
         val pinned = Prefs.pinned(this)
@@ -3723,6 +3809,8 @@ class TaskbarService : AccessibilityService(), CapsuleActions, DragListener, Gri
                 )
             })
             add("Open as pop-up" to { closePanels(); openPopupChecked(pkg) })
+            // In the words of where the bar is: above it, below it or beside it
+            add((aboveSeat()?.side ?: AboveRules.Side.ABOVE).words to { openAbove(pkg) })
             add("Pair with another app" to {
                 closeMenu()
                 pairingFirst = pkg
@@ -3884,6 +3972,10 @@ class TaskbarService : AccessibilityService(), CapsuleActions, DragListener, Gri
         const val SETTLE_MS = 320L
         /** Stallo's offer waits for the bar to land (its settle takes 240ms) before it appears beside it. */
         const val OFFER_AFTER_MS = 280L
+        /** Open above the bar: the home screen given time to arrive, and the window to land before it is read. */
+        private const val ABOVE_HOME_MS = 420L
+        private const val ABOVE_LOOK_MS = 900L
+        private const val ABOVE_LOOKS = 4
         /** How long after the last scroll a receded bar waits before returning. */
         const val RECEDE_HOLD_MS = 700L
         /** While the bar is hidden on the unfolded, unlocked main screen, how often it looks again. */

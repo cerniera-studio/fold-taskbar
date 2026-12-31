@@ -36,6 +36,10 @@ It asks each thing on the screen only where it is, whether it can be seen or tap
 
 Known limits: a web page's fixed buttons can't be told from the page that scrolls behind them; a game or a drawing that tells Android nothing about its buttons is not seen; before Android 13 the line can't hand its touches over.
 
+## Open above the bar (31 Dec 2026, a trial, Job 29)
+
+Hold an app and choose it: the app opens in a window that stops 6 dp short of the bar, over the home screen, and the bar stays in full beside it whatever In apps says. The words follow the bar (above, below, beside). One UI has the last word on where a window lands, so the log records what was asked for and what came. Only Android's own bar may reserve screen space (`DisplayPolicy`), so this is the app giving way, not the bar moving beneath it. Rules in `AboveRules.kt`.
+
 ## Buio in sala (5 Dec 2026)
 
 When an app plays a video full screen (it has hidden the status bar, fills the screen and its media session is playing), the bar sinks into its line of trim and the trim dims slowly, as the lights go down for the film. Pause the video and it comes back at once. Swipe up where it sits, or touch the trim, and it wakes; untouched for a few seconds while the film plays on, it sinks again. A swipe that brings back Android's own bars lifts it too, until they hide again. A tab dims with it. Hide already keeps the bar out of the picture, so the dark applies to Always, Recede and Trim. It uses the notification access that now playing and Spia use, and can be switched off under Showing the bar.
