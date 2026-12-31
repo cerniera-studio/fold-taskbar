@@ -28,11 +28,7 @@ adb shell am start -W --activity-clear-top -n $PKG/.MainActivity --es lume off -
 home || { ok "the bar holds still on the home screen" ""; exit 1; }
 TOP=$(python3 -c "print(min($T,$T2)+17)")
 
-# Hold the app in the bar (after the grid button), then the third row of its menu
-open_above() {
-  local X Y f; X=$(px "$L+(10+14+44+12.3+22)*$D"); Y=$(px "($T+$BB)/2")
-  adb shell input swipe $X $Y $X $Y 900; sleep 2; shot "$1"
-  f=$(adb shell dumpsys window windows | tr -d '\r' | python3 -c '
+menu() { adb shell dumpsys window windows | tr -d '\r' | python3 -c '
 import re,sys
 best=None
 for w in re.split(r"\n  Window #", sys.stdin.read()):
@@ -41,7 +37,12 @@ for w in re.split(r"\n  Window #", sys.stdin.read()):
     if m:
         a,b,c,d=map(int,m.groups())
         if 400<=d-b<=900 and 250<=c-a<=900 and (best is None or d-b>best[3]-best[1]): best=(a,b,c,d)
-print(*best) if best else None')
+print(*best) if best else print()'; }
+# Hold the app in the bar (after the grid button), then the third row of its menu
+open_above() {
+  local X Y f n; X=$(px "$L+(10+14+44+12.3+22)*$D"); Y=$(px "($T+$BB)/2")
+  # At rest as a line, the first touch only wakes it
+  for n in 1 2 3; do adb shell input swipe $X $Y $X $Y 1200; sleep 1.5; f=$(menu); [ -n "$f" ] && break; done; shot "$1"
   echo "menu: $f"; [ -z "$f" ] && return 1; set -- $f
   adb shell input tap $((($1+$3)/2)) $(px "$2+(10+6+30+48*2.5)*$D"); sleep 6; }
 

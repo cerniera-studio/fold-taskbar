@@ -43,6 +43,10 @@ object AboveRules {
     /** Whether a window at [box] leaves every half of the bar uncovered. */
     fun clear(box: CortesiaRules.Box, bars: List<CortesiaRules.Box>) = bars.none { it.meets(box) }
 
+    /** Whether [a] is the place asked for, give or take [slack] at each edge. */
+    fun near(a: CortesiaRules.Box, b: CortesiaRules.Box, slack: Int) =
+        maxOf(kotlin.math.abs(a.l - b.l), kotlin.math.abs(a.t - b.t), kotlin.math.abs(a.r - b.r), kotlin.math.abs(a.b - b.b)) <= slack
+
     private fun area(b: CortesiaRules.Box) = b.w.toLong() * b.h
     private const val LEAST = 0.6f
 }

@@ -3766,21 +3766,32 @@ class TaskbarService : AccessibilityService(), CapsuleActions, DragListener, Gri
         }, if (fromHome) 0L else ABOVE_HOME_MS)
     }
 
-    /** Where it really landed. A window mode is a request: One UI, or the app, may open it full screen all the same. */
-    private fun checkAbove(pkg: String, label: String, asked: CortesiaRules.Box) = bg.post {
+    /**
+     * Where it really landed. A window mode is a request: One UI, or the app, may open it full screen all the same.
+     * An app already open becomes a window but keeps a size of Android's own choosing; asked again, now that it is
+     * a window, it can take the one it was given.
+     */
+    private fun checkAbove(pkg: String, label: String, asked: CortesiaRules.Box, look: Int = 1, again: Boolean = false) { bg.post {
         val win = runCatching { windows }.getOrDefault(emptyList()).firstOrNull { w ->
             w.type == AccessibilityWindowInfo.TYPE_APPLICATION && runCatching { w.root?.packageName?.toString() }.getOrNull() == pkg
         }
         val r = Rect().also { win?.getBoundsInScreen(it) }
         main.post {
+            if (abovePkg != pkg) return@post
+            val landed = win != null && AboveRules.near(CortesiaRules.Box(r.left, r.top, r.right, r.bottom), asked, dp(12))
+            if (!landed && look < ABOVE_LOOKS) {
+                if (win != null && !again) apps.openPopupAt(pkg, Rect(asked.l, asked.t, asked.r, asked.b))
+                main.postDelayed({ checkAbove(pkg, label, asked, look + 1, again || win != null) }, ABOVE_LOOK_MS)
+                return@post
+            }
             val want = "${asked.l},${asked.t} to ${asked.r},${asked.b}"
-            if (win == null) { EventLog.add(this, "Above the bar: $label asked for $want, not seen yet"); return@post }
+            if (win == null) { EventLog.add(this, "Above the bar: $label asked for $want, not seen"); return@post }
             val clear = AboveRules.clear(CortesiaRules.Box(r.left, r.top, r.right, r.bottom), glass())
-            EventLog.add(this, "Above the bar: $label asked for $want, landed ${r.left},${r.top} to ${r.right},${r.bottom}${if (clear) ", clear of the bar" else ", under the bar"}")
+            EventLog.add(this, "Above the bar: $label asked for $want${if (again) " twice" else ""}, landed ${r.left},${r.top} to ${r.right},${r.bottom}${if (clear) ", clear of the bar" else ", under the bar"}")
             if (!clear) hint("$label opened under the bar all the same", null)
             scheduleScan()
         }
-    }
+    } }
 
     private fun openMenu(pkg: String, anchor: View) {
         val label = apps.entry(pkg)?.label ?: pkg
@@ -3963,7 +3974,8 @@ class TaskbarService : AccessibilityService(), CapsuleActions, DragListener, Gri
         const val OFFER_AFTER_MS = 280L
         /** Open above the bar: the home screen given time to arrive, and the window to land before it is read. */
         private const val ABOVE_HOME_MS = 420L
-        private const val ABOVE_LOOK_MS = 1400L
+        private const val ABOVE_LOOK_MS = 900L
+        private const val ABOVE_LOOKS = 4
         /** How long after the last scroll a receded bar waits before returning. */
         const val RECEDE_HOLD_MS = 700L
         /** While the bar is hidden on the unfolded, unlocked main screen, how often it looks again. */
