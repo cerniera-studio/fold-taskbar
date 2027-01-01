@@ -63,6 +63,7 @@ class MainActivity : Activity() {
     private lateinit var logText: TextView
     private lateinit var buioRow: Row
     private lateinit var cucituraRow: Row
+    private lateinit var isolaRow: Row
     private lateinit var versionText: TextView
 
     /** Tests: show Dittico's leaf over whatever was in front (the emulator cannot fold). */
@@ -247,6 +248,9 @@ class MainActivity : Activity() {
             cucituraRow = Row(this@MainActivity, "Cucitura", CUCITURA_SUB,
                 Toggle(this@MainActivity, Prefs.cucitura(this@MainActivity)) { Prefs.setCucitura(this@MainActivity, it); refresh() })
             row(cucituraRow)
+            isolaRow = Row(this@MainActivity, "Isola", ISOLA_SUB,
+                Toggle(this@MainActivity, Prefs.isola(this@MainActivity)) { Prefs.setIsola(this@MainActivity, it); refresh() })
+            row(isolaRow)
             row(accessRow)
             row(Row(this@MainActivity, "Time and battery in full screen", "When an app hides the status bar for a video, a game or reading, the bar carries the time and the battery until the status bar returns. Never shown alongside it",
                 Toggle(this@MainActivity, Prefs.fullScreenStatus(this@MainActivity)) { Prefs.setFullScreenStatus(this@MainActivity, it); refresh() }))
@@ -513,9 +517,9 @@ class MainActivity : Activity() {
         // Permissions show their state and only ask when something is missing
         val access = MediaListener.granted(this)
         // Shown only while it is missing (the settings order's Access rule): granted, there is nothing to do
-        accessRow.visibility = if ((Prefs.liveMusic(this) || Prefs.spia(this) || Prefs.buio(this) || Prefs.cucitura(this)) && !access) View.VISIBLE else View.GONE
+        accessRow.visibility = if ((Prefs.liveMusic(this) || Prefs.spia(this) || Prefs.buio(this) || Prefs.cucitura(this) || Prefs.isola(this)) && !access) View.VISIBLE else View.GONE
         batteryOptions.visibility = if (Prefs.fullScreenStatus(this)) View.VISIBLE else View.GONE
-        accessRow.setSub(if (access) "Android lets the bar see which music is playing and light Spia's lamps. Lamps are worked out in memory; nothing is kept or sent" else "Now playing, Cucitura, Spia and Buio in sala need Android's notification access. Lamps are worked out in memory; nothing is kept or sent")
+        accessRow.setSub(if (access) "Android lets the bar see which music is playing and light Spia's lamps and Isola. Both are worked out in memory; nothing is kept or sent" else "Now playing, Cucitura, Isola, Spia and Buio in sala need Android's notification access. Lamps and Isola are worked out in memory; nothing is kept or sent")
         spiaRows.forEach { it.visibility = if (Prefs.spia(this)) View.VISIBLE else View.GONE }
         val people = Prefs.spiaPeople(this)
         peopleRow.setSub(if (people.isEmpty()) "No one yet. Add the people whose messages should light a rosso lamp" else people.joinToString(", "))
@@ -524,6 +528,7 @@ class MainActivity : Activity() {
         riservaSection.visibility = if (runCatching { packageManager.getPackageInfo(Meter.RISERVA, 0) }.isSuccess) View.VISIBLE else View.GONE
         buioRow.setSub(if (Prefs.buio(this) && !access) "$BUIO_SUB. Needs notification access, under Live below, to know a video is playing" else BUIO_SUB)
         cucituraRow.setSub(if (Prefs.cucitura(this) && !access) "$CUCITURA_SUB. Needs notification access, below, to know something is playing" else CUCITURA_SUB)
+        isolaRow.setSub(if (Prefs.isola(this) && !access) "$ISOLA_SUB. Needs notification access, below" else ISOLA_SUB)
         accessEnd.text = if (access) "Allowed" else "Allow  ›"
         accessEnd.setTextColor(if (access) Kit.GOOD else Kit.CHAMPAGNE)
         TaskbarService.instance?.liveCheck()
@@ -813,6 +818,7 @@ class MainActivity : Activity() {
         const val STALLO_SUB = "Move the bar, collapse it or change In apps while an app is in front, then tap Only in that app beside the bar. It goes back there every time that app comes forward, and to your usual place everywhere else. Holding the grid button offers the same"
         const val CORTESIA_SUB = "When the bar would cover one of an app's buttons, it slides along its edge until the button is clear. With no room to slide, it shrinks to its thin line and the button takes your touch. It reads where buttons sit, never their words. Not with Hide, which keeps the bar out of the way already"
         const val BUIO_SUB = "The bar sinks into its line of trim and dims, as the lights go down for the film. Pause, or swipe up where it sits, and it comes back. Not with Hide, which keeps it out of the picture already"
+        const val ISOLA_SUB = "On the cover screen, a call, directions or music hang round the camera, where the bar never goes. Tap or pull down to open, push up to put away"
         const val CUCITURA_SUB = "While something plays, run a finger along the crease of the main screen: the lower third is volume, the upper third moves through the video or track. Turned on its side, left and right. A click at every step"
         val GUIDE = listOf(
             "Switching" to "Tap an app to switch to it. Hold an app for its menu: pin, pair and more.",
@@ -824,6 +830,7 @@ class MainActivity : Activity() {
             "Only in this app" to "Move the bar, collapse it or change In apps while an app is in front, and a small plaque beside the bar offers Only in that app for a few seconds. Tap it and that place and choice are kept for that app: the bar goes back there each time it comes forward, and everywhere else it is where it usually is. Changes made in that app afterwards stay its own. Hold the grid button for Only in this app at any time, or Back to usual place. The home screen always has the usual place.",
             "Cortesia" to "If the bar lies over one of an app's buttons, it steps aside by itself and goes back once the way is clear. Where buttons run the whole width, it waits as a thin line against the edge: touch the line and the bar opens, touch a button and the app gets it. Things that scroll never move the bar, because you can scroll them clear.",
             "Buio in sala" to "While a video plays full screen the bar is a faint line of trim. Pause the video and it comes back; or swipe up where it sits, and it sinks again after a few seconds untouched.",
+            "Isola" to "On the cover screen, a small black glass hangs round the camera while there is a call, directions or music under way. Tap it, or pull it down, to open it; tap again or push up to close. A call that rings opens by itself. The broken tile is the gauge: lit pieces are the part of the track you have heard, or how near the next turn is. Slide along them, open, to move through a track. Touch the picture to open the app. With two things at once, tap the round mark or slide sideways to change over. Push it up when closed and it stays away until there is something new. Pull an open one further down for your notifications, which it sits in front of.",
             "Cucitura" to "The crease is a control while music or a video plays. Held upright, the lower third is volume and the upper third scrubs; on its side, the left third and the right. Up, or right, is always more. In a full-screen video just slide; anywhere else rest your finger on the crease until it clicks, then slide, so scrolling still works. Taps and flicks there are handed to the app beneath. If a player doesn't allow its place to be moved, only volume is there.",
             "Dittico" to "Split the screen between two apps, hold the grid button and save them as a pair. Then unfold slowly while either is in front, and tap its partner on the empty half to split the screen.",
             "Spia" to "Tap or hold the lamps for their lines, the person or app first. Tap a line to open it as its notification would; Clear puts a lamp out by clearing its notifications.",
