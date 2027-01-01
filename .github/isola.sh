@@ -28,6 +28,9 @@ b=json.loads(sys.stdin.read())['pad']; m=(b[0]+b[2])//2
 print(round(m+($1)*$K), round($2*$K), round(m+($3)*$K), round($4*$K), $5)" 2>/dev/null); [ -n "$p" ] && adb shell input swipe $p; }
 
 adb wait-for-device; adb install -r app.apk >/dev/null; adb install -r -g stage.apk >/dev/null
+# Since Android 14 only phone and alarm apps are given this unasked; the stand-in is playing a phone
+adb shell appops set $ST USE_FULL_SCREEN_INTENT allow
+echo "::notice::Isola: on Android $(adb shell getprop ro.build.version.release | tr -d '\r') (API $(adb shell getprop ro.build.version.sdk | tr -d '\r'))"
 adb shell settings put global hide_error_dialogs 1; adb shell settings put system screen_off_timeout 1800000
 adb shell input keyevent 82; adb shell wm density 320; adb shell wm size 823x1920; sleep 4
 adb shell cmd notification allow_listener $PKG/.MediaListener

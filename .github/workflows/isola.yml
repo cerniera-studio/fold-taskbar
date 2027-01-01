@@ -13,6 +13,12 @@ jobs:
   isola:
     runs-on: ubuntu-latest
     timeout-minutes: 40
+    # Android 16 and 17, the versions on his phones. Isola opens no pop-up windows, the one thing that keeps the
+    # Shapes test on Android 13 (1 Jan 2027: Mechack asked why we still tested there)
+    strategy:
+      fail-fast: false
+      matrix:
+        api: ["36", "37.0"]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -48,11 +54,11 @@ jobs:
       - name: On an emulated cover screen
         uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: 33
+          api-level: ${{ matrix.api }}
           target: google_apis
           arch: x86_64
           ram-size: 4096M
-          emulator-options: -no-window -gpu swangle_indirect -no-snapshot -noaudio -no-boot-anim -camera-back none -camera-front none
+          emulator-options: -no-window -gpu guest -no-snapshot -noaudio -no-boot-anim -camera-back none -camera-front none
           disable-animations: false
           script: bash .github/isola.sh
 
@@ -61,7 +67,7 @@ jobs:
         run: |
           [ -d shots ] || exit 0
           cd shots
-          dest=screens-isola; [ "${GITHUB_REF_NAME}" = "main" ] || dest="$dest-${GITHUB_REF_NAME//\//-}"
+          dest=screens-isola-${{ matrix.api }}; [ "${GITHUB_REF_NAME}" = "main" ] || dest="$dest-${GITHUB_REF_NAME//\//-}"
           git init -q -b "$dest"
           git config user.name "Fold Taskbar Isola test"; git config user.email "actions@users.noreply.github.com"
           git add -A && git commit -qm "Screens from ${GITHUB_SHA::7}"
