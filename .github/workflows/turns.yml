@@ -46,10 +46,10 @@ jobs:
         shell: bash
         run: |
           set +e
-          gradle :app:assembleDebug --no-daemon 2>&1 | tee build.log
+          gradle assembleDebug --no-daemon 2>&1 | tee build.log
           status=${PIPESTATUS[0]}
           grep -E "^e: |error:|What went wrong|FAILED" build.log | head -25 | while IFS= read -r line; do echo "::error::${line}"; done
-          [ $status = 0 ] && cp app/build/outputs/apk/debug/app-debug.apk app.apk && cp .github/stage/build/outputs/apk/debug/stage-debug.apk stage.apk
+          [ $status = 0 ] && cp app/build/outputs/apk/debug/app-debug.apk app.apk ; cp .github/stage/build/outputs/apk/debug/stage-debug.apk stage.apk
           exit $status
 
       - name: Enable KVM
