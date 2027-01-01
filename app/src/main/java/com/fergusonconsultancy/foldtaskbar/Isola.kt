@@ -328,6 +328,7 @@ class Isola(private val service: AccessibilityService, private val wm: WindowMan
                     val m = mode; mode = 0; busy = false
                     glass?.hold(null)
                     val up = e.actionMasked == MotionEvent.ACTION_UP
+                    android.util.Log.i("Isola", "pull mode=$m ${if (up) "up" else "cancelled"} from=$wasOpen dy=${dy.roundToInt()} dx=${dx.roundToInt()} speed=$speed")
                     when {
                         m == 3 -> { val to = glass?.seeking; if (up && to != null) player()?.let { c -> c.transportControls.seekTo((to * NowPlaying.length(c)).toLong()); android.util.Log.i("Isola", "seek ${(to * 100).roundToInt()}") }
                             // Held where it was put until the player has caught up, so the tiles don't jump back

@@ -5,7 +5,7 @@ set +e
 source .github/emu.sh
 PKG=com.fergusonconsultancy.foldtaskbar; ST=com.cerniera.stage; fails=0; mkdir -p shots
 K=2
-ok() { if [ -n "$2" ]; then echo "::notice::Isola: $1"; else echo "::error::Isola: $1: no. $(stand)"; fails=$((fails+1)); adb logcat -d -s Isola:I | grep "sees" | tail -1; adb exec-out screencap -p > "shots/x-failed-$fails.png"; log | tail -6; fi; }
+ok() { if [ -n "$2" ]; then echo "::notice::Isola: $1"; else echo "::error::Isola: $1: no. $(stand)"; fails=$((fails+1)); adb logcat -d -s Isola:I | grep -E "sees|pull" | tail -4; adb exec-out screencap -p > "shots/x-failed-$fails.png"; log | tail -6; fi; }
 shot() { alive "$1"; adb exec-out screencap -p > "shots/$1.png"; }
 log() { adb shell "run-as $PKG cat shared_prefs/fold_taskbar_log.xml" 2>/dev/null | tr -d '\r' | sed 's/&#10;/\n/g' | grep -iE "isola|recovered|stopped"; }
 stand() { adb shell am broadcast -a $PKG.SHOWCASE -p $PKG --es isola stand >/dev/null; sleep 0.5; adb logcat -d -s Isola:I | grep -o 'stand {.*' | tail -1 | cut -c7-; }
