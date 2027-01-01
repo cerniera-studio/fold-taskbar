@@ -243,6 +243,10 @@ object Prefs {
     fun removePair(c: Context, left: String, right: String) =
         save(c, PAIRS, pairs(c).filter { it != (left to right) }.map { "${it.first}|${it.second}" })
 
+    /** Undo (Job 30): the pair back in its old place among the pairs. */
+    fun restorePair(c: Context, left: String, right: String, index: Int) =
+        save(c, PAIRS, PutBack.at(pairs(c), left to right, index).map { "${it.first}|${it.second}" })
+
     /**
      * Presence: Always shows the bar at all times. Trim (the Giulietta principle) lets it rest as
      * a fine line of trim; touch it and the icons materialise around your finger, nearest first.
@@ -392,6 +396,16 @@ object Prefs {
     fun togglePin(c: Context, pkg: String) {
         val now = pinned(c)
         save(c, PINNED, if (pkg in now) now - pkg else now + pkg)
+    }
+
+    /** Undo (Job 30): pinned again in its old place, and no longer among the recents it may have joined since. */
+    fun restorePin(c: Context, pkg: String, index: Int) {
+        save(c, PINNED, PutBack.at(pinned(c), pkg, index)); trayRemove(c, pkg)
+    }
+
+    /** Undo (Job 30): among the recents again, in the seat it had. */
+    fun restoreRecent(c: Context, pkg: String, index: Int, trayBefore: List<String>) {
+        save(c, RECENTS, PutBack.at(recents(c), pkg, index)); save(c, TRAY, PutBack.seat(tray(c), trayBefore, pkg))
     }
 
     fun movePin(c: Context, pkg: String, step: Int) {

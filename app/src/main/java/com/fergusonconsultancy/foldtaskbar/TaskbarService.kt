@@ -89,6 +89,8 @@ class TaskbarService : AccessibilityService(), CapsuleActions, DragListener, Gri
     @Volatile private var keyboardTop: Int? = null
     /** Looks still to be taken at a keyboard that has just moved. Worker thread only. */
     private var keyboardLooks = 0
+    private var keyboardDoubts = 0
+    private val sight = KeyboardSight()
     /** Where the keyboard's window was last seen, up or not. Worker thread only. */
     private var keyboardAt: Int? = null
     /** Set when the bar is called back while a keyboard is up: the call wins until a keyboard next comes up. */
@@ -297,7 +299,7 @@ class TaskbarService : AccessibilityService(), CapsuleActions, DragListener, Gri
         runCatching { getSystemService(android.hardware.SensorManager::class.java)?.unregisterListener(this) }
         runCatching { Prefs.of(this).unregisterOnSharedPreferenceChangeListener(this) }
         Stallo.offer = null; Stallo.front = null; Stallo.expire()
-        main.removeCallbacks(showOffer); removeTicket()
+        main.removeCallbacks(showOffer); removeTicket(); endUndo()
         runCatching { getSystemService(DisplayManager::class.java).unregisterDisplayListener(displayListener) }
         runCatching { unregisterReceiver(revealReceiver) }
         runCatching { unregisterReceiver(askReceiver) }
@@ -507,16 +509,66 @@ class TaskbarService : AccessibilityService(), CapsuleActions, DragListener, Gri
         bg.postDelayed(scan, 40)
     }
 
+    /**
+     * Whether a keyboard is up, and where: settled, and acted on, before anything else is read (Job 30, 1 Jan 2027).
+     * An app slow to answer can hold up the rest of a look for five seconds and more, and the news that the
+     * keyboard had gone waited behind it, with the bar out of sight. Runs on the worker thread.
+     */
+    private fun lookForKeyboard(list: List<AccessibilityWindowInfo>) {
+        var imeTop: Int? = null
+        var imeAt: Int? = null
+        val r = Rect()
+        // 1 Nov 2026, the bar vanished in an app and did not come back, even from the
+        // Quick Settings tile, after SwiftKey was closed. A keyboard can leave its window
+        // listed when it is down (a toolbar strip, or nothing showing), and the bar went on
+        // stepping aside for it. Now only a keyboard actually up counts: tall enough to be
+        // keys, showing something, and not parked at the screen's foot
+        for (w in list) if (w.type == AccessibilityWindowInfo.TYPE_INPUT_METHOD) {
+            w.getBoundsInScreen(r)
+            val showing = sight.sees(w.id, runCatching { w.root?.isVisibleToUser }.getOrNull(), SystemClock.uptimeMillis())
+            // 27 Dec 2026: only the part of it on the screen counts. Sliding away, its window is as tall
+            // as ever and mostly below the glass; caught so, once, the bar went on believing in it
+            val foot = liveBounds().bottom
+            if (showing && minOf(r.bottom, foot) - r.top >= dp(120)) imeTop = r.top
+            imeAt = r.top
+        }
+        val changed = imeTop != keyboardTop
+        if (imeAt == null) sight.gone()
+        if ((imeTop == null) != (keyboardTop == null)) {
+            // A keyboard coming up afresh ends any call-back that overrode the last one
+            if (imeTop != null) keyboardOverride = false
+            val up = imeTop != null
+            main.post {
+                EventLog.add(this, if (up) "Keyboard up: the bar waits as a tab if it would cover it" else "Keyboard down")
+                hosts.indices.forEach(::place)
+            }
+        }
+        // Told at every look, not only at a change: the grid may have doubted the last word
+        main.post { if (::drawer.isInitialized) drawer.keyboard(imeTop) }
+        // Each time the keyboard's window has moved it is looked at again for about a second: Android may tell of it
+        // only as it sets out, coming or going, and never of where it came to rest. At rest, nothing more is asked
+        if (imeAt != keyboardAt) { keyboardLooks = KEYBOARD_LOOKS; keyboardDoubts = KEYBOARD_DOUBTS }
+        keyboardAt = imeAt
+        // And while the bar stands aside for one, it makes sure of it every second. Android's word that the keyboard
+        // went can be lost, and with it the bar: hidden for minutes, on the home screen, for a keyboard long gone
+        bg.removeCallbacks(keyboardWatch)
+        if (keyboardLooks > 0) { keyboardLooks--; bg.postDelayed(keyboardWatch, KEYBOARD_LOOK_MS) }
+        else if (imeTop != null) { keyboardDoubts = KEYBOARD_DOUBTS; bg.postDelayed(keyboardWatch, KEYBOARD_WATCH_MS) }
+        // Listed but silent: looked at a little longer, in case it is only slow to wake, and then let be
+        else if (sight.unsure && keyboardDoubts > 0) { keyboardDoubts--; bg.postDelayed(keyboardWatch, KEYBOARD_WATCH_MS) }
+        keyboardTop = imeTop
+        if (changed) main.post(applyNow)
+    }
+
     /** Runs on the worker thread. */
     private fun scanWindows() {
         // Read afresh while a keyboard is thought to be up, never from what this service remembers of the screen
         if (keyboardAt != null && android.os.Build.VERSION.SDK_INT >= 33) runCatching { clearCache() }
         val list = runCatching { windows }.getOrDefault(emptyList())
+        lookForKeyboard(list)
         val found = mutableListOf<String>()
         val lefts = HashMap<String, Int>()
         val boxes = HashMap<String, Rect>()
-        var imeTop: Int? = null
-        var imeAt: Int? = null
         var system = false
         var statusSeen = false
         var unreadableFront = false
@@ -525,20 +577,6 @@ class TaskbarService : AccessibilityService(), CapsuleActions, DragListener, Gri
         val r = Rect()
         for (w in list) {
             when (w.type) {
-                // 1 Nov 2026, the bar vanished in an app and did not come back, even from the
-                // Quick Settings tile, after SwiftKey was closed. A keyboard can leave its window
-                // listed when it is down (a toolbar strip, or nothing showing), and the bar went on
-                // stepping aside for it. Now only a keyboard actually up counts: tall enough to be
-                // keys, showing something, and not parked at the screen's foot
-                AccessibilityWindowInfo.TYPE_INPUT_METHOD -> {
-                    w.getBoundsInScreen(r)
-                    val showing = runCatching { w.root?.isVisibleToUser }.getOrNull() != false
-                    // 27 Dec 2026: only the part of it on the screen counts. Sliding away, its window is as tall
-                    // as ever and mostly below the glass; caught so, once, the bar went on believing in it
-                    val foot = liveBounds().bottom
-                    if (showing && minOf(r.bottom, foot) - r.top >= dp(120)) imeTop = r.top
-                    imeAt = r.top
-                }
                 // 30 Oct 2026, the log showed the bar hidden for "a system panel" on the home
                 // screen and after unlocking or unfolding. Any focused system window counted,
                 // including small ones One UI focuses in passing. Now only a panel that covers a
@@ -574,27 +612,6 @@ class TaskbarService : AccessibilityService(), CapsuleActions, DragListener, Gri
                 }
             }
         }
-        if ((imeTop == null) != (keyboardTop == null)) {
-            // A keyboard coming up afresh ends any call-back that overrode the last one
-            if (imeTop != null) keyboardOverride = false
-            val up = imeTop != null
-            main.post {
-                EventLog.add(this, if (up) "Keyboard up: the bar waits as a tab if it would cover it" else "Keyboard down")
-                hosts.indices.forEach(::place)
-            }
-        }
-        // Told at every look, not only at a change: the grid may have doubted the last word
-        main.post { if (::drawer.isInitialized) drawer.keyboard(imeTop) }
-        // Each time the keyboard's window has moved it is looked at again for about a second: Android may tell of it
-        // only as it sets out, coming or going, and never of where it came to rest. At rest, nothing more is asked
-        if (imeAt != keyboardAt) keyboardLooks = KEYBOARD_LOOKS
-        keyboardAt = imeAt
-        // And while the bar stands aside for one, it makes sure of it every second. Android's word that the keyboard
-        // went can be lost, and with it the bar: hidden for minutes, on the home screen, for a keyboard long gone
-        bg.removeCallbacks(keyboardWatch)
-        if (keyboardLooks > 0) { keyboardLooks--; bg.postDelayed(keyboardWatch, KEYBOARD_LOOK_MS) }
-        else if (imeTop != null) bg.postDelayed(keyboardWatch, KEYBOARD_WATCH_MS)
-        keyboardTop = imeTop
         systemInFront = system
         if (!seenIgnored) ignoredSystemId = -1
         if (statusSeen) statusReadable = true
@@ -952,6 +969,8 @@ class TaskbarService : AccessibilityService(), CapsuleActions, DragListener, Gri
                     "close" -> if (drawer.isOpen) drawer.close()
                     "stand" -> android.util.Log.i("FoldTaskbar", "grid ${drawer.stand()}")
                 }
+                // Tests: the open menu's lines and the Undo plaque, where they stand
+                if (i?.getStringExtra("menu") == "stand") android.util.Log.i("FoldTaskbar", "menu ${menuStand()}")
                 i?.getStringExtra("cucitura")?.let(::testCucitura)
                 // Emulator showcase only: a still of a Solco style as the home wallpaper. The permission is
                 // added to the emulator's build alone (launch.yml), so on the phone this does nothing.
@@ -1023,7 +1042,7 @@ class TaskbarService : AccessibilityService(), CapsuleActions, DragListener, Gri
             showHost(host, want)
         }
         entering = false
-        if (!on) { closePanels(); removeTicket() }
+        if (!on) { closePanels(); removeTicket(); liftUndo() } else if (undo != null && undoPlaque == null && !main.hasCallbacks(showUndo)) offerUndoSoon()
     }
 
     // ---- Live (3 Nov 2026): now playing, and status in full screen ---------------------------
@@ -1771,7 +1790,7 @@ class TaskbarService : AccessibilityService(), CapsuleActions, DragListener, Gri
 
     override fun onDragStart(host: BarHost) {
         lumeQuiet(drag = true)
-        removeTicket()
+        removeTicket(); liftUndo()
         closePanels()
         main.removeCallbacks(autoHideNow)
         // In the hand it is where the hand puts it
@@ -1956,10 +1975,12 @@ class TaskbarService : AccessibilityService(), CapsuleActions, DragListener, Gri
     /** The plaque beside the bar: "Only in <app>", for a few seconds after a change made in front of it. */
     private fun offerStall(pkg: String) {
         if (!Stallo.offering(pkg) || Stallo.front != pkg || !barOn || !isMainScreen()) return
+        // One plaque at a time, and the one that can't be asked for again goes first
+        if (undo != null) return
         val label = apps.entry(pkg)?.label?.toString() ?: return
         val t = ticket?.takeIf { ticketFor == pkg } ?: run {
             removeTicket()
-            StalloTicket(this, Prefs.finish(this), apps.icon(pkg), label) { keepStall(pkg, label) }.also { v ->
+            StalloTicket(this, Prefs.finish(this), listOfNotNull(apps.icon(pkg)), "Only in $label", "Kept for $label") { keepStall(pkg, label) }.also { v ->
                 v.measure(View.MeasureSpec.UNSPECIFIED, View.MeasureSpec.UNSPECIFIED)
                 v.alpha = 0f
                 add(v, params(Gravity.TOP or Gravity.START, 0, 0))
@@ -1976,12 +1997,13 @@ class TaskbarService : AccessibilityService(), CapsuleActions, DragListener, Gri
      * Sets the plaque beside the bar (or its tab), on the side towards the middle of the screen,
      * and returns the direction back towards the bar, for it to arrive from and leave towards.
      */
-    private fun placeTicket(t: View): Pair<Float, Float> {
+    private fun placeTicket(t: View, half: Int? = null): Pair<Float, Float> {
         val s = screen()
         val pad = dp(10)
         val a = Prefs.collapsed(this)?.let { tabRect(it.first, it.second) } ?: run {
             val r = Rect()
-            hosts.forEach { h ->
+            // Both halves, or the one it is about: Undo stands by the half the finger was on
+            (hosts.getOrNull(half ?: -1)?.let { listOf(it) } ?: hosts).forEach { h ->
                 val lp = h.layoutParams as? WindowManager.LayoutParams ?: return@forEach
                 val (w, hh) = hostSize(h)
                 val one = Rect(lp.x + pad, lp.y + pad, lp.x + w - pad, lp.y + hh - pad)
@@ -1990,6 +2012,8 @@ class TaskbarService : AccessibilityService(), CapsuleActions, DragListener, Gri
             r
         }
         if (a.isEmpty) return 0f to 0f
+        // With the grid open, beyond the grid: never over its search field
+        drawer.area()?.let { a.union(it) }
         val tw = t.measuredWidth; val th = t.measuredHeight
         val gap = dp(12)
         val edge = mapOf('L' to a.left, 'R' to s.width() - a.right, 'T' to a.top, 'B' to s.height() - a.bottom).minBy { it.value }.key
@@ -2017,8 +2041,12 @@ class TaskbarService : AccessibilityService(), CapsuleActions, DragListener, Gri
     /** The plaque leaves towards the bar. */
     private fun dismissTicket() {
         val t = ticket ?: return
-        t.stop()
         ticket = null; ticketFor = null
+        seeOff(t)
+    }
+
+    private fun seeOff(t: StalloTicket) {
+        t.stop()
         val lp = t.layoutParams as? WindowManager.LayoutParams
         val back = if (lp != null && isAttached(t)) placeTicketDirection(lp, t) else (0f to 0f)
         t.animate().alpha(0f).translationX(back.first * dp(6)).translationY(back.second * dp(6))
@@ -2041,6 +2069,67 @@ class TaskbarService : AccessibilityService(), CapsuleActions, DragListener, Gri
         remove(t)
         ticket = null; ticketFor = null
     }
+
+    // ---- Undo (Job 30, 1 Jan 2027): what a hold menu takes off the bar can be put back --------------
+    // The same plaque as Stallo's, beside the bar: what went, and Undo, for a few seconds. It outlasts a
+    // turn of the phone or the bar stepping aside, with the time it had left.
+
+    private class Undo(val icons: List<android.graphics.drawable.Drawable>, val said: String, val back: String,
+                       val half: Int, val life: Long, val until: Long, val put: () -> Unit)
+    private var undo: Undo? = null
+    private var undoPlaque: StalloTicket? = null
+    private val showUndo = Runnable { standUndo() }
+
+    private fun offerUndo(pkgs: List<String>, said: String, back: String, half: Int, put: () -> Unit) {
+        endUndo(); removeTicket()
+        // As long as Stallo's offer, or longer for anyone who has asked Android for more time to read and reach
+        val life = (getSystemService(ACCESSIBILITY_SERVICE) as? android.view.accessibility.AccessibilityManager)
+            ?.getRecommendedTimeoutMillis(StalloTicket.OFFER_MS.toInt(), android.view.accessibility.AccessibilityManager.FLAG_CONTENT_TEXT or
+                android.view.accessibility.AccessibilityManager.FLAG_CONTENT_CONTROLS)?.toLong() ?: StalloTicket.OFFER_MS
+        undo = Undo(pkgs.mapNotNull { apps.icon(it) }, said, back, half, life, SystemClock.uptimeMillis() + OFFER_AFTER_MS + life, put)
+        EventLog.add(this, said)
+        offerUndoSoon()
+    }
+
+    private fun halfOf(key: String) = capsules.indexOfFirst { it.viewFor(key) != null }.coerceAtLeast(0)
+
+    /** Once the bar has closed up over the gap, so the plaque stands by the bar as it now is. */
+    private fun offerUndoSoon() { main.removeCallbacks(showUndo); main.postDelayed(showUndo, OFFER_AFTER_MS) }
+
+    private fun standUndo() {
+        val u = undo ?: return
+        val left = u.until - SystemClock.uptimeMillis()
+        if (left < 400) { endUndo(); return }
+        if (!barOn || !isMainScreen() || undoPlaque != null) return
+        lateinit var v: StalloTicket
+        v = StalloTicket(this, Prefs.finish(this), u.icons, u.said, u.back, "Undo") {
+            // Put back once, and from here the plaque only says so
+            undo = null
+            u.put()
+            EventLog.add(this, "Undone: ${u.back}")
+            main.postDelayed({ if (undoPlaque === v) leaveUndo() }, StalloTicket.KEPT_MS)
+        }
+        v.measure(View.MeasureSpec.UNSPECIFIED, View.MeasureSpec.UNSPECIFIED)
+        v.alpha = 0f
+        add(v, params(Gravity.TOP or Gravity.START, 0, 0))
+        undoPlaque = v
+        val (dx, dy) = placeTicket(v, u.half)
+        v.translationX = dx * dp(8); v.translationY = dy * dp(8)
+        v.animate().alpha(1f).translationX(0f).translationY(0f).setDuration(Curves.OPEN_MS).setInterpolator(Curves.OPEN).start()
+        v.run(left, (left.toFloat() / u.life).coerceAtMost(1f)) { undo = null; leaveUndo() }
+    }
+
+    /** The plaque leaves towards the bar. */
+    private fun leaveUndo() { undoPlaque?.let { undoPlaque = null; seeOff(it) } }
+
+    /** Taken off the screen with the bar; still owed while its time lasts. */
+    private fun liftUndo() {
+        main.removeCallbacks(showUndo)
+        undoPlaque?.let { it.stop(); it.animate().cancel(); remove(it) }
+        undoPlaque = null
+    }
+
+    private fun endUndo() { undo = null; liftUndo() }
 
     /** The menu's row for the app in front: keep the bar's place for it, or give it back. */
     private fun stalloRow(): Array<Pair<CharSequence, () -> Unit>> {
@@ -2878,9 +2967,16 @@ class TaskbarService : AccessibilityService(), CapsuleActions, DragListener, Gri
 
     // ---- Contents -----------------------------------------------------------------
 
+    /** An app taken off the recents while it was in front. */
+    private var letGo: String? = null
+
     private fun recordRecents() {
         val eligible = { p: String -> p !in noRecents && p != packageName && p !in Prefs.pinned(this) && apps.isLaunchable(p) }
         val front = onScreen.firstOrNull() ?: return
+        // Taken off the recents while in front (Job 30): it stays off until he has been elsewhere. Noted afresh at
+        // every look, it used to be back before the menu had closed
+        if (front == letGo) return
+        letGo = null
         if (front in noRecents || front == packageName || !apps.isLaunchable(front)) return
         Prefs.pushRecent(this, front)
         if (front !in Prefs.pinned(this)) Prefs.trayAdd(this, front, Prefs.recentCount(this), eligible)
@@ -3059,6 +3155,8 @@ class TaskbarService : AccessibilityService(), CapsuleActions, DragListener, Gri
 
     private fun removeBar() {
         removeStrips()
+        // Laid out again, by a turn above all: the plaque too, beside the bar's new place, with the time it had left
+        liftUndo()
         forgetCourtesy()
         if (::drawer.isInitialized) drawer.detach()
         if (::pour.isInitialized) pour.detach()
@@ -3683,8 +3781,12 @@ class TaskbarService : AccessibilityService(), CapsuleActions, DragListener, Gri
         showMenu(name, listOf(
             "Open pair" to { openPair(left, right) },
             "Swap sides" to { closeMenu(); Prefs.removePair(this, left, right); Prefs.addPair(this, right, left) },
-            "Remove pair" to { closeMenu(); Prefs.removePair(this, left, right) },
-        ), view)
+        ), view, after = listOf("Remove pair" to {
+            closeMenu()
+            val at = Prefs.pairs(this).indexOf(left to right); val half = halfOf(Slot.AppPair(left, right).key)
+            Prefs.removePair(this, left, right)
+            offerUndo(listOf(left, right), "Pair removed", "Pair is back", half) { Prefs.restorePair(this, left, right, at) }
+        }))
     }
 
     /** A tap in the grid opens the app, or completes a pair when one is being made. */
@@ -3816,16 +3918,31 @@ class TaskbarService : AccessibilityService(), CapsuleActions, DragListener, Gri
                 pairingFirst = pkg
                 drawer.open(null, "Pair ${apps.entry(pkg)?.label ?: "this app"} with…")
             })
-            add((if (isPinned) "Unpin from taskbar" else "Pin to taskbar") to {
+            if (!isPinned) add("Pin to taskbar" to {
                 closeMenu()
                 Prefs.togglePin(this@TaskbarService, pkg)
-                if (!isPinned) Prefs.trayRemove(this@TaskbarService, pkg)
+                Prefs.trayRemove(this@TaskbarService, pkg)
             })
             if (isPinned && pinned.indexOf(pkg) > 0) add("Move left" to { closeMenu(); Prefs.movePin(this@TaskbarService, pkg, -1) })
             if (isPinned && pinned.indexOf(pkg) < pinned.lastIndex) add("Move right" to { closeMenu(); Prefs.movePin(this@TaskbarService, pkg, 1) })
-            if (!isPinned && pkg in Prefs.tray(this@TaskbarService)) add("Remove from recents" to { closeMenu(); Prefs.forgetRecent(this@TaskbarService, pkg) })
         }
-        showMenu(label, rows, anchor)
+        // What takes the app off the bar stands apart, below a line, and can be undone (Job 30)
+        val off = buildList<Pair<String, () -> Unit>> {
+            if (isPinned) add("Unpin from taskbar" to {
+                closeMenu()
+                val at = Prefs.pinned(this@TaskbarService).indexOf(pkg); val half = halfOf(pkg)
+                if (at >= 0) Prefs.togglePin(this@TaskbarService, pkg)
+                offerUndo(listOf(pkg), "$label unpinned", "$label is back", half) { Prefs.restorePin(this@TaskbarService, pkg, at) }
+            }) else if (pkg in Prefs.tray(this@TaskbarService)) add("Remove from recents" to {
+                closeMenu()
+                val at = Prefs.recents(this@TaskbarService).indexOf(pkg); val half = halfOf(pkg)
+                val seats = Prefs.tray(this@TaskbarService)
+                if (onScreen.firstOrNull() == pkg) letGo = pkg
+                Prefs.forgetRecent(this@TaskbarService, pkg)
+                offerUndo(listOf(pkg), "$label removed", "$label is back", half) { letGo = null; Prefs.restoreRecent(this@TaskbarService, pkg, at, seats) }
+            })
+        }
+        showMenu(label, rows, anchor, after = off)
     }
 
     private fun showMenu(title: String, rows: List<Pair<CharSequence, () -> Unit>>, anchor: View,
@@ -3845,6 +3962,21 @@ class TaskbarService : AccessibilityService(), CapsuleActions, DragListener, Gri
     }
 
     private fun closeMenu() { remove(menuWindow); menuWindow = null }
+
+    private fun menuStand(): String {
+        fun box(v: View): String { val l = IntArray(2); v.getLocationOnScreen(l); return "[${l[0]},${l[1]},${l[0] + v.width},${l[1] + v.height}]" }
+        val rows = mutableListOf<String>()
+        fun walk(v: View) { when {
+            v is android.widget.TextView -> rows += "[\"${v.text}\",${box(v)}]"
+            v is android.view.ViewGroup -> for (i in 0 until v.childCount) walk(v.getChildAt(i))
+            v.height in 1..dp(2) -> rows += "[\"-\",${box(v)}]"
+        } }
+        menuWindow?.let(::walk)
+        return "{\"rows\":[${rows.joinToString(",")}],\"undo\":${undoPlaque?.let { "[\"${it.contentDescription}\",${box(it)}]" } ?: "null"}," +
+            "\"icons\":{${(Prefs.pinned(this) + Prefs.pairs(this).map { Slot.AppPair(it.first, it.second).key } + Prefs.tray(this)).distinct()
+                .mapNotNull { k -> capsules.firstNotNullOfOrNull { it.viewFor(k) }?.let { v -> "\"$k\":${box(v)}" } }.joinToString(",")}}," +
+            "\"pinned\":[${Prefs.pinned(this).joinToString(",") { "\"$it\"" }}],\"pairs\":[${Prefs.pairs(this).joinToString(",") { "\"${it.first}|${it.second}\"" }}],\"tray\":[${Prefs.tray(this).joinToString(",") { "\"$it\"" }}]}"
+    }
 
     /** Loads apps and icons in the background so the grid is complete before the first tap. */
     private fun warmApps(rebuildList: Boolean) {
@@ -3984,6 +4116,7 @@ class TaskbarService : AccessibilityService(), CapsuleActions, DragListener, Gri
         const val KEYBOARD_LOOK_MS = 280L
         /** While the bar stands aside for a keyboard, how often it makes sure the keyboard is still there. */
         const val KEYBOARD_WATCH_MS = 1000L
+        const val KEYBOARD_DOUBTS = 10
         /** Below this the phone is as good as shut, and the bar leaves. */
         const val SHUT_DEG = 30f
 

@@ -94,6 +94,8 @@ class MainActivity : Activity() {
         if ((applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0) {
             intent?.getStringExtra("shape")?.let { n -> Shape.entries.find { it.name == n }?.let { Prefs.setShape(this, it) } }
             intent?.getStringExtra("presence")?.let { n -> Presence.entries.find { it.name == n }?.let { Prefs.setPresence(this, it) } }
+            intent?.getStringExtra("pairs")?.let { v -> Prefs.pairs(this).forEach { Prefs.removePair(this, it.first, it.second) }
+                v.split(',').map { it.split('|') }.filter { it.size == 2 }.forEach { Prefs.addPair(this, it[0], it[1]) } }
             intent?.getStringExtra("pinned")?.let { Prefs.setPinnedForTest(this, it.split(',').filter { p -> p.isNotBlank() }) }
         }
         window.statusBarColor = Kit.GROUND
@@ -815,6 +817,7 @@ class MainActivity : Activity() {
         val GUIDE = listOf(
             "Switching" to "Tap an app to switch to it. Hold an app for its menu: pin, pair and more.",
             "Moving the bar" to "Hold the grid button or the grip and slide. Let go near an edge and it docks, upright on the sides. Near the crease it centres on it. Throw it mostly off the screen to collapse it to a tab.",
+            "Undo" to "Unpin an app, or take a recent app or a pair off the bar, and a small plaque beside the bar offers Undo for a few seconds. Tap it and it goes back exactly where it was.",
             "Finding an app" to "Tap the grid button, then Search apps. The first letters of any word will do, or initials, and a slip of the finger is forgiven. Enter opens the first one.",
             "Split screen and pop-ups" to "Press an app and slide it out of the bar for a split screen, or to the centre for a pop-up. In the grid, hold, then slide.",
             "Above the bar" to "Hold an app and choose Open above the bar: it opens in a window that stops just short of the bar, so nothing sits under it, and the bar stays in full while you are there. With the bar at the top or a side, the menu says below or beside. Some apps may refuse and fill the screen as usual.",

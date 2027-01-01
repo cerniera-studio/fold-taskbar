@@ -3,7 +3,11 @@
 set +e
 source .github/emu.sh
 PKG=com.fergusonconsultancy.foldtaskbar; fails=0
-ok() { if [ -n "$2" ]; then echo "::notice::Search: $1"; else echo "::error::Search: $1: no. $(stand)"; fails=$((fails+1)); deaf; keys; life; adb shell dumpsys input_method | tr -d '\r' | grep -E 'mBoundToMethod|mHaveConnection|mVisibleBound|mSystemReady|mInteractive|mCurToken=|mImeWindowVis' | head; fi; }
+ok() { if [ -n "$2" ]; then echo "::notice::Search: $1"; else echo "::error::Search: $1: no. $(stand)"; fails=$((fails+1)); mute; deaf; keys; life; adb shell dumpsys input_method | tr -d '\r' | grep -E 'mBoundToMethod|mHaveConnection|mVisibleBound|mSystemReady|mInteractive|mCurToken=|mImeWindowVis' | head; fi; }
+# The keyboard asked for and bound, and yet with nothing on the screen to touch: that is the emulator's keyboard hanging,
+# not the grid (1 Jan 2027: asked seven times, its window 0 wide). Only this, seen at the failure itself, earns another go
+mute() { adb shell dumpsys input_method | grep -q 'mVisibleBound=true' && adb shell dumpsys input | tr -d '\r' | grep "InputMethod'" | grep -q 'touchableRegion=<empty>' &&
+  { SHAKY=" (asked for, and it drew nothing)"; echo "the keyboard is bound and draws nothing"; }; }
 # What the bar was doing, and which touches Android gives it (Job 18): its log, its windows, and the screen
 deaf() { adb exec-out screencap -p > "shots/14x-search-failed-$AGAIN$fails.png"; adb shell dumpsys input | tr -d '\r' | grep -E "name='[0-9a-f]+ (com.fergusonconsultancy|InputMethod|com.google.android.apps.nexus)" | grep touchableRegion= | sed -E "s/displayId.*frame=/frame=/;s/globalScale.*touchableRegion/touchableRegion/;s/ownerPid.*//" | head -12
   adb shell "run-as $PKG cat shared_prefs/fold_taskbar_log.xml" 2>/dev/null | tr -d '\r' | sed 's/&#10;/\n/g' | tail -9; }
@@ -30,12 +34,16 @@ GB=com.google.android.inputmethod.latin
 # cursor of that search then stands: that is the control, and only then the grid
 cursor() { adb shell dumpsys input_method | tr -d '\r' | grep -oE 'mCursorSelStart=[0-9]+' | cut -d= -f2 | sort -n | tail -1; }
 awake() { CONTROL=""; adb shell am force-stop com.google.android.settings.intelligence; adb shell am start -W -a android.settings.APP_SEARCH_SETTINGS >/dev/null; sleep 4; adb shell input tap 500 96; sleep 6
-  for n in $(seq 1 60); do up || adb shell input tap 500 96; tapkey 918; sleep 4; C=$(cursor); [ "${C:-0}" -gt 0 ] && { CONTROL=" $C letters"; break; }; done; [ "$n" -gt 3 ] && SHAKY=" (it had taken $n tries)"; }
+  for n in $(seq 1 60); do up || adb shell input tap 500 96; tapkey 918; sleep 4; C=$(cursor); [ "${C:-0}" -gt 0 ] && { CONTROL=" $C letters"; break; }; done; [ "$n" -gt 3 ] && SHAKY=" (it had taken $n tries)"
+  shot 14-search-control
+  # Put away before leaving: gone home with it up, this emulator never told it to go, and Android went on counting it
+  # as up, touches and all, with nothing drawn. The bar rightly stood aside for it, and every check after failed (1 Jan 2027)
+  for t in 1 2 3 4 5; do adb shell dumpsys input_method | grep -qE 'mInputShown=true|mVisibleBound=true' || break; adb shell input keyevent KEYCODE_BACK; sleep 2; done; }
 awake
-echo "control: Android's own search took${CONTROL:- nothing} after $n tries (cursor: ${C:-unknown})"; shot 14-search-control
+echo "control: Android's own search took${CONTROL:- nothing} after $n tries (cursor: ${C:-unknown})"
 KB=$(adb shell pidof $GB | tr -d '\r'); life
 adb shell input keyevent KEYCODE_HOME; sleep 3; home
-[ "$T" -lt 700 ] && { X=$(px "$L+(10+14+22)*$D"); Y=$(px "($T+$BB)/2"); adb shell "input motionevent DOWN $X $Y; sleep 1; for i in 1 2 3 4 5 6 7 8; do input motionevent MOVE \$(($X-i*40)) \$(($Y+i*160)); done; input motionevent UP $(($X-320)) $(($Y+1280))"; sleep 3; }
+[ "$T" -lt 700 ] && { X=$(px "$L+(10+14+22)*$D"); Y=$(px "($T+$BB)/2"); adb shell "input motionevent DOWN $X $Y; sleep 1; for i in 1 2 3 4 5 6 7 8; do input motionevent MOVE $X \$(($Y+i*160)); done; input motionevent UP $X $(($Y+1280))"; sleep 3; }
 open_grid; H=$(stand | python3 -c "import sys,json; p=json.loads(sys.stdin.read())['panel']; print(p[3]-p[1])"); shot 14a-search-field
 ok "the grid opens with its field, and no keyboard" "$(is "s['open'] and not s['searching'] and k is None and f[1]>p[1] and f[3]<=p[3] and f[3]-f[1]>=83")"
 adb shell input tap $(mid field)
