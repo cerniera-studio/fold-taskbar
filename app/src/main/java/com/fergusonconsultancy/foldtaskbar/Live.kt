@@ -39,13 +39,18 @@ import kotlin.math.sin
  */
 class MediaListener : NotificationListenerService() {
     override fun onListenerConnected() { Spia.listener = this; relight() }
-    override fun onListenerDisconnected() { if (Spia.listener === this) Spia.listener = null; Spia.recompute(this, null) }
+    override fun onListenerDisconnected() { if (Spia.listener === this) Spia.listener = null; Spia.recompute(this, null); IsolaNews.recompute(this, null) }
     override fun onNotificationPosted(sbn: android.service.notification.StatusBarNotification?) = relight()
     override fun onNotificationRemoved(sbn: android.service.notification.StatusBarNotification?) = relight()
     override fun onDestroy() { if (Spia.listener === this) Spia.listener = null; super.onDestroy() }
 
     /** Works the lamps out again; also called when Spia's settings change. */
-    fun relight() = Spia.recompute(this, runCatching { activeNotifications }.getOrNull())
+    fun relight() {
+        val shown = runCatching { activeNotifications }.getOrNull()
+        Spia.recompute(this, shown)
+        // Isola (1 Jan 2027): a call or directions under way, for the cover screen
+        runCatching { IsolaNews.recompute(this, shown) }.onFailure { EventLog.add(this, "Isola: recovered from ${it.javaClass.simpleName} while reading a notification") }
+    }
 
     companion object {
         /** Asks Android to reconnect the listener if One UI's battery care has let it go. */

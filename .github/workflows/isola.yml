@@ -1,0 +1,68 @@
+name: Isola test
+
+# The cover screen's island (Job 38, 1 Jan 2027): real notifications, a real media session and real touches
+# on an emulated cover. Apart from the Shapes test, which takes three quarters of an hour. See .github/isola.sh
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  isola:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: true
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.11.1"
+
+      - name: Unit tests, the app and its stand-in
+        env:
+          CORTESIA_STAGE: "1"
+        shell: bash
+        run: |
+          set +e
+          gradle :app:testDebugUnitTest assembleDebug --no-daemon 2>&1 | tee build.log
+          status=${PIPESTATUS[0]}
+          grep -E "^e: |error:|What went wrong|FAILED" build.log | head -25 | while IFS= read -r line; do echo "::error::${line}"; done
+          [ $status = 0 ] && cp app/build/outputs/apk/debug/app-debug.apk app.apk && cp .github/stage/build/outputs/apk/debug/stage-debug.apk stage.apk
+          exit $status
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: On an emulated cover screen
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 33
+          target: google_apis
+          arch: x86_64
+          ram-size: 4096M
+          emulator-options: -no-window -gpu swangle_indirect -no-snapshot -noaudio -no-boot-anim -camera-back none -camera-front none
+          disable-animations: false
+          script: bash .github/isola.sh
+
+      - name: Publish screenshots to their own branch
+        if: always()
+        run: |
+          [ -d shots ] || exit 0
+          cd shots
+          dest=screens-isola; [ "${GITHUB_REF_NAME}" = "main" ] || dest="$dest-${GITHUB_REF_NAME//\//-}"
+          git init -q -b "$dest"
+          git config user.name "Fold Taskbar Isola test"; git config user.email "actions@users.noreply.github.com"
+          git add -A && git commit -qm "Screens from ${GITHUB_SHA::7}"
+          git push -qf "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}" "$dest"
