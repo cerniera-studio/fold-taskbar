@@ -19,7 +19,6 @@ jobs:
       fail-fast: false
       matrix:
         api: ["36", "37.0"]
-        try: [1, 2, 3, 4, 5]  # TEMPORARY
     steps:
       - uses: actions/checkout@v4
         with:
@@ -68,7 +67,7 @@ jobs:
         run: |
           [ -d shots ] || exit 0
           cd shots
-          dest=screens-isola-${{ matrix.api }}-try${{ matrix.try }}; [ "${GITHUB_REF_NAME}" = "main" ] || dest="$dest-${GITHUB_REF_NAME//\//-}"
+          dest=screens-isola-${{ matrix.api }}; [ "${GITHUB_REF_NAME}" = "main" ] || dest="$dest-${GITHUB_REF_NAME//\//-}"
           git init -q -b "$dest"
           git config user.name "Fold Taskbar Isola test"; git config user.email "actions@users.noreply.github.com"
           git add -A && git commit -qm "Screens from ${GITHUB_SHA::7}"
