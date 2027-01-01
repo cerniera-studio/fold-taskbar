@@ -18,10 +18,10 @@ print('yes' if ($1) else '')" 2>/dev/null)" = yes ] && { echo yes; return; }; sl
 live() { adb logcat -c; adb shell "am broadcast -n $ST/.Live --es live $*" >/dev/null; }
 did() { local t; for t in 1 2 3 4 5 6; do adb logcat -d -s Stage:I | tr -d '\r' | grep -q "did $1" && { echo yes; return; }; sleep 0.5; done; }
 # Taps, in dp, measured from the island's own touch window: X from its left (or, negative, its right), Y from the top
-tap() { local p; p=$(stand | python3 -c "
+tap() { local p t; for t in 1 2 3; do p=$(stand | python3 -c "
 import sys,json
 b=json.loads(sys.stdin.read())['pad']; x=$1
-print(round((b[0] if x>=0 else b[2])+x*$K), round($2*$K))" 2>/dev/null); [ -n "$p" ] && adb shell input tap $p; }
+print(round((b[0] if x>=0 else b[2])+x*$K), round($2*$K))" 2>/dev/null); [ -n "$p" ] && { adb shell input tap $p; return; }; echo "its place couldn't be read for a tap, try $t"; sleep 1; done; }
 drag() { local p; p=$(stand | python3 -c "
 import sys,json
 b=json.loads(sys.stdin.read())['pad']; m=(b[0]+b[2])//2

@@ -298,11 +298,6 @@ class Isola(private val service: AccessibilityService, private val wm: WindowMan
 
         private fun start(e: MotionEvent) { x0 = e.rawX; y0 = e.rawY; yt = y0; t0 = e.eventTime; speed = 0f; mode = 0; wasOpen = open; goneX = 0f; goneY = 0f }
 
-        override fun dispatchTouchEvent(e: MotionEvent): Boolean {
-            if (e.actionMasked != MotionEvent.ACTION_MOVE) android.util.Log.i("Isola", "pull raw ${MotionEvent.actionToString(e.actionMasked)} ${e.x.roundToInt()},${e.y.roundToInt()} late=${SystemClock.uptimeMillis() - e.eventTime} open=$open")
-            return super.dispatchTouchEvent(e)
-        }
-
         /** Buttons have their taps; anything that moves is the glass's. */
         override fun onInterceptTouchEvent(e: MotionEvent): Boolean {
             when (e.actionMasked) {
@@ -344,7 +339,9 @@ class Isola(private val service: AccessibilityService, private val wm: WindowMan
                         3 -> seek(e)
                     }
                 }
-                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> finish(e.actionMasked == MotionEvent.ACTION_UP)
+                // Lifted: the track goes to where the finger left the tile, which can be past its last move
+                MotionEvent.ACTION_UP -> { if (mode == 3) seek(e); finish(true) }
+                MotionEvent.ACTION_CANCEL -> finish(false)
             }
             return true
         }
