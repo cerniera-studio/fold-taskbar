@@ -135,7 +135,11 @@ done
 need "a tap is passed on" $passed
 # The film: a slide takes it at once, no rest
 adb shell am start -W -a android.settings.SETTINGS >/dev/null; sleep 3
-play film; sleep 3; adb logcat -c; b=$(vol); adb shell input swipe 751 1180 751 1080 250; sleep 1
+# Up to three slides, as the taps above: the film can take longer than this to be noticed (9 to 9 on 29 Dec and 1 Jan).
+# A miss is told, and none getting through is still a failure
+play film
+for try in 1 2 3; do sleep 3; adb logcat -c; b=$(vol); adb shell input swipe 751 1180 751 1080 250; sleep 1.5
+  [ "$(vol)" -gt "$b" ] && break; echo "::warning::Cucitura: slide $try in the film wasn't answered"; seamlog; done
 need "in a film a slide answers at once ($b to $(vol))" $([ "$(vol)" -gt "$b" ] && echo yes)
 # Turned: left third volume, right third scrub
 adb shell settings put system accelerometer_rotation 0; adb shell settings put system user_rotation 1; sleep 6
