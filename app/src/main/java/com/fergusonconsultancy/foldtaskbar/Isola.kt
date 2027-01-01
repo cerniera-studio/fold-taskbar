@@ -72,6 +72,7 @@ class Isola(private val service: AccessibilityService, private val wm: WindowMan
     private val tick = Runnable { refresh() }
     private val leave = Runnable { allowed = false; open = false; refresh() }
 
+    val here get() = glass != null
     private fun now() = scenes.firstOrNull { it.key == picked } ?: scenes.firstOrNull()
 
     // ---- Being there, and not -----------------------------------------------------------------

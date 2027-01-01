@@ -89,7 +89,7 @@ ok "unlocked, it is back" "$(is "g('kind')=='MUSIC'" 14)"
 adb shell am start -W -n $PKG/.MainActivity >/dev/null 2>&1; adb shell settings put system accelerometer_rotation 0; adb shell settings put system user_rotation 1; sleep 5
 ok "turned, it hangs from the middle of the long edge" "$(is "abs((g('pad')[0]+g('pad')[2])/2-960)<20 and not g('open')" 14)"; shot 14-turned
 tap 50 20; ok "turned, it opens whole" "$(is "g('open') and g('pad')[0]>=0 and g('pad')[3]<=823 and g('pad')[2]<=1920")"; sleep 1.2; shot 15-turned-open; tap 90 20; adb shell settings put system user_rotation 0; sleep 3; adb shell input keyevent KEYCODE_HOME; sleep 2
-for s in "small 720x1280 320" "s22 1080x2316 480" "flip 1080x2640 420"; do set -- $s; adb shell wm density $3; adb shell wm size $2; sleep 4; K=$(python3 -c "print($3/160)")
+for s in "small 720x1280 320" "s22 1080x2316 480" "flip 1080x2640 420"; do set -- $s; adb shell wm density $3; adb shell wm size $2; sleep 12; K=$(python3 -c "print($3/160)")
   ok "$1: it is there" "$(is "g('kind')=='MUSIC'" 10)"; tap 50 20; ok "$1: opens inside the screen" "$(is "g('open') and g('pad')[0]>=0 and g('pad')[2]<=int('$2'.split('x')[0])")"; sleep 1.2; shot 16-$1; tap 40 20; done
 adb shell settings put system font_scale 1.3; sleep 3; live ring; is "g('ringing')" >/dev/null; sleep 1.5; shot 17-flip-large-text; live callend; adb shell settings put system font_scale 1.0
 adb shell wm density 280; adb shell wm size 1503x1568; ok "on the main screen it isn't there" "$(is "not g('glass') and g('pad') is None" 12)"; sleep 2; shot 18-main

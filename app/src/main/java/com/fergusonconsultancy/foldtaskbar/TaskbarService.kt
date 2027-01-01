@@ -353,7 +353,7 @@ class TaskbarService : AccessibilityService(), CapsuleActions, DragListener, Gri
             seeFold()
             if (::wm.isInitialized && !isMainScreen()) vanish()
             // Opening: the island is the cover's, and leaves with it
-            if (!displayIsCover()) leaveCover()
+            if (displayIsMain()) leaveCover()
             settleScans()
         }
     }
@@ -1236,11 +1236,13 @@ class TaskbarService : AccessibilityService(), CapsuleActions, DragListener, Gri
     private fun leaveCover() { coverSince = 0L; isola?.drop() }
 
     private fun checkIsola() {
-        if (!Prefs.isola(this) || !displayIsCover()) { leaveCover(); return }
+        if (!Prefs.isola(this) || displayIsMain()) { leaveCover(); return }
+        // Mid-change a display can say nothing of its size: no reason to leave, and none to come
+        if (!displayIsCover()) return
         val now = SystemClock.uptimeMillis()
         if (coverSince == 0L) coverSince = now
         if (now - coverSince < COVER_SETTLE_MS) { main.postDelayed(isolaSoon, COVER_SETTLE_MS - (now - coverSince) + 10); return }
-        if (locked()) { isola?.drop(); return }
+        if (locked()) { if (isola?.here == true) android.util.Log.i("Isola", "pull back: locked"); isola?.drop(); return }
         val isle = isola ?: Isola(this, wm).also { s ->
             s.track = { if (::nowPlaying.isInitialized) nowPlaying.track else null }
             s.player = { if (::nowPlaying.isInitialized) nowPlaying.controller else null }
