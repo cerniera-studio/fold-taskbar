@@ -13,7 +13,9 @@ n=0; ghosts=0; for n in $(seq 1 45); do
   say close; sleep 0.3; adb shell input keyevent KEYCODE_HOME; sleep 5; adb logcat -c; sleep 2.6
   seen=$(adb logcat -d -s FoldIme:I | grep root=); up=$(ims)
   [ $n -le 3 ] && { echo "-- $n, closed: $up"; echo "$seen"; }
-  if [ -n "$seen" ] && echo "$up" | grep -q 'mInputShown=false'; then ghosts=$((ghosts+1)); echo "## GHOST at $n: $up"; echo "$seen"; adb exec-out screencap -p > shots/17-ghost-$n.png
+  silent=$(echo "$seen" | grep -c root=false); [ "$silent" -gt 0 ] && echo "silent window listed at $n ($silent looks in 2.6 s)"
+  sleep 0.5; adb shell input tap 110 1496; sleep 2.5; adb logcat -c; say stand; sleep 0.8; open=$(adb logcat -d -s FoldTaskbar:I | grep -o '"open":true'); say close; sleep 0.5
+  if [ -z "$open" ] && echo "$up" | grep -q 'mInputShown=false'; then ghosts=$((ghosts+1)); echo "## GHOST at $n: $up"; echo "$seen"; adb exec-out screencap -p > shots/17-ghost-$n.png
     adb shell dumpsys window InputMethod | tr -d '\r' | grep -E 'mViewVisibility|mHasSurface|isOnScreen|isVisible|mAttrs|frame=' | head -12
     for w in 1 2 3; do sleep 8; adb logcat -c; sleep 2.5; echo "   later: $(ims) $(adb logcat -d -s FoldIme:I | grep root= | tail -1)"; done; fi
 done; echo "## $ghosts ghosts in $n"

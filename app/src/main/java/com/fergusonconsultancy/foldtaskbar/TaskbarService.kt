@@ -89,6 +89,8 @@ class TaskbarService : AccessibilityService(), CapsuleActions, DragListener, Gri
     @Volatile private var keyboardTop: Int? = null
     /** Looks still to be taken at a keyboard that has just moved. Worker thread only. */
     private var keyboardLooks = 0
+    private var keyboardDoubts = 0
+    private val sight = KeyboardSight()
     /** Where the keyboard's window was last seen, up or not. Worker thread only. */
     private var keyboardAt: Int? = null
     /** Set when the bar is called back while a keyboard is up: the call wins until a keyboard next comes up. */
@@ -533,7 +535,7 @@ class TaskbarService : AccessibilityService(), CapsuleActions, DragListener, Gri
                 AccessibilityWindowInfo.TYPE_INPUT_METHOD -> {
                     w.getBoundsInScreen(r)
                     val seenRoot = runCatching { w.root }.getOrNull()
-                    val showing = runCatching { seenRoot?.isVisibleToUser }.getOrNull() != false
+                    val showing = sight.sees(w.id, runCatching { seenRoot?.isVisibleToUser }.getOrNull(), SystemClock.uptimeMillis())
                     run { val g = android.graphics.Region(); if (android.os.Build.VERSION.SDK_INT >= 33) w.getRegionInScreen(g)
                         android.util.Log.i("FoldIme", "root=${seenRoot != null} vis=${seenRoot?.isVisibleToUser} kids=${seenRoot?.childCount} at=${r.toShortString()} region=${g.bounds.toShortString()} active=${w.isActive} focus=${w.isFocused} layer=${w.layer} id=${w.id}") }
                     // 27 Dec 2026: only the part of it on the screen counts. Sliding away, its window is as tall
@@ -577,6 +579,7 @@ class TaskbarService : AccessibilityService(), CapsuleActions, DragListener, Gri
                 }
             }
         }
+        if (imeAt == null) sight.gone()
         if ((imeTop == null) != (keyboardTop == null)) {
             // A keyboard coming up afresh ends any call-back that overrode the last one
             if (imeTop != null) keyboardOverride = false
@@ -590,13 +593,15 @@ class TaskbarService : AccessibilityService(), CapsuleActions, DragListener, Gri
         main.post { if (::drawer.isInitialized) drawer.keyboard(imeTop) }
         // Each time the keyboard's window has moved it is looked at again for about a second: Android may tell of it
         // only as it sets out, coming or going, and never of where it came to rest. At rest, nothing more is asked
-        if (imeAt != keyboardAt) keyboardLooks = KEYBOARD_LOOKS
+        if (imeAt != keyboardAt) { keyboardLooks = KEYBOARD_LOOKS; keyboardDoubts = KEYBOARD_DOUBTS }
         keyboardAt = imeAt
         // And while the bar stands aside for one, it makes sure of it every second. Android's word that the keyboard
         // went can be lost, and with it the bar: hidden for minutes, on the home screen, for a keyboard long gone
         bg.removeCallbacks(keyboardWatch)
         if (keyboardLooks > 0) { keyboardLooks--; bg.postDelayed(keyboardWatch, KEYBOARD_LOOK_MS) }
-        else if (imeTop != null) bg.postDelayed(keyboardWatch, KEYBOARD_WATCH_MS)
+        else if (imeTop != null) { keyboardDoubts = KEYBOARD_DOUBTS; bg.postDelayed(keyboardWatch, KEYBOARD_WATCH_MS) }
+        // Listed but silent: looked at a little longer, in case it is only slow to wake, and then let be
+        else if (sight.unsure && keyboardDoubts > 0) { keyboardDoubts--; bg.postDelayed(keyboardWatch, KEYBOARD_WATCH_MS) }
         keyboardTop = imeTop
         systemInFront = system
         if (!seenIgnored) ignoredSystemId = -1
@@ -2953,9 +2958,16 @@ class TaskbarService : AccessibilityService(), CapsuleActions, DragListener, Gri
 
     // ---- Contents -----------------------------------------------------------------
 
+    /** An app taken off the recents while it was in front. */
+    private var letGo: String? = null
+
     private fun recordRecents() {
         val eligible = { p: String -> p !in noRecents && p != packageName && p !in Prefs.pinned(this) && apps.isLaunchable(p) }
         val front = onScreen.firstOrNull() ?: return
+        // Taken off the recents while in front (Job 30): it stays off until he has been elsewhere. Noted afresh at
+        // every look, it used to be back before the menu had closed
+        if (front == letGo) return
+        letGo = null
         if (front in noRecents || front == packageName || !apps.isLaunchable(front)) return
         Prefs.pushRecent(this, front)
         if (front !in Prefs.pinned(this)) Prefs.trayAdd(this, front, Prefs.recentCount(this), eligible)
@@ -3916,8 +3928,9 @@ class TaskbarService : AccessibilityService(), CapsuleActions, DragListener, Gri
                 closeMenu()
                 val at = Prefs.recents(this@TaskbarService).indexOf(pkg); val half = halfOf(pkg)
                 val seats = Prefs.tray(this@TaskbarService)
+                if (onScreen.firstOrNull() == pkg) letGo = pkg
                 Prefs.forgetRecent(this@TaskbarService, pkg)
-                offerUndo(listOf(pkg), "$label removed", "$label is back", half) { Prefs.restoreRecent(this@TaskbarService, pkg, at, seats) }
+                offerUndo(listOf(pkg), "$label removed", "$label is back", half) { letGo = null; Prefs.restoreRecent(this@TaskbarService, pkg, at, seats) }
             })
         }
         showMenu(label, rows, anchor, after = off)
@@ -4094,6 +4107,7 @@ class TaskbarService : AccessibilityService(), CapsuleActions, DragListener, Gri
         const val KEYBOARD_LOOK_MS = 280L
         /** While the bar stands aside for a keyboard, how often it makes sure the keyboard is still there. */
         const val KEYBOARD_WATCH_MS = 1000L
+        const val KEYBOARD_DOUBTS = 10
         /** Below this the phone is as good as shut, and the bar leaves. */
         const val SHUT_DEG = 30f
 
