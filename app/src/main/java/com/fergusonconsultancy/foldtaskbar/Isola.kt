@@ -306,7 +306,10 @@ class Isola(private val service: AccessibilityService, private val wm: WindowMan
 
         private fun bandTop() = ((place?.let { IsolaView.TOP + IsolaView.ROW * it.scale + 8 }) ?: 112f) * density
 
-        private fun begin(m: Int, e: MotionEvent) { mode = m; busy = true; if (m == 3) { performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK); seek(e) } else { x0 = e.rawX; y0 = e.rawY } }
+        private fun begin(m: Int, e: MotionEvent) { mode = m; busy = true; if (m == 3) { performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK); seek(e) } else {
+            // From where the finger landed, less the first slip that made it a pull: a fast pull can arrive in one jump
+            val far = hypot(e.rawX - x0, e.rawY - y0).coerceAtLeast(1f); x0 += (e.rawX - x0) / far * slop; y0 += (e.rawY - y0) / far * slop
+        } }
 
         private fun seek(e: MotionEvent) { val p = place ?: return; glass?.seeking = ((e.rawX / density - p.openL) / (p.openR - p.openL)).coerceIn(0f, .995f) }
 
