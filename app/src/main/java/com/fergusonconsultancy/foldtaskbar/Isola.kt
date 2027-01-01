@@ -81,7 +81,7 @@ class Isola(private val service: AccessibilityService, private val wm: WindowMan
      * [fullScreen]: the app has hidden the status bar, and the music is its own business.
      */
     fun look(ok: Boolean, front: String?, fullScreen: Boolean) {
-        if (ok != allowed && !ok) open = false
+        if (ok != allowed && !ok) { if (open) android.util.Log.i("Isola", "closed by something in front"); open = false }
         allowed = ok; inFront = front; film = fullScreen
         refresh()
     }
@@ -296,7 +296,7 @@ class Isola(private val service: AccessibilityService, private val wm: WindowMan
         /** Buttons have their taps; anything that moves is the glass's. */
         override fun onInterceptTouchEvent(e: MotionEvent): Boolean {
             when (e.actionMasked) {
-                MotionEvent.ACTION_DOWN -> { start(e); val s = now(); if (open && s?.seekable == true && y0 > bandTop()) { begin(3, e); return true } }
+                MotionEvent.ACTION_DOWN -> { start(e); android.util.Log.i("Isola", "touch ${x0.roundToInt()},${y0.roundToInt()} open=$open"); val s = now(); if (open && s?.seekable == true && y0 > bandTop()) { begin(3, e); return true } }
                 MotionEvent.ACTION_MOVE -> if (mode == 0 && hypot(e.rawX - x0, e.rawY - y0) > slop) {
                     begin(if (!open && abs(e.rawX - x0) > abs(e.rawY - y0) * 1.3f) 2 else 1, e); return true
                 }
