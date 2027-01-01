@@ -5,7 +5,7 @@ set +e
 source .github/emu.sh
 PKG=com.fergusonconsultancy.foldtaskbar; ST=com.cerniera.stage; fails=0; mkdir -p shots
 K=2
-ok() { if [ -n "$2" ]; then echo "::notice::Isola: $1"; else echo "::error::Isola: $1: no. $(stand)"; fails=$((fails+1)); adb logcat -d -s Isola:I | grep "sees" | tail -1; adb logcat -d -s Isola:I | grep -E "pull|closed by|touch " | tail -14; adb exec-out screencap -p > "shots/x-failed-$fails.png"; log | tail -6; fi; }
+ok() { if [ -n "$2" ]; then echo "::notice::Isola: $1"; else echo "::error::Isola: $1: no. $(stand)"; fails=$((fails+1)); adb logcat -d -s Isola:I | grep "sees" | tail -1; adb logcat -d -s Isola:I | grep pull | tail -3; adb exec-out screencap -p > "shots/x-failed-$fails.png"; log | tail -6; fi; }
 shot() { alive "$1"; adb exec-out screencap -p > "shots/$1.png"; }
 log() { adb shell "run-as $PKG cat shared_prefs/fold_taskbar_log.xml" 2>/dev/null | tr -d '\r' | sed 's/&#10;/\n/g' | grep -iE "isola|recovered|stopped"; }
 stand() { adb shell am broadcast -a $PKG.SHOWCASE -p $PKG --es isola stand >/dev/null; sleep 0.5; adb logcat -d -s Isola:I | grep -o 'stand {.*' | tail -1 | cut -c7-; }
@@ -46,8 +46,7 @@ adb logcat -c; tap -42 74; ok "play reaches it too" "$(did play)"
 adb logcat -c; drag -60 148 90 148 600; ok "a slide along the tile moves through the track" "$(did seek)"
 ok "to where the finger left it" "$(is "0.68<g('part')<0.82")"; shot 05-music-moved
 drag 0 90 0 30 250; ok "pushed up, it closes" "$(is "not g('open') and g('kind')=='MUSIC'")"
-drag 0 20 0 150 350; adb logcat -d -s Isola:I InputDispatcher:V SystemUI:V | grep -vE "stand|sees" | tail -25
-ok "pulled down, it opens" "$(is "g('open')")"
+drag 0 20 0 150 350; ok "pulled down, it opens" "$(is "g('open')")"
 # Held half way, it stays with the finger
 tap 40 20; sleep 1
 B=$(stand | python3 -c "import sys,json; b=json.loads(sys.stdin.read())['pad']; print((b[0]+b[2])//2)")
