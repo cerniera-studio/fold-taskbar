@@ -70,6 +70,7 @@ class Isola(private val service: AccessibilityService, private val wm: WindowMan
     private var allowed = false
     private var film = false
     private val tick = Runnable { refresh() }
+    private val leave = Runnable { allowed = false; open = false; refresh() }
 
     private fun now() = scenes.firstOrNull { it.key == picked } ?: scenes.firstOrNull()
 
@@ -81,14 +82,17 @@ class Isola(private val service: AccessibilityService, private val wm: WindowMan
      * [fullScreen]: the app has hidden the status bar, and the music is its own business.
      */
     fun look(ok: Boolean, front: String?, fullScreen: Boolean) {
-        if (ok != allowed && !ok) open = false
+        // Something of Android's can be in front for an instant and gone again (a turn, a fold, an unlock): the island
+        // waits as long as the bar does to be sure, rather than shut under the finger that has just opened it
+        if (!ok && allowed) { if (!main.hasCallbacks(leave)) main.postDelayed(leave, LEAVE_MS); return }
+        main.removeCallbacks(leave)
         allowed = ok; inFront = front; film = fullScreen
         refresh()
     }
 
     /** Gone this frame: the phone is opening, or locked. */
     fun drop() {
-        main.removeCallbacks(tick); allowed = false; open = false; scenes = emptyList()
+        main.removeCallbacks(tick); main.removeCallbacks(leave); allowed = false; open = false; scenes = emptyList()
         pad?.let(::remove); pad = null; padBounds = null
         glass?.let(::remove); glass = null
     }
@@ -224,7 +228,7 @@ class Isola(private val service: AccessibilityService, private val wm: WindowMan
 
     private fun turn(to: Boolean) {
         if (to != open) pad?.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
-        open = to; refresh()
+        open = to; android.util.Log.i("Isola", "pull or tap: open=$to"); refresh()
     }
 
     private fun swap() {
@@ -349,7 +353,7 @@ class Isola(private val service: AccessibilityService, private val wm: WindowMan
                 m == 3 -> { val to = glass?.seeking; if (up && to != null) player()?.let { c -> c.transportControls.seekTo((to * NowPlaying.length(c)).toLong()); android.util.Log.i("Isola", "seek ${(to * 100).roundToInt()}") }
                     // Held where it was put until the player has caught up, so the tiles don't jump back
                     main.postDelayed({ glass?.seeking = null; refresh() }, 350) }
-                // The top edge is Android's own ground, and it can take a pull away as it starts (seen on Android 13).
+                // The top edge is Android's own ground, and it can take a pull away as it starts (seen on Android 13 and 17).
                 // What the finger had begun is finished for it
                 !up && m == 1 && !wasOpen && dy >= 0 -> { EventLog.add(service, "Isola: Android took a pull away; opened all the same"); turn(true) }
                 !up -> refresh()
@@ -387,6 +391,7 @@ class Isola(private val service: AccessibilityService, private val wm: WindowMan
     private companion object {
         const val MUSIC = "music"
         const val PAUSED_MS = 60_000L
+        const val LEAVE_MS = 220L
         /** Pulled this much further than open, in dp, it gives way to the shade. */
         const val PAST = 70f
         /** Phone apps whose call screen and call notification can come from different packages (Samsung's, Google's). */
