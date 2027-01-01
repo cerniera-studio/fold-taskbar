@@ -5,7 +5,7 @@ set +e
 source .github/emu.sh
 PKG=com.fergusonconsultancy.foldtaskbar; ST=com.cerniera.stage; fails=0; mkdir -p shots
 K=2
-ok() { if [ -n "$2" ]; then echo "::notice::Isola: $1"; else echo "::error::Isola: $1: no. $(stand)"; fails=$((fails+1)); adb logcat -d -s Isola:I | grep "sees" | tail -1; adb logcat -d -s Isola:I | grep pull | tail -3; adb exec-out screencap -p > "shots/x-failed-$fails.png"; log | tail -6; fi; }
+ok() { if [ -n "$2" ]; then echo "::notice::Isola: $1"; else echo "::error::Isola: $1: no. $(stand)"; fails=$((fails+1)); adb logcat -d -s Isola:I | grep "sees" | tail -1; adb logcat -d -s Isola:I | grep -E "pull" | tail -12; adb logcat -d | grep -iE "InputDispatcher|WindowManager.*[Tt]ouch" | tail -6; adb exec-out screencap -p > "shots/x-failed-$fails.png"; log | tail -6; fi; }
 shot() { alive "$1"; adb exec-out screencap -p > "shots/$1.png"; }
 log() { adb shell "run-as $PKG cat shared_prefs/fold_taskbar_log.xml" 2>/dev/null | tr -d '\r' | sed 's/&#10;/\n/g' | grep -iE "isola|recovered|stopped"; }
 stand() { adb shell am broadcast -a $PKG.SHOWCASE -p $PKG --es isola stand >/dev/null; sleep 0.5; adb logcat -d -s Isola:I | grep -o 'stand {.*' | tail -1 | cut -c7-; }
@@ -90,7 +90,7 @@ adb shell am start -W -n $PKG/.MainActivity >/dev/null 2>&1; adb shell settings 
 ok "turned, it hangs from the middle of the long edge" "$(is "abs((g('pad')[0]+g('pad')[2])/2-960)<20 and not g('open')" 14)"; shot 14-turned
 tap 50 20; ok "turned, it opens whole" "$(is "g('open') and g('pad')[0]>=0 and g('pad')[3]<=823 and g('pad')[2]<=1920")"; sleep 1.2; shot 15-turned-open; tap 90 20; adb shell settings put system user_rotation 0; sleep 3; adb shell input keyevent KEYCODE_HOME; sleep 2
 for s in "small 720x1280 320" "s22 1080x2316 480" "flip 1080x2640 420"; do set -- $s; adb shell wm density $3; adb shell wm size $2; sleep 12; K=$(python3 -c "print($3/160)")
-  ok "$1: it is there" "$(is "g('kind')=='MUSIC'" 10)"; tap 50 20; ok "$1: opens inside the screen" "$(is "g('open') and g('pad')[0]>=0 and g('pad')[2]<=int('$2'.split('x')[0])")"; sleep 1.2; shot 16-$1; tap 40 20; done
+  ok "$1: it is there" "$(is "g('kind')=='MUSIC'" 10)"; tap 50 20; ok "$1: opens inside the screen" "$(is "g('open') and g('pad')[0]>=0 and g('pad')[2]<=int('$2'.split('x')[0])")"; sleep 1.2; shot 16-$1; tap 40 20; ok "$1: a tap closes it" "$(is "not g('open')")"; done
 adb shell settings put system font_scale 1.3; sleep 3; live ring; is "g('ringing')" >/dev/null; sleep 1.5; shot 17-flip-large-text; live callend; adb shell settings put system font_scale 1.0
 adb shell wm density 280; adb shell wm size 1503x1568; ok "on the main screen it isn't there" "$(is "not g('glass') and g('pad') is None" 12)"; sleep 2; shot 18-main
 adb shell wm size 823x1920; adb shell wm density 320; ok "folded again, it comes back" "$(is "g('kind')=='MUSIC'" 14)"
