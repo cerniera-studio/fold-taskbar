@@ -1,0 +1,6 @@
+  Window #2 Window{e6e0b7c u0 Cucitura strip}:
+    WindowStateAnimator{b0d2c4a Cucitura strip}:
+      mSurface=Surface(name=Cucitura strip)/@0x35697bb
+  Window #3 Window{6819a50 u0 Cucitura strip}:
+    WindowStateAnimator{3bbc4d8 Cucitura strip}:
+      mSurface=Surface(name=Cucitura strip)/@0x3fcd031
