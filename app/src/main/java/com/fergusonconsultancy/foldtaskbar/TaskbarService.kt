@@ -478,13 +478,17 @@ class TaskbarService : AccessibilityService(), CapsuleActions, DragListener, Gri
     }
     private var listening = -1
 
+    @Volatile private var dbgFrom = 0L; @Volatile private var dbgTo = 0L; @Volatile private var dbgN = 0; private var dbgApply = 0L
     private val keyboardWatch = Runnable { scheduleScan() }
     private val scan = Runnable {
+        dbgFrom = SystemClock.uptimeMillis(); dbgN++
         runCatching { scanWindows() }.onFailure { EventLog.add(this, "Recovered from ${it.javaClass.simpleName} while reading the screen") }
+        dbgTo = SystemClock.uptimeMillis()
         main.post(applyNow)
     }
     private val applyNow = Runnable {
         // One bad moment must never take the whole bar down: log it and carry on
+        dbgApply = SystemClock.uptimeMillis()
         runCatching { apply() }.onFailure { EventLog.add(this, "Recovered from ${it.javaClass.simpleName} while laying out the bar: ${it.message?.take(100)}") }
     }
 
@@ -961,6 +965,9 @@ class TaskbarService : AccessibilityService(), CapsuleActions, DragListener, Gri
                     "stand" -> android.util.Log.i("FoldTaskbar", "grid ${drawer.stand()}")
                 }
                 // Tests: the open menu's lines and the Undo plaque, where they stand
+                if (i?.getStringExtra("menu") == "state") { val n = SystemClock.uptimeMillis()
+                    android.util.Log.i("FoldState", "scans=$dbgN began=${n - dbgFrom}ms ago ended=${n - dbgTo}ms ago applied=${n - dbgApply}ms ago kb=$keyboardTop at=$keyboardAt keys=${drawer.keysTop} searching=${drawer.searching} override=$keyboardOverride barOn=$barOn tab=${tab != null} vis=${hosts.map { it.visibility }} front=$onScreen looks=$keyboardLooks pending=${bg.hasCallbacks(scan)}/${bg.hasCallbacks(keyboardWatch)}")
+                    android.util.Log.i("FoldState", "worker ${worker.state}: " + worker.stackTrace.take(16).joinToString(" < ") { it.className.substringAfterLast('.') + "." + it.methodName + ":" + it.lineNumber }) }
                 if (i?.getStringExtra("menu") == "stand") android.util.Log.i("FoldTaskbar", "menu ${menuStand()}")
                 i?.getStringExtra("cucitura")?.let(::testCucitura)
                 // Emulator showcase only: a still of a Solco style as the home wallpaper. The permission is

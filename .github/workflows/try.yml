@@ -24,7 +24,7 @@ jobs:
           - name: api33-swiftshader
             api: 33
             gpu: swangle_indirect
-            go: undo
+            go: search4
           - name: api33-swiftshader
             api: 33
             gpu: swangle_indirect
