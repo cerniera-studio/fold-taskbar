@@ -297,11 +297,18 @@ class Isola(private val service: AccessibilityService, private val wm: WindowMan
         override fun onInterceptTouchEvent(e: MotionEvent): Boolean {
             when (e.actionMasked) {
                 MotionEvent.ACTION_DOWN -> { start(e); val s = now(); if (open && s?.seekable == true && y0 > bandTop()) { begin(3, e); return true } }
-                MotionEvent.ACTION_MOVE -> if (mode == 0 && hypot(e.rawX - x0, e.rawY - y0) > slop) {
-                    begin(if (!open && abs(e.rawX - x0) > abs(e.rawY - y0) * 1.3f) 2 else 1, e); return true
-                }
+                MotionEvent.ACTION_MOVE -> if (moved(e)) return true
+                // A flick so quick that it is only a touch and a lift, apart: a flick all the same, never a tap
+                MotionEvent.ACTION_UP -> if (moved(e)) { finish(true); return true }
+                // Taken by Android before it had moved far enough to tell. It takes only a pull down from the top edge
+                MotionEvent.ACTION_CANCEL -> if (mode == 0 && !wasOpen) { mode = 1; finish(false) }
             }
             return false
+        }
+
+        private fun moved(e: MotionEvent): Boolean {
+            if (mode != 0 || hypot(e.rawX - x0, e.rawY - y0) <= slop) return false
+            begin(if (!open && abs(e.rawX - x0) > abs(e.rawY - y0) * 1.3f) 2 else 1, e); return true
         }
 
         private fun bandTop() = ((place?.let { IsolaView.TOP + IsolaView.ROW * it.scale + 8 }) ?: 112f) * density
@@ -327,27 +334,30 @@ class Isola(private val service: AccessibilityService, private val wm: WindowMan
                         3 -> seek(e)
                     }
                 }
-                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
-                    val m = mode; mode = 0; busy = false
-                    glass?.hold(null)
-                    val up = e.actionMasked == MotionEvent.ACTION_UP
-                    android.util.Log.i("Isola", "pull mode=$m ${if (up) "up" else "cancelled"} from=$wasOpen dy=${dy.roundToInt()} dx=${dx.roundToInt()} speed=$speed")
-                    when {
-                        m == 3 -> { val to = glass?.seeking; if (up && to != null) player()?.let { c -> c.transportControls.seekTo((to * NowPlaying.length(c)).toLong()); android.util.Log.i("Isola", "seek ${(to * 100).roundToInt()}") }
-                            // Held where it was put until the player has caught up, so the tiles don't jump back
-                            main.postDelayed({ glass?.seeking = null; refresh() }, 350) }
-                        // The top edge is Android's own ground, and it can take a pull away as it starts (seen on Android 13).
-                        // What the finger had begun is finished for it
-                        !up && m == 1 && !wasOpen && dy >= 0 -> { EventLog.add(service, "Isola: Android took a pull away; opened all the same"); turn(true) }
-                        !up -> refresh()
-                        m == 2 -> if (abs(dx) > 36 && scenes.size > 1) swap() else refresh()
-                        m == 1 && dy > (if (wasOpen) PAST else PAST + 140) -> shade()
-                        m == 1 && !wasOpen && dy < -12 -> putAway()
-                        m == 1 -> turn(if (abs(speed) > .35f) speed > 0 else if (wasOpen) dy > -28 else dy > 50)
-                    }
-                }
+                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> finish(e.actionMasked == MotionEvent.ACTION_UP)
             }
             return true
+        }
+
+        /** The finger has gone: lifted ([up]), or taken by Android. */
+        private fun finish(up: Boolean) {
+            val dx = goneX; val dy = goneY
+            val m = mode; mode = 0; busy = false
+            glass?.hold(null)
+            android.util.Log.i("Isola", "pull mode=$m ${if (up) "up" else "cancelled"} from=$wasOpen dy=${dy.roundToInt()} dx=${dx.roundToInt()} speed=$speed")
+            when {
+                m == 3 -> { val to = glass?.seeking; if (up && to != null) player()?.let { c -> c.transportControls.seekTo((to * NowPlaying.length(c)).toLong()); android.util.Log.i("Isola", "seek ${(to * 100).roundToInt()}") }
+                    // Held where it was put until the player has caught up, so the tiles don't jump back
+                    main.postDelayed({ glass?.seeking = null; refresh() }, 350) }
+                // The top edge is Android's own ground, and it can take a pull away as it starts (seen on Android 13).
+                // What the finger had begun is finished for it
+                !up && m == 1 && !wasOpen && dy >= 0 -> { EventLog.add(service, "Isola: Android took a pull away; opened all the same"); turn(true) }
+                !up -> refresh()
+                m == 2 -> if (abs(dx) > 36 && scenes.size > 1) swap() else refresh()
+                m == 1 && dy > (if (wasOpen) PAST else PAST + 140) -> shade()
+                m == 1 && !wasOpen && dy < -12 -> putAway()
+                m == 1 -> turn(if (abs(speed) > .35f) speed > 0 else if (wasOpen) dy > -28 else dy > 50)
+            }
         }
     }
 
