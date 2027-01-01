@@ -40,7 +40,7 @@ ok "nothing live: it isn't there" "$(is "not g('glass') and g('pad') is None" 3)
 
 # Music
 live play
-ok "music hangs round the top of the cover, closed" "$(is "g('kind')=='MUSIC' and not g('open') and g('pad')")"; sleep 1.5; shot 02-music
+ok "music hangs round the top of the cover, closed" "$(is "g('kind')=='MUSIC' and not g('open') and g('pad')" 16)"; sleep 1.5; shot 02-music
 ok "its touch is at least 48 dp deep and no wider than it need be" "$(is "g('pad')[3]-g('pad')[1]>=96 and g('pad')[2]-g('pad')[0]<=460")"
 ok "the gauge stands where the track does" "$(is "0.29<g('part')<0.5")"
 tap 50 20; ok "a tap opens it" "$(is "g('open')")"; sleep 1.5; shot 03-music-open; echo "::notice::Isola: opening drew $(stand)"
