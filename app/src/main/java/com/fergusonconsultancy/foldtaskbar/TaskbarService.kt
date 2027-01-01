@@ -1028,7 +1028,7 @@ class TaskbarService : AccessibilityService(), CapsuleActions, DragListener, Gri
             showHost(host, want)
         }
         entering = false
-        if (!on) { closePanels(); removeTicket(); liftUndo() } else if (undo != null && undoPlaque == null) offerUndoSoon()
+        if (!on) { closePanels(); removeTicket(); liftUndo() } else if (undo != null && undoPlaque == null && !main.hasCallbacks(showUndo)) offerUndoSoon()
     }
 
     // ---- Live (3 Nov 2026): now playing, and status in full screen ---------------------------
@@ -1983,12 +1983,13 @@ class TaskbarService : AccessibilityService(), CapsuleActions, DragListener, Gri
      * Sets the plaque beside the bar (or its tab), on the side towards the middle of the screen,
      * and returns the direction back towards the bar, for it to arrive from and leave towards.
      */
-    private fun placeTicket(t: View): Pair<Float, Float> {
+    private fun placeTicket(t: View, half: Int? = null): Pair<Float, Float> {
         val s = screen()
         val pad = dp(10)
         val a = Prefs.collapsed(this)?.let { tabRect(it.first, it.second) } ?: run {
             val r = Rect()
-            hosts.forEach { h ->
+            // Both halves, or the one it is about: Undo stands by the half the finger was on
+            (hosts.getOrNull(half ?: -1)?.let { listOf(it) } ?: hosts).forEach { h ->
                 val lp = h.layoutParams as? WindowManager.LayoutParams ?: return@forEach
                 val (w, hh) = hostSize(h)
                 val one = Rect(lp.x + pad, lp.y + pad, lp.x + w - pad, lp.y + hh - pad)
@@ -2060,21 +2061,23 @@ class TaskbarService : AccessibilityService(), CapsuleActions, DragListener, Gri
     // turn of the phone or the bar stepping aside, with the time it had left.
 
     private class Undo(val icons: List<android.graphics.drawable.Drawable>, val said: String, val back: String,
-                       val life: Long, val until: Long, val put: () -> Unit)
+                       val half: Int, val life: Long, val until: Long, val put: () -> Unit)
     private var undo: Undo? = null
     private var undoPlaque: StalloTicket? = null
     private val showUndo = Runnable { standUndo() }
 
-    private fun offerUndo(pkgs: List<String>, said: String, back: String, put: () -> Unit) {
+    private fun offerUndo(pkgs: List<String>, said: String, back: String, half: Int, put: () -> Unit) {
         endUndo(); removeTicket()
         // As long as Stallo's offer, or longer for anyone who has asked Android for more time to read and reach
         val life = (getSystemService(ACCESSIBILITY_SERVICE) as? android.view.accessibility.AccessibilityManager)
             ?.getRecommendedTimeoutMillis(StalloTicket.OFFER_MS.toInt(), android.view.accessibility.AccessibilityManager.FLAG_CONTENT_TEXT or
                 android.view.accessibility.AccessibilityManager.FLAG_CONTENT_CONTROLS)?.toLong() ?: StalloTicket.OFFER_MS
-        undo = Undo(pkgs.mapNotNull { apps.icon(it) }, said, back, life, SystemClock.uptimeMillis() + OFFER_AFTER_MS + life, put)
+        undo = Undo(pkgs.mapNotNull { apps.icon(it) }, said, back, half, life, SystemClock.uptimeMillis() + OFFER_AFTER_MS + life, put)
         EventLog.add(this, said)
         offerUndoSoon()
     }
+
+    private fun halfOf(key: String) = capsules.indexOfFirst { it.viewFor(key) != null }.coerceAtLeast(0)
 
     /** Once the bar has closed up over the gap, so the plaque stands by the bar as it now is. */
     private fun offerUndoSoon() { main.removeCallbacks(showUndo); main.postDelayed(showUndo, OFFER_AFTER_MS) }
@@ -2096,7 +2099,7 @@ class TaskbarService : AccessibilityService(), CapsuleActions, DragListener, Gri
         v.alpha = 0f
         add(v, params(Gravity.TOP or Gravity.START, 0, 0))
         undoPlaque = v
-        val (dx, dy) = placeTicket(v)
+        val (dx, dy) = placeTicket(v, u.half)
         v.translationX = dx * dp(8); v.translationY = dy * dp(8)
         v.animate().alpha(1f).translationX(0f).translationY(0f).setDuration(Curves.OPEN_MS).setInterpolator(Curves.OPEN).start()
         v.run(left, (left.toFloat() / u.life).coerceAtMost(1f)) { undo = null; leaveUndo() }
@@ -3759,9 +3762,9 @@ class TaskbarService : AccessibilityService(), CapsuleActions, DragListener, Gri
             "Swap sides" to { closeMenu(); Prefs.removePair(this, left, right); Prefs.addPair(this, right, left) },
         ), view, after = listOf("Remove pair" to {
             closeMenu()
-            val at = Prefs.pairs(this).indexOf(left to right)
+            val at = Prefs.pairs(this).indexOf(left to right); val half = halfOf(Slot.AppPair(left, right).key)
             Prefs.removePair(this, left, right)
-            offerUndo(listOf(left, right), "Pair removed", "Pair is back") { Prefs.restorePair(this, left, right, at) }
+            offerUndo(listOf(left, right), "Pair removed", "Pair is back", half) { Prefs.restorePair(this, left, right, at) }
         }))
     }
 
@@ -3906,15 +3909,15 @@ class TaskbarService : AccessibilityService(), CapsuleActions, DragListener, Gri
         val off = buildList<Pair<String, () -> Unit>> {
             if (isPinned) add("Unpin from taskbar" to {
                 closeMenu()
-                val at = Prefs.pinned(this@TaskbarService).indexOf(pkg)
+                val at = Prefs.pinned(this@TaskbarService).indexOf(pkg); val half = halfOf(pkg)
                 if (at >= 0) Prefs.togglePin(this@TaskbarService, pkg)
-                offerUndo(listOf(pkg), "$label unpinned", "$label is back") { Prefs.restorePin(this@TaskbarService, pkg, at) }
+                offerUndo(listOf(pkg), "$label unpinned", "$label is back", half) { Prefs.restorePin(this@TaskbarService, pkg, at) }
             }) else if (pkg in Prefs.tray(this@TaskbarService)) add("Remove from recents" to {
                 closeMenu()
-                val at = Prefs.recents(this@TaskbarService).indexOf(pkg)
+                val at = Prefs.recents(this@TaskbarService).indexOf(pkg); val half = halfOf(pkg)
                 val seats = Prefs.tray(this@TaskbarService)
                 Prefs.forgetRecent(this@TaskbarService, pkg)
-                offerUndo(listOf(pkg), "$label removed", "$label is back") { Prefs.restoreRecent(this@TaskbarService, pkg, at, seats) }
+                offerUndo(listOf(pkg), "$label removed", "$label is back", half) { Prefs.restoreRecent(this@TaskbarService, pkg, at, seats) }
             })
         }
         showMenu(label, rows, anchor, after = off)

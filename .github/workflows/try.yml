@@ -33,6 +33,10 @@ jobs:
             api: 33
             gpu: swangle_indirect
             go: search2
+          - name: api33-swiftshader
+            api: 33
+            gpu: swangle_indirect
+            go: search3
     steps:
       - uses: actions/checkout@v4
         with:

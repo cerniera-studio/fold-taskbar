@@ -77,7 +77,12 @@ class ActionMenu(
             }
             setOnClickListener { it.tick(); action() }
         })
-        fun rule() = addView(android.view.View(context).apply { setBackgroundColor((finish.ink and 0x00FFFFFF) or 0x24000000) },
+        // A plain view told to fill takes all the width there is, and the menu with it: across the whole screen
+        // (seen 1 Jan 2027). This one asks for none, and is then drawn as wide as the longest line
+        fun rule() = addView(object : View(context) {
+            override fun onMeasure(w: Int, h: Int) = setMeasuredDimension(
+                if (MeasureSpec.getMode(w) == MeasureSpec.EXACTLY) MeasureSpec.getSize(w) else 0, getDefaultSize(0, h))
+        }.apply { setBackgroundColor((finish.ink and 0x00FFFFFF) or 0x24000000) },
             LayoutParams(-1, maxOf(1, context.dp(1) / 2)).apply { setMargins(context.dp(14), context.dp(4), context.dp(14), context.dp(4)) })
         rows.forEach { (label, action) -> row(label, action = action) }
         if (choice != null) {
