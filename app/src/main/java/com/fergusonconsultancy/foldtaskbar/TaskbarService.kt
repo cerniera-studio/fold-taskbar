@@ -513,16 +513,69 @@ class TaskbarService : AccessibilityService(), CapsuleActions, DragListener, Gri
         bg.postDelayed(scan, 40)
     }
 
+    /**
+     * Whether a keyboard is up, and where: settled, and acted on, before anything else is read (Job 30, 1 Jan 2027).
+     * An app slow to answer can hold up the rest of a look for five seconds and more, and the news that the
+     * keyboard had gone waited behind it, with the bar out of sight. Runs on the worker thread.
+     */
+    private fun lookForKeyboard(list: List<AccessibilityWindowInfo>) {
+        var imeTop: Int? = null
+        var imeAt: Int? = null
+        val r = Rect()
+        // 1 Nov 2026, the bar vanished in an app and did not come back, even from the
+        // Quick Settings tile, after SwiftKey was closed. A keyboard can leave its window
+        // listed when it is down (a toolbar strip, or nothing showing), and the bar went on
+        // stepping aside for it. Now only a keyboard actually up counts: tall enough to be
+        // keys, showing something, and not parked at the screen's foot
+        for (w in list) if (w.type == AccessibilityWindowInfo.TYPE_INPUT_METHOD) {
+            w.getBoundsInScreen(r)
+            val seenRoot = runCatching { w.root }.getOrNull()
+            val showing = sight.sees(w.id, runCatching { seenRoot?.isVisibleToUser }.getOrNull(), SystemClock.uptimeMillis())
+            run { val g = android.graphics.Region(); if (android.os.Build.VERSION.SDK_INT >= 33) w.getRegionInScreen(g)
+                android.util.Log.i("FoldIme", "root=${seenRoot != null} vis=${seenRoot?.isVisibleToUser} kids=${seenRoot?.childCount} at=${r.toShortString()} region=${g.bounds.toShortString()} active=${w.isActive} focus=${w.isFocused} layer=${w.layer} id=${w.id}") }
+            // 27 Dec 2026: only the part of it on the screen counts. Sliding away, its window is as tall
+            // as ever and mostly below the glass; caught so, once, the bar went on believing in it
+            val foot = liveBounds().bottom
+            if (showing && minOf(r.bottom, foot) - r.top >= dp(120)) imeTop = r.top
+            imeAt = r.top
+        }
+        val changed = imeTop != keyboardTop
+        if (imeAt == null) sight.gone()
+        if ((imeTop == null) != (keyboardTop == null)) {
+            // A keyboard coming up afresh ends any call-back that overrode the last one
+            if (imeTop != null) keyboardOverride = false
+            val up = imeTop != null
+            main.post {
+                EventLog.add(this, if (up) "Keyboard up: the bar waits as a tab if it would cover it" else "Keyboard down")
+                hosts.indices.forEach(::place)
+            }
+        }
+        // Told at every look, not only at a change: the grid may have doubted the last word
+        main.post { if (::drawer.isInitialized) drawer.keyboard(imeTop) }
+        // Each time the keyboard's window has moved it is looked at again for about a second: Android may tell of it
+        // only as it sets out, coming or going, and never of where it came to rest. At rest, nothing more is asked
+        if (imeAt != keyboardAt) { keyboardLooks = KEYBOARD_LOOKS; keyboardDoubts = KEYBOARD_DOUBTS }
+        keyboardAt = imeAt
+        // And while the bar stands aside for one, it makes sure of it every second. Android's word that the keyboard
+        // went can be lost, and with it the bar: hidden for minutes, on the home screen, for a keyboard long gone
+        bg.removeCallbacks(keyboardWatch)
+        if (keyboardLooks > 0) { keyboardLooks--; bg.postDelayed(keyboardWatch, KEYBOARD_LOOK_MS) }
+        else if (imeTop != null) { keyboardDoubts = KEYBOARD_DOUBTS; bg.postDelayed(keyboardWatch, KEYBOARD_WATCH_MS) }
+        // Listed but silent: looked at a little longer, in case it is only slow to wake, and then let be
+        else if (sight.unsure && keyboardDoubts > 0) { keyboardDoubts--; bg.postDelayed(keyboardWatch, KEYBOARD_WATCH_MS) }
+        keyboardTop = imeTop
+        if (changed) main.post(applyNow)
+    }
+
     /** Runs on the worker thread. */
     private fun scanWindows() {
         // Read afresh while a keyboard is thought to be up, never from what this service remembers of the screen
         if (keyboardAt != null && android.os.Build.VERSION.SDK_INT >= 33) runCatching { clearCache() }
         val list = runCatching { windows }.getOrDefault(emptyList())
+        lookForKeyboard(list)
         val found = mutableListOf<String>()
         val lefts = HashMap<String, Int>()
         val boxes = HashMap<String, Rect>()
-        var imeTop: Int? = null
-        var imeAt: Int? = null
         var system = false
         var statusSeen = false
         var unreadableFront = false
@@ -531,23 +584,6 @@ class TaskbarService : AccessibilityService(), CapsuleActions, DragListener, Gri
         val r = Rect()
         for (w in list) {
             when (w.type) {
-                // 1 Nov 2026, the bar vanished in an app and did not come back, even from the
-                // Quick Settings tile, after SwiftKey was closed. A keyboard can leave its window
-                // listed when it is down (a toolbar strip, or nothing showing), and the bar went on
-                // stepping aside for it. Now only a keyboard actually up counts: tall enough to be
-                // keys, showing something, and not parked at the screen's foot
-                AccessibilityWindowInfo.TYPE_INPUT_METHOD -> {
-                    w.getBoundsInScreen(r)
-                    val seenRoot = runCatching { w.root }.getOrNull()
-                    val showing = sight.sees(w.id, runCatching { seenRoot?.isVisibleToUser }.getOrNull(), SystemClock.uptimeMillis())
-                    run { val g = android.graphics.Region(); if (android.os.Build.VERSION.SDK_INT >= 33) w.getRegionInScreen(g)
-                        android.util.Log.i("FoldIme", "root=${seenRoot != null} vis=${seenRoot?.isVisibleToUser} kids=${seenRoot?.childCount} at=${r.toShortString()} region=${g.bounds.toShortString()} active=${w.isActive} focus=${w.isFocused} layer=${w.layer} id=${w.id}") }
-                    // 27 Dec 2026: only the part of it on the screen counts. Sliding away, its window is as tall
-                    // as ever and mostly below the glass; caught so, once, the bar went on believing in it
-                    val foot = liveBounds().bottom
-                    if (showing && minOf(r.bottom, foot) - r.top >= dp(120)) imeTop = r.top
-                    imeAt = r.top
-                }
                 // 30 Oct 2026, the log showed the bar hidden for "a system panel" on the home
                 // screen and after unlocking or unfolding. Any focused system window counted,
                 // including small ones One UI focuses in passing. Now only a panel that covers a
@@ -583,30 +619,6 @@ class TaskbarService : AccessibilityService(), CapsuleActions, DragListener, Gri
                 }
             }
         }
-        if (imeAt == null) sight.gone()
-        if ((imeTop == null) != (keyboardTop == null)) {
-            // A keyboard coming up afresh ends any call-back that overrode the last one
-            if (imeTop != null) keyboardOverride = false
-            val up = imeTop != null
-            main.post {
-                EventLog.add(this, if (up) "Keyboard up: the bar waits as a tab if it would cover it" else "Keyboard down")
-                hosts.indices.forEach(::place)
-            }
-        }
-        // Told at every look, not only at a change: the grid may have doubted the last word
-        main.post { if (::drawer.isInitialized) drawer.keyboard(imeTop) }
-        // Each time the keyboard's window has moved it is looked at again for about a second: Android may tell of it
-        // only as it sets out, coming or going, and never of where it came to rest. At rest, nothing more is asked
-        if (imeAt != keyboardAt) { keyboardLooks = KEYBOARD_LOOKS; keyboardDoubts = KEYBOARD_DOUBTS }
-        keyboardAt = imeAt
-        // And while the bar stands aside for one, it makes sure of it every second. Android's word that the keyboard
-        // went can be lost, and with it the bar: hidden for minutes, on the home screen, for a keyboard long gone
-        bg.removeCallbacks(keyboardWatch)
-        if (keyboardLooks > 0) { keyboardLooks--; bg.postDelayed(keyboardWatch, KEYBOARD_LOOK_MS) }
-        else if (imeTop != null) { keyboardDoubts = KEYBOARD_DOUBTS; bg.postDelayed(keyboardWatch, KEYBOARD_WATCH_MS) }
-        // Listed but silent: looked at a little longer, in case it is only slow to wake, and then let be
-        else if (sight.unsure && keyboardDoubts > 0) { keyboardDoubts--; bg.postDelayed(keyboardWatch, KEYBOARD_WATCH_MS) }
-        keyboardTop = imeTop
         systemInFront = system
         if (!seenIgnored) ignoredSystemId = -1
         if (statusSeen) statusReadable = true
