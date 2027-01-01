@@ -638,6 +638,11 @@ class AppDrawer(
             "\"shown\":[${adapter?.names().orEmpty().joinToString(",") { "\"$it\"" }}]}"
     }
 
+    /** Where the open grid is on the screen, or null while it is shut. */
+    fun area(): android.graphics.Rect? = panel?.takeIf { isOpen && it.width > 0 }?.let { v ->
+        val l = IntArray(2); v.getLocationOnScreen(l); android.graphics.Rect(l[0], l[1], l[0] + v.width, l[1] + v.height)
+    }
+
     /** [from] is the grid button: the grid pours up out of it and drains back into it. */
     fun open(from: GlyphView?, heading: String = "All apps") {
         title?.text = heading.uppercase()

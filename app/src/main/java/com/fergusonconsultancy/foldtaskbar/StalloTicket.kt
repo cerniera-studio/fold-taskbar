@@ -25,9 +25,15 @@ import com.cerniera.kit.Kit
  * what a tap does, and a champagne hairline along the foot drains away while the offer lasts,
  * so it is plain the plaque will go by itself and nothing need be done. Tapped, the icon gains a
  * seal, the words say it is kept, and the plaque leaves towards the bar.
+ *
+ * Undo (Job 30, 1 Jan 2027) is the same plaque with its [verb] at the end: what was taken off the bar,
+ * and for as long as the hairline lasts, a tap that puts it back.
  */
 @SuppressLint("ViewConstructor")
-class StalloTicket(context: Context, private val finish: Finish, private val icon: Drawable?, label: String,
+class StalloTicket(context: Context, private val finish: Finish, private val icons: List<Drawable>,
+                   private val offerText: String, private val keptText: String,
+                   /** What a tap does, set apart at the end: for Undo (Job 30), where the words before it say what happened. */
+                   private val verb: String? = null,
                    private val onKeep: () -> Unit) : View(context) {
 
     private val d = context.resources.displayMetrics.density
@@ -43,8 +49,6 @@ class StalloTicket(context: Context, private val finish: Finish, private val ico
     private val clip = Path()
     private val box = RectF()
 
-    private val offerText = "Only in $label"
-    private val keptText = "Kept for $label"
     private var text = offerText
     private var left = 1f
     private var kept = 0f
@@ -56,23 +60,30 @@ class StalloTicket(context: Context, private val finish: Finish, private val ico
     private val h = 48f * d
     /** The longest a name may run before it is shortened, so the plaque stays a plaque. */
     private val maxText = 220f * d
+    private val verbInk = TextPaint(ink).apply { typeface = Kit.sans(context, 700) }
+    private val rule = Paint().apply { color = (face.ink and 0x00FFFFFF) or 0x40000000; strokeWidth = maxOf(1f, d) }
+    /** A pair's two icons overlap, as they do on the bar. */
+    private val step = 14f * d
+    private val iconsWide = if (icons.isEmpty()) 0f else iconSize + step * (icons.size - 1)
+    private val textWide = minOf(maxText, maxOf(ink.measureText(offerText), ink.measureText(keptText)))
 
     init {
-        contentDescription = offerText
+        contentDescription = listOfNotNull(offerText, verb).joinToString(". ")
+        if (verb != null) accessibilityLiveRegion = ACCESSIBILITY_LIVE_REGION_POLITE
         importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_YES
         elevation = 6f * d
     }
 
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
-        val t = minOf(maxText, maxOf(ink.measureText(offerText), ink.measureText(keptText)))
-        setMeasuredDimension((padX * 2 + iconSize + gap + t + 2 * d).toInt(), h.toInt())
+        val v = if (verb == null) 0f else gap * 2.4f + verbInk.measureText(verb) + 4f * d
+        setMeasuredDimension((padX * 2 + iconsWide + gap + textWide + v + 2 * d).toInt(), h.toInt())
     }
 
-    /** Starts (or restarts, after a further change) the offer's [ms] of life; [lapse] when it runs out. */
-    fun run(ms: Long, lapse: () -> Unit) {
+    /** Starts (or restarts, after a further change) the offer's [ms] of life, the hairline [from] full; [lapse] when it runs out. */
+    fun run(ms: Long, from: Float = 1f, lapse: () -> Unit) {
         timer?.removeAllListeners(); timer?.cancel()
-        left = 1f; invalidate()
-        timer = ValueAnimator.ofFloat(1f, 0f).apply {
+        left = from; invalidate()
+        timer = ValueAnimator.ofFloat(from, 0f).apply {
             duration = ms
             interpolator = null
             addUpdateListener { left = it.animatedValue as Float; invalidate() }
@@ -120,10 +131,10 @@ class StalloTicket(context: Context, private val finish: Finish, private val ico
 
         // The app's own icon, the seat's owner; once kept, a champagne seal over its corner
         val ix = padX; val iy = (height - iconSize) / 2f
-        icon?.let { it.setBounds(ix.toInt(), iy.toInt(), (ix + iconSize).toInt(), (iy + iconSize).toInt()); it.draw(c) }
+        icons.forEachIndexed { i, it -> val x = ix + i * step; it.setBounds(x.toInt(), iy.toInt(), (x + iconSize).toInt(), (iy + iconSize).toInt()); it.draw(c) }
         if (kept > 0f) {
             val sr = 6.5f * d * kept
-            val sx = ix + iconSize - 1f * d; val sy = iy + iconSize - 1f * d
+            val sx = ix + iconsWide - 1f * d; val sy = iy + iconSize - 1f * d
             c.drawCircle(sx, sy, sr + 1.2f * d * kept, under)
             c.drawCircle(sx, sy, sr, seal)
             if (kept > 0.5f) {
@@ -137,10 +148,17 @@ class StalloTicket(context: Context, private val finish: Finish, private val ico
             }
         }
 
-        val tx = ix + iconSize + gap
+        val tx = ix + iconsWide + gap
         val shown = TextUtils.ellipsize(text, ink, maxText, TextUtils.TruncateAt.END).toString()
         val fm = ink.fontMetrics
         c.drawText(shown, tx, height / 2f - (fm.ascent + fm.descent) / 2f, ink)
+
+        if (verb != null && kept < 1f) {
+            val a = ((1f - kept) * 255).toInt()
+            val x = tx + textWide + gap * 1.2f
+            rule.alpha = a / 4; c.drawLine(x, height * 0.3f, x, height * 0.7f, rule)
+            verbInk.alpha = a; c.drawText(verb, x + gap * 1.2f, height / 2f - (fm.ascent + fm.descent) / 2f, verbInk)
+        }
 
         // The offer's life, draining from the right along the foot, inside the plaque's curve
         if (kept == 0f && left > 0f) {

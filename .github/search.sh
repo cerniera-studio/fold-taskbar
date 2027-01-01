@@ -5,7 +5,7 @@ source .github/emu.sh
 PKG=com.fergusonconsultancy.foldtaskbar; fails=0
 ok() { if [ -n "$2" ]; then echo "::notice::Search: $1"; else echo "::error::Search: $1: no. $(stand)"; fails=$((fails+1)); deaf; keys; life; adb shell dumpsys input_method | tr -d '\r' | grep -E 'mBoundToMethod|mHaveConnection|mVisibleBound|mSystemReady|mInteractive|mCurToken=|mImeWindowVis' | head; fi; }
 # What the bar was doing, and which touches Android gives it (Job 18): its log, its windows, and the screen
-deaf() { adb exec-out screencap -p > "shots/14x-search-failed-$AGAIN$fails.png"; adb shell dumpsys input | tr -d '\r' | grep -E "name='[0-9a-f]+ (com.fergusonconsultancy|InputMethod|com.google.android.apps.nexus)" | grep touchableRegion= | sed -E "s/displayId.*frame=/frame=/;s/globalScale.*touchableRegion/touchableRegion/;s/ownerPid.*//" | head -12
+deaf() { adb logcat -c; sleep 4; echo "--- ime"; adb logcat -d -s FoldIme:I | tail -5; adb exec-out screencap -p > "shots/14x-search-failed-$AGAIN$fails.png"; adb shell dumpsys input | tr -d '\r' | grep -E "name='[0-9a-f]+ (com.fergusonconsultancy|InputMethod|com.google.android.apps.nexus)" | grep touchableRegion= | sed -E "s/displayId.*frame=/frame=/;s/globalScale.*touchableRegion/touchableRegion/;s/ownerPid.*//" | head -12
   adb shell "run-as $PKG cat shared_prefs/fold_taskbar_log.xml" 2>/dev/null | tr -d '\r' | sed 's/&#10;/\n/g' | tail -9; }
 # Who showed the keyboard and who put it away, as Android remembers it
 keys() { adb shell dumpsys input_method | tr -d '\r' | grep -E 'mInputShown|mShowRequested|mCurFocusedWindow=|SoftInputShowHide|reason=|editorName=|SHOW|HIDE' | tail -40 | cut -c1-260; }

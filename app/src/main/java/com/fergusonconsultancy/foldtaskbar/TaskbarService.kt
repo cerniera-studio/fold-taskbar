@@ -297,7 +297,7 @@ class TaskbarService : AccessibilityService(), CapsuleActions, DragListener, Gri
         runCatching { getSystemService(android.hardware.SensorManager::class.java)?.unregisterListener(this) }
         runCatching { Prefs.of(this).unregisterOnSharedPreferenceChangeListener(this) }
         Stallo.offer = null; Stallo.front = null; Stallo.expire()
-        main.removeCallbacks(showOffer); removeTicket()
+        main.removeCallbacks(showOffer); removeTicket(); endUndo()
         runCatching { getSystemService(DisplayManager::class.java).unregisterDisplayListener(displayListener) }
         runCatching { unregisterReceiver(revealReceiver) }
         runCatching { unregisterReceiver(askReceiver) }
@@ -532,7 +532,10 @@ class TaskbarService : AccessibilityService(), CapsuleActions, DragListener, Gri
                 // keys, showing something, and not parked at the screen's foot
                 AccessibilityWindowInfo.TYPE_INPUT_METHOD -> {
                     w.getBoundsInScreen(r)
-                    val showing = runCatching { w.root?.isVisibleToUser }.getOrNull() != false
+                    val seenRoot = runCatching { w.root }.getOrNull()
+                    val showing = runCatching { seenRoot?.isVisibleToUser }.getOrNull() != false
+                    run { val g = android.graphics.Region(); if (android.os.Build.VERSION.SDK_INT >= 33) w.getRegionInScreen(g)
+                        android.util.Log.i("FoldIme", "root=${seenRoot != null} vis=${seenRoot?.isVisibleToUser} kids=${seenRoot?.childCount} at=${r.toShortString()} region=${g.bounds.toShortString()} active=${w.isActive} focus=${w.isFocused} layer=${w.layer} id=${w.id}") }
                     // 27 Dec 2026: only the part of it on the screen counts. Sliding away, its window is as tall
                     // as ever and mostly below the glass; caught so, once, the bar went on believing in it
                     val foot = liveBounds().bottom
@@ -952,6 +955,8 @@ class TaskbarService : AccessibilityService(), CapsuleActions, DragListener, Gri
                     "close" -> if (drawer.isOpen) drawer.close()
                     "stand" -> android.util.Log.i("FoldTaskbar", "grid ${drawer.stand()}")
                 }
+                // Tests: the open menu's lines and the Undo plaque, where they stand
+                if (i?.getStringExtra("menu") == "stand") android.util.Log.i("FoldTaskbar", "menu ${menuStand()}")
                 i?.getStringExtra("cucitura")?.let(::testCucitura)
                 // Emulator showcase only: a still of a Solco style as the home wallpaper. The permission is
                 // added to the emulator's build alone (launch.yml), so on the phone this does nothing.
@@ -1023,7 +1028,7 @@ class TaskbarService : AccessibilityService(), CapsuleActions, DragListener, Gri
             showHost(host, want)
         }
         entering = false
-        if (!on) { closePanels(); removeTicket() }
+        if (!on) { closePanels(); removeTicket(); liftUndo() } else if (undo != null && undoPlaque == null) offerUndoSoon()
     }
 
     // ---- Live (3 Nov 2026): now playing, and status in full screen ---------------------------
@@ -1771,7 +1776,7 @@ class TaskbarService : AccessibilityService(), CapsuleActions, DragListener, Gri
 
     override fun onDragStart(host: BarHost) {
         lumeQuiet(drag = true)
-        removeTicket()
+        removeTicket(); liftUndo()
         closePanels()
         main.removeCallbacks(autoHideNow)
         // In the hand it is where the hand puts it
@@ -1956,10 +1961,12 @@ class TaskbarService : AccessibilityService(), CapsuleActions, DragListener, Gri
     /** The plaque beside the bar: "Only in <app>", for a few seconds after a change made in front of it. */
     private fun offerStall(pkg: String) {
         if (!Stallo.offering(pkg) || Stallo.front != pkg || !barOn || !isMainScreen()) return
+        // One plaque at a time, and the one that can't be asked for again goes first
+        if (undo != null) return
         val label = apps.entry(pkg)?.label?.toString() ?: return
         val t = ticket?.takeIf { ticketFor == pkg } ?: run {
             removeTicket()
-            StalloTicket(this, Prefs.finish(this), apps.icon(pkg), label) { keepStall(pkg, label) }.also { v ->
+            StalloTicket(this, Prefs.finish(this), listOfNotNull(apps.icon(pkg)), "Only in $label", "Kept for $label") { keepStall(pkg, label) }.also { v ->
                 v.measure(View.MeasureSpec.UNSPECIFIED, View.MeasureSpec.UNSPECIFIED)
                 v.alpha = 0f
                 add(v, params(Gravity.TOP or Gravity.START, 0, 0))
@@ -1990,6 +1997,8 @@ class TaskbarService : AccessibilityService(), CapsuleActions, DragListener, Gri
             r
         }
         if (a.isEmpty) return 0f to 0f
+        // With the grid open, beyond the grid: never over its search field
+        drawer.area()?.let { a.union(it) }
         val tw = t.measuredWidth; val th = t.measuredHeight
         val gap = dp(12)
         val edge = mapOf('L' to a.left, 'R' to s.width() - a.right, 'T' to a.top, 'B' to s.height() - a.bottom).minBy { it.value }.key
@@ -2017,8 +2026,12 @@ class TaskbarService : AccessibilityService(), CapsuleActions, DragListener, Gri
     /** The plaque leaves towards the bar. */
     private fun dismissTicket() {
         val t = ticket ?: return
-        t.stop()
         ticket = null; ticketFor = null
+        seeOff(t)
+    }
+
+    private fun seeOff(t: StalloTicket) {
+        t.stop()
         val lp = t.layoutParams as? WindowManager.LayoutParams
         val back = if (lp != null && isAttached(t)) placeTicketDirection(lp, t) else (0f to 0f)
         t.animate().alpha(0f).translationX(back.first * dp(6)).translationY(back.second * dp(6))
@@ -2041,6 +2054,65 @@ class TaskbarService : AccessibilityService(), CapsuleActions, DragListener, Gri
         remove(t)
         ticket = null; ticketFor = null
     }
+
+    // ---- Undo (Job 30, 1 Jan 2027): what a hold menu takes off the bar can be put back --------------
+    // The same plaque as Stallo's, beside the bar: what went, and Undo, for a few seconds. It outlasts a
+    // turn of the phone or the bar stepping aside, with the time it had left.
+
+    private class Undo(val icons: List<android.graphics.drawable.Drawable>, val said: String, val back: String,
+                       val life: Long, val until: Long, val put: () -> Unit)
+    private var undo: Undo? = null
+    private var undoPlaque: StalloTicket? = null
+    private val showUndo = Runnable { standUndo() }
+
+    private fun offerUndo(pkgs: List<String>, said: String, back: String, put: () -> Unit) {
+        endUndo(); removeTicket()
+        // As long as Stallo's offer, or longer for anyone who has asked Android for more time to read and reach
+        val life = (getSystemService(ACCESSIBILITY_SERVICE) as? android.view.accessibility.AccessibilityManager)
+            ?.getRecommendedTimeoutMillis(StalloTicket.OFFER_MS.toInt(), android.view.accessibility.AccessibilityManager.FLAG_CONTENT_TEXT or
+                android.view.accessibility.AccessibilityManager.FLAG_CONTENT_CONTROLS)?.toLong() ?: StalloTicket.OFFER_MS
+        undo = Undo(pkgs.mapNotNull { apps.icon(it) }, said, back, life, SystemClock.uptimeMillis() + OFFER_AFTER_MS + life, put)
+        EventLog.add(this, said)
+        offerUndoSoon()
+    }
+
+    /** Once the bar has closed up over the gap, so the plaque stands by the bar as it now is. */
+    private fun offerUndoSoon() { main.removeCallbacks(showUndo); main.postDelayed(showUndo, OFFER_AFTER_MS) }
+
+    private fun standUndo() {
+        val u = undo ?: return
+        val left = u.until - SystemClock.uptimeMillis()
+        if (left < 400) { endUndo(); return }
+        if (!barOn || !isMainScreen() || undoPlaque != null) return
+        lateinit var v: StalloTicket
+        v = StalloTicket(this, Prefs.finish(this), u.icons, u.said, u.back, "Undo") {
+            // Put back once, and from here the plaque only says so
+            undo = null
+            u.put()
+            EventLog.add(this, "Undone: ${u.back}")
+            main.postDelayed({ if (undoPlaque === v) leaveUndo() }, StalloTicket.KEPT_MS)
+        }
+        v.measure(View.MeasureSpec.UNSPECIFIED, View.MeasureSpec.UNSPECIFIED)
+        v.alpha = 0f
+        add(v, params(Gravity.TOP or Gravity.START, 0, 0))
+        undoPlaque = v
+        val (dx, dy) = placeTicket(v)
+        v.translationX = dx * dp(8); v.translationY = dy * dp(8)
+        v.animate().alpha(1f).translationX(0f).translationY(0f).setDuration(Curves.OPEN_MS).setInterpolator(Curves.OPEN).start()
+        v.run(left, (left.toFloat() / u.life).coerceAtMost(1f)) { undo = null; leaveUndo() }
+    }
+
+    /** The plaque leaves towards the bar. */
+    private fun leaveUndo() { undoPlaque?.let { undoPlaque = null; seeOff(it) } }
+
+    /** Taken off the screen with the bar; still owed while its time lasts. */
+    private fun liftUndo() {
+        main.removeCallbacks(showUndo)
+        undoPlaque?.let { it.stop(); it.animate().cancel(); remove(it) }
+        undoPlaque = null
+    }
+
+    private fun endUndo() { undo = null; liftUndo() }
 
     /** The menu's row for the app in front: keep the bar's place for it, or give it back. */
     private fun stalloRow(): Array<Pair<CharSequence, () -> Unit>> {
@@ -3059,6 +3131,8 @@ class TaskbarService : AccessibilityService(), CapsuleActions, DragListener, Gri
 
     private fun removeBar() {
         removeStrips()
+        // Laid out again, by a turn above all: the plaque too, beside the bar's new place, with the time it had left
+        liftUndo()
         forgetCourtesy()
         if (::drawer.isInitialized) drawer.detach()
         if (::pour.isInitialized) pour.detach()
@@ -3683,8 +3757,12 @@ class TaskbarService : AccessibilityService(), CapsuleActions, DragListener, Gri
         showMenu(name, listOf(
             "Open pair" to { openPair(left, right) },
             "Swap sides" to { closeMenu(); Prefs.removePair(this, left, right); Prefs.addPair(this, right, left) },
-            "Remove pair" to { closeMenu(); Prefs.removePair(this, left, right) },
-        ), view)
+        ), view, after = listOf("Remove pair" to {
+            closeMenu()
+            val at = Prefs.pairs(this).indexOf(left to right)
+            Prefs.removePair(this, left, right)
+            offerUndo(listOf(left, right), "Pair removed", "Pair is back") { Prefs.restorePair(this, left, right, at) }
+        }))
     }
 
     /** A tap in the grid opens the app, or completes a pair when one is being made. */
@@ -3816,16 +3894,30 @@ class TaskbarService : AccessibilityService(), CapsuleActions, DragListener, Gri
                 pairingFirst = pkg
                 drawer.open(null, "Pair ${apps.entry(pkg)?.label ?: "this app"} with…")
             })
-            add((if (isPinned) "Unpin from taskbar" else "Pin to taskbar") to {
+            if (!isPinned) add("Pin to taskbar" to {
                 closeMenu()
                 Prefs.togglePin(this@TaskbarService, pkg)
-                if (!isPinned) Prefs.trayRemove(this@TaskbarService, pkg)
+                Prefs.trayRemove(this@TaskbarService, pkg)
             })
             if (isPinned && pinned.indexOf(pkg) > 0) add("Move left" to { closeMenu(); Prefs.movePin(this@TaskbarService, pkg, -1) })
             if (isPinned && pinned.indexOf(pkg) < pinned.lastIndex) add("Move right" to { closeMenu(); Prefs.movePin(this@TaskbarService, pkg, 1) })
-            if (!isPinned && pkg in Prefs.tray(this@TaskbarService)) add("Remove from recents" to { closeMenu(); Prefs.forgetRecent(this@TaskbarService, pkg) })
         }
-        showMenu(label, rows, anchor)
+        // What takes the app off the bar stands apart, below a line, and can be undone (Job 30)
+        val off = buildList<Pair<String, () -> Unit>> {
+            if (isPinned) add("Unpin from taskbar" to {
+                closeMenu()
+                val at = Prefs.pinned(this@TaskbarService).indexOf(pkg)
+                if (at >= 0) Prefs.togglePin(this@TaskbarService, pkg)
+                offerUndo(listOf(pkg), "$label unpinned", "$label is back") { Prefs.restorePin(this@TaskbarService, pkg, at) }
+            }) else if (pkg in Prefs.tray(this@TaskbarService)) add("Remove from recents" to {
+                closeMenu()
+                val at = Prefs.recents(this@TaskbarService).indexOf(pkg)
+                val seats = Prefs.tray(this@TaskbarService)
+                Prefs.forgetRecent(this@TaskbarService, pkg)
+                offerUndo(listOf(pkg), "$label removed", "$label is back") { Prefs.restoreRecent(this@TaskbarService, pkg, at, seats) }
+            })
+        }
+        showMenu(label, rows, anchor, after = off)
     }
 
     private fun showMenu(title: String, rows: List<Pair<CharSequence, () -> Unit>>, anchor: View,
@@ -3845,6 +3937,21 @@ class TaskbarService : AccessibilityService(), CapsuleActions, DragListener, Gri
     }
 
     private fun closeMenu() { remove(menuWindow); menuWindow = null }
+
+    private fun menuStand(): String {
+        fun box(v: View): String { val l = IntArray(2); v.getLocationOnScreen(l); return "[${l[0]},${l[1]},${l[0] + v.width},${l[1] + v.height}]" }
+        val rows = mutableListOf<String>()
+        fun walk(v: View) { when {
+            v is android.widget.TextView -> rows += "[\"${v.text}\",${box(v)}]"
+            v is android.view.ViewGroup -> for (i in 0 until v.childCount) walk(v.getChildAt(i))
+            v.height in 1..dp(2) -> rows += "[\"-\",${box(v)}]"
+        } }
+        menuWindow?.let(::walk)
+        return "{\"rows\":[${rows.joinToString(",")}],\"undo\":${undoPlaque?.let { "[\"${it.contentDescription}\",${box(it)}]" } ?: "null"}," +
+            "\"icons\":{${(Prefs.pinned(this) + Prefs.pairs(this).map { Slot.AppPair(it.first, it.second).key } + Prefs.tray(this)).distinct()
+                .mapNotNull { k -> capsules.firstNotNullOfOrNull { it.viewFor(k) }?.let { v -> "\"$k\":${box(v)}" } }.joinToString(",")}}," +
+            "\"pinned\":[${Prefs.pinned(this).joinToString(",") { "\"$it\"" }}],\"pairs\":[${Prefs.pairs(this).joinToString(",") { "\"${it.first}|${it.second}\"" }}],\"tray\":[${Prefs.tray(this).joinToString(",") { "\"$it\"" }}]}"
+    }
 
     /** Loads apps and icons in the background so the grid is complete before the first tap. */
     private fun warmApps(rebuildList: Boolean) {
