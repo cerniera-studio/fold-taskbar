@@ -478,17 +478,13 @@ class TaskbarService : AccessibilityService(), CapsuleActions, DragListener, Gri
     }
     private var listening = -1
 
-    @Volatile private var dbgFrom = 0L; @Volatile private var dbgTo = 0L; @Volatile private var dbgN = 0; private var dbgApply = 0L
     private val keyboardWatch = Runnable { scheduleScan() }
     private val scan = Runnable {
-        dbgFrom = SystemClock.uptimeMillis(); dbgN++
         runCatching { scanWindows() }.onFailure { EventLog.add(this, "Recovered from ${it.javaClass.simpleName} while reading the screen") }
-        dbgTo = SystemClock.uptimeMillis()
         main.post(applyNow)
     }
     private val applyNow = Runnable {
         // One bad moment must never take the whole bar down: log it and carry on
-        dbgApply = SystemClock.uptimeMillis()
         runCatching { apply() }.onFailure { EventLog.add(this, "Recovered from ${it.javaClass.simpleName} while laying out the bar: ${it.message?.take(100)}") }
     }
 
@@ -529,10 +525,7 @@ class TaskbarService : AccessibilityService(), CapsuleActions, DragListener, Gri
         // keys, showing something, and not parked at the screen's foot
         for (w in list) if (w.type == AccessibilityWindowInfo.TYPE_INPUT_METHOD) {
             w.getBoundsInScreen(r)
-            val seenRoot = runCatching { w.root }.getOrNull()
-            val showing = sight.sees(w.id, runCatching { seenRoot?.isVisibleToUser }.getOrNull(), SystemClock.uptimeMillis())
-            run { val g = android.graphics.Region(); if (android.os.Build.VERSION.SDK_INT >= 33) w.getRegionInScreen(g)
-                android.util.Log.i("FoldIme", "root=${seenRoot != null} vis=${seenRoot?.isVisibleToUser} kids=${seenRoot?.childCount} at=${r.toShortString()} region=${g.bounds.toShortString()} active=${w.isActive} focus=${w.isFocused} layer=${w.layer} id=${w.id}") }
+            val showing = sight.sees(w.id, runCatching { w.root?.isVisibleToUser }.getOrNull(), SystemClock.uptimeMillis())
             // 27 Dec 2026: only the part of it on the screen counts. Sliding away, its window is as tall
             // as ever and mostly below the glass; caught so, once, the bar went on believing in it
             val foot = liveBounds().bottom
@@ -977,9 +970,6 @@ class TaskbarService : AccessibilityService(), CapsuleActions, DragListener, Gri
                     "stand" -> android.util.Log.i("FoldTaskbar", "grid ${drawer.stand()}")
                 }
                 // Tests: the open menu's lines and the Undo plaque, where they stand
-                if (i?.getStringExtra("menu") == "state") { val n = SystemClock.uptimeMillis()
-                    android.util.Log.i("FoldState", "scans=$dbgN began=${n - dbgFrom}ms ago ended=${n - dbgTo}ms ago applied=${n - dbgApply}ms ago kb=$keyboardTop at=$keyboardAt keys=${drawer.keysTop} searching=${drawer.searching} override=$keyboardOverride barOn=$barOn tab=${tab != null} vis=${hosts.map { it.visibility }} front=$onScreen looks=$keyboardLooks pending=${bg.hasCallbacks(scan)}/${bg.hasCallbacks(keyboardWatch)}")
-                    android.util.Log.i("FoldState", "worker ${worker.state}: " + worker.stackTrace.take(16).joinToString(" < ") { it.className.substringAfterLast('.') + "." + it.methodName + ":" + it.lineNumber }) }
                 if (i?.getStringExtra("menu") == "stand") android.util.Log.i("FoldTaskbar", "menu ${menuStand()}")
                 i?.getStringExtra("cucitura")?.let(::testCucitura)
                 // Emulator showcase only: a still of a Solco style as the home wallpaper. The permission is
