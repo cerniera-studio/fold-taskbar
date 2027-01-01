@@ -979,6 +979,7 @@ class TaskbarService : AccessibilityService(), CapsuleActions, DragListener, Gri
                 if (i?.getStringExtra("menu") == "stand") android.util.Log.i("FoldTaskbar", "menu ${menuStand()}")
                 i?.getStringExtra("cucitura")?.let(::testCucitura)
                 if (i?.getStringExtra("isola") == "stand") android.util.Log.i("Isola", "stand ${isola?.stand() ?: "{}"}")
+                if (i?.getStringExtra("isola") == "stand") android.util.Log.i("Isola", "sees locked=${locked()} system=$systemInFront ($systemTitle) screen=$onScreen status=$statusVisible")
                 // Emulator showcase only: a still of a Solco style as the home wallpaper. The permission is
                 // added to the emulator's build alone (launch.yml), so on the phone this does nothing.
                 if (i?.getStringExtra("wallpaper") == "set") bg.post {

@@ -5,7 +5,7 @@ set +e
 source .github/emu.sh
 PKG=com.fergusonconsultancy.foldtaskbar; ST=com.cerniera.stage; fails=0; mkdir -p shots
 K=2
-ok() { if [ -n "$2" ]; then echo "::notice::Isola: $1"; else echo "::error::Isola: $1: no. $(stand)"; fails=$((fails+1)); adb exec-out screencap -p > "shots/x-failed-$fails.png"; log | tail -6; fi; }
+ok() { if [ -n "$2" ]; then echo "::notice::Isola: $1"; else echo "::error::Isola: $1: no. $(stand)"; fails=$((fails+1)); adb logcat -d -s Isola:I | grep "sees" | tail -1; adb exec-out screencap -p > "shots/x-failed-$fails.png"; log | tail -6; fi; }
 shot() { alive "$1"; adb exec-out screencap -p > "shots/$1.png"; }
 log() { adb shell "run-as $PKG cat shared_prefs/fold_taskbar_log.xml" 2>/dev/null | tr -d '\r' | sed 's/&#10;/\n/g' | grep -iE "isola|recovered|stopped"; }
 stand() { adb shell am broadcast -a $PKG.SHOWCASE -p $PKG --es isola stand >/dev/null; sleep 0.5; adb logcat -d -s Isola:I | grep -o 'stand {.*' | tail -1 | cut -c7-; }
@@ -15,7 +15,7 @@ try: s=json.loads(sys.stdin.read())
 except Exception: sys.exit()
 g=s.get
 print('yes' if ($1) else '')" 2>/dev/null)" = yes ] && { echo yes; return; }; sleep 0.5; done; }
-live() { adb logcat -c; adb shell am broadcast -n $ST/.Live --es live "$@" >/dev/null; }
+live() { adb logcat -c; adb shell "am broadcast -n $ST/.Live --es live $*" >/dev/null; }
 did() { local t; for t in 1 2 3 4 5 6; do adb logcat -d -s Stage:I | tr -d '\r' | grep -q "did $1" && { echo yes; return; }; sleep 0.5; done; }
 # Taps, in dp, measured from the island's own touch window: X from its left (or, negative, its right), Y from the top
 tap() { local p; p=$(stand | python3 -c "
@@ -45,7 +45,7 @@ tap -42 74; ok "pause reaches the player" "$(did pause)"; ok "and it says so" "$
 adb logcat -c; tap -42 74; ok "play reaches it too" "$(did play)"
 adb logcat -c; drag -60 148 90 148 600; ok "a slide along the tile moves through the track" "$(did seek)"
 ok "to where the finger left it" "$(is "0.68<g('part')<0.82")"; shot 05-music-moved
-drag 0 50 0 12 120; ok "pushed up, it closes" "$(is "not g('open') and g('kind')=='MUSIC'")"
+drag 0 90 0 30 250; ok "pushed up, it closes" "$(is "not g('open') and g('kind')=='MUSIC'")"
 drag 0 20 0 150 350; ok "pulled down, it opens" "$(is "g('open')")"
 # Held half way, it stays with the finger
 tap 40 20; sleep 1
@@ -53,8 +53,8 @@ B=$(stand | python3 -c "import sys,json; b=json.loads(sys.stdin.read())['pad']; 
 adb shell "input motionevent DOWN $B 30; for y in 50 70 90 110 130 150 170; do input motionevent MOVE $B \$y; done"; sleep 1; shot 06-held-half-way; adb shell input motionevent UP $B 170; sleep 1
 
 # Directions, with the music a touch away
-live nav --es far '350 m'; ok "directions take the island from music" "$(is "g('kind')=='NAV' and g('n')==2 and g('short')=='350 m'")"; sleep 1.5; shot 07-nav-and-music
-live nav --es far '120 m'; ok "the gauge fills towards the turn" "$(is "0.6<g('part')<0.7")"; sleep 1; shot 08-nav-nearer
+live nav --es far "'350 m'"; ok "directions take the island from music" "$(is "g('kind')=='NAV' and g('n')==2 and g('short')=='350 m'")"; sleep 1.5; shot 07-nav-and-music
+live nav --es far "'120 m'"; ok "the gauge fills towards the turn" "$(is "0.6<g('part')<0.7")"; sleep 1; shot 08-nav-nearer
 tap -30 20; ok "the round mark changes over" "$(is "g('kind')=='MUSIC'")"
 drag -30 20 45 20 250; ok "and so does a slide sideways" "$(is "g('kind')=='NAV'")"
 tap 50 20; is "g('open')" >/dev/null; sleep 1.5; shot 09-nav-open
@@ -68,6 +68,7 @@ adb logcat -c; tap -42 74; ok "hang up is too" "$(did hangup)"; ok "the call ove
 live ring; is "g('ringing')" >/dev/null; sleep 1; adb logcat -c; tap -42 74; ok "decline is the outer one" "$(did decline)"
 is "g('kind')=='NAV'" >/dev/null; tap 50 20; is "g('open')" >/dev/null; sleep 1; adb logcat -c; tap -47 74; ok "End ends the route" "$(did exit)"; ok "and leaves the music" "$(is "g('kind')=='MUSIC' and g('n')==1")"
 
+live silence; live play; sleep 1
 # In front of a bright app; its own app; put away; the shade; locked
 adb shell am start -W -n $PKG/.MainActivity >/dev/null 2>&1; sleep 3; shot 13-over-an-app
 adb shell am start -W -n $ST/.Stage >/dev/null 2>&1; ok "it leaves for the app it speaks of" "$(is "g('pad') is None" 10)"
@@ -77,7 +78,8 @@ live play; sleep 1; ok "and stays away while the same music plays on" "$(is "g('
 live silence; sleep 1; live play; ok "new music brings it back" "$(is "g('kind')=='MUSIC'")"
 adb shell cmd statusbar expand-notifications; ok "it gives way to the shade" "$(is "g('pad') is None" 12)"; adb shell cmd statusbar collapse
 ok "and returns" "$(is "g('pad')" 12)"
-adb shell input keyevent KEYCODE_SLEEP; sleep 2; ok "screen off, it is gone" "$(is "not g('glass')")"; adb shell input keyevent KEYCODE_WAKEUP; adb shell input keyevent 82; sleep 3
+adb shell input keyevent KEYCODE_SLEEP; sleep 2; ok "screen off, it is gone" "$(is "not g('glass')")"; adb shell input keyevent KEYCODE_WAKEUP; sleep 1; adb shell wm dismiss-keyguard; sleep 2
+ok "unlocked, it is back" "$(is "g('kind')=='MUSIC'" 14)"
 
 # Turned; then ordinary phones, larger text, and the main screen, which is the bar's
 adb shell settings put system accelerometer_rotation 0; adb shell settings put system user_rotation 1; sleep 4; shot 14-turned

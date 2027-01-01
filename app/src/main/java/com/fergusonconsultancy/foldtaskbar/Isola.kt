@@ -48,7 +48,7 @@ import kotlin.math.roundToInt
 class Isola(private val service: AccessibilityService, private val wm: WindowManager) {
 
     private val main = Handler(Looper.getMainLooper())
-    private val density get() = service.resources.displayMetrics.density
+    private var density = service.resources.displayMetrics.density
     private var glass: IsolaView? = null
     private var pad: Pad? = null
     private var padBounds: Rect? = null
@@ -108,6 +108,7 @@ class Isola(private val service: AccessibilityService, private val wm: WindowMan
         if (scenes.none { it.key == picked }) { if (picked != null) open = ring != null; picked = scenes.firstOrNull()?.key }
         val s = now()
         if (p == null || s == null) { open = false; away(); return }
+        if (p.density != density) { density = p.density; glass?.let(::remove); glass = null; pad?.let(::remove); pad = null; padBounds = null }
         val g = glass ?: IsolaView(service).also { v ->
             v.gone = { if (glass === v && now() == null) { remove(v); glass = null } }
             add(v, params(0, 0, WindowManager.LayoutParams.MATCH_PARENT, (IsolaView.HEIGHT * density).roundToInt(), false)); glass = v
@@ -132,13 +133,14 @@ class Isola(private val service: AccessibilityService, private val wm: WindowMan
         val hole = runCatching { d.cutout?.boundingRectTop?.takeIf { !it.isEmpty } }.getOrNull()
         val x = hole?.exactCenterX()?.div(k)?.takeIf { abs(it - w / 2) < w * .12f }
         val centre = x ?: (w / 2)
-        val bar = service.resources.getIdentifier("status_bar_height", "dimen", "android").let { if (it > 0) service.resources.getDimensionPixelSize(it) / density else 28f }
+        val bar = service.resources.getIdentifier("status_bar_height", "dimen", "android").let { if (it > 0) service.resources.getDimensionPixelSize(it) / service.resources.displayMetrics.density else 28f }
         // The hole's rectangle can run up to the screen's edge: its centre is measured from its foot
         val holeY = if (x != null && hole != null) (hole.bottom - min(hole.width(), hole.height()) / 2f) / k else bar / 2
         val scale = service.resources.configuration.fontScale.coerceIn(1f, 1.3f)
-        val wide = min(w - 40, 404f)
-        val left = (centre - wide / 2).coerceIn(20f, max(20f, w - 20 - wide))
-        return IsolaPlace(w, centre, x, holeY.coerceIn(12f, 30f), (bar + 2).coerceIn(32f, 40f), left, left + wide,
+        // On the cover it opens nearly to both edges, so the clock and the status icons don't peep out beside it
+        val wide = min(w - 20, 404f)
+        val left = (centre - wide / 2).coerceIn(10f, max(10f, w - 10 - wide))
+        return IsolaPlace(k, w, centre, x, holeY.coerceIn(12f, 30f), (bar + 2).coerceIn(32f, 40f), left, left + wide,
             174 + IsolaView.ROW * (scale - 1), scale)
     }
 
@@ -331,7 +333,7 @@ class Isola(private val service: AccessibilityService, private val wm: WindowMan
                         m == 2 -> if (abs(dx) > 36 && scenes.size > 1) swap() else refresh()
                         m == 1 && dy > (if (wasOpen) PAST else PAST + 140) -> shade()
                         m == 1 && !wasOpen && dy < -12 -> putAway()
-                        m == 1 -> turn(if (abs(speed) > .35f) speed > 0 else (if (wasOpen) 1f else 0f) + dy / 140 > .45f)
+                        m == 1 -> turn(if (abs(speed) > .35f) speed > 0 else if (wasOpen) dy > -28 else dy > 50)
                     }
                 }
             }
@@ -359,7 +361,7 @@ class Isola(private val service: AccessibilityService, private val wm: WindowMan
     fun stand(): String {
         val s = now(); val b = padBounds
         return "{\"kind\":\"${s?.kind ?: ""}\",\"open\":$open,\"short\":\"${s?.short ?: ""}\",\"ringing\":${s?.ringing ?: false},\"playing\":${s?.playing ?: false},\"part\":${s?.part ?: -1f}," +
-            "\"n\":${scenes.size},\"glass\":${glass != null},\"pad\":${b?.let { "[${it.left},${it.top},${it.right},${it.bottom}]" } ?: "null"},\"frames\":${glass?.frames ?: 0},\"slowest\":${glass?.slowest ?: 0}}"
+            "\"n\":${scenes.size},\"ok\":$allowed,\"front\":\"$inFront\",\"glass\":${glass != null},\"pad\":${b?.let { "[${it.left},${it.top},${it.right},${it.bottom}]" } ?: "null"},\"frames\":${glass?.frames ?: 0},\"slowest\":${glass?.slowest ?: 0}}"
     }
 
     private companion object {

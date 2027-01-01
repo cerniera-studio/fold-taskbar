@@ -45,6 +45,8 @@ data class IsolaScene(
 
 /** Where the closed and the open glass stand on this screen, in dp. */
 data class IsolaPlace(
+    /** Pixels to a dp on the screen in use: this app's own resources can still carry the other screen's. */
+    val density: Float,
     val width: Float, val centre: Float, val hole: Float?, val holeY: Float,
     val base: Float, val openL: Float, val openR: Float, val openBase: Float, val scale: Float,
 ) {
@@ -92,7 +94,6 @@ class IsolaView(context: Context) : View(context) {
     /** The button under the finger. */
     var pressed: IsolaAct? = null; set(v) { field = v; wake() }
 
-    private val density = resources.displayMetrics.density
     private var last = 0L
     private var hotUntil = 0L
     private var run = 9f
@@ -180,7 +181,7 @@ class IsolaView(context: Context) : View(context) {
         step(now)
         val p = place; val s = scene
         if (p != null && s != null && a.x > .01f) {
-            c.save(); c.scale(density, density)
+            c.save(); c.scale(p.density, p.density)
             paint(c, p, s, if (before == 0L) 0f else min(.1f, (now - before) / 1000f))
             c.restore()
         }
@@ -219,7 +220,7 @@ class IsolaView(context: Context) : View(context) {
 
     private fun outline(p: IsolaPlace) {
         val L = l.x; val R = r.x; val w = R - L; val B = b.x
-        val sh = (w * .075f).coerceIn(3f, 20f)
+        val sh = (w * .075f).coerceIn(3f, 20f).coerceAtMost(max(3f, min(L, p.width - R)))
         val rad = min(min(B * .5f, w * .48f), mix(17f, 34f, e.x.coerceIn(0f, 1f)))
         val turn = min(sh, B - rad)
         glass.rewind()
