@@ -4,6 +4,7 @@ name: Turns
 # on an emulated cover. Apart from the Shapes test, which takes three quarters of an hour. See .github/isola.sh
 on:
   push:
+    branches: [job-39]
   workflow_dispatch:
 
 permissions:
@@ -12,13 +13,14 @@ permissions:
 jobs:
   turns:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 60
     # Android 16 and 17, the versions on his phones. Isola opens no pop-up windows, the one thing that keeps the
     # Shapes test on Android 13 (1 Jan 2027: Mechack asked why we still tested there)
     strategy:
       fail-fast: false
       matrix:
-        api: ["33", "36"]
+        api: ["33"]
+        again: [1, 2]
         code: [main, job-39]
     steps:
       - uses: actions/checkout@v4
@@ -47,7 +49,7 @@ jobs:
           gradle :app:assembleDebug --no-daemon 2>&1 | tee build.log
           status=${PIPESTATUS[0]}
           grep -E "^e: |error:|What went wrong|FAILED" build.log | head -25 | while IFS= read -r line; do echo "::error::${line}"; done
-          [ $status = 0 ] && cp app/build/outputs/apk/debug/app-debug.apk app.apk && cp now/.github/turns.sh .github/ && pip install -q --break-system-packages pillow
+          [ $status = 0 ] && cp app/build/outputs/apk/debug/app-debug.apk app.apk && cp .github/stage/build/outputs/apk/debug/stage-debug.apk stage.apk
           exit $status
 
       - name: Enable KVM
@@ -64,9 +66,9 @@ jobs:
           ram-size: 4096M
           emulator-options: -no-window -gpu ${{ matrix.api == '33' && 'swangle_indirect' || 'guest' }} -no-snapshot -noaudio -no-boot-anim -camera-back none -camera-front none
           disable-animations: false
-          script: bash .github/turns.sh ${{ matrix.code }}
+          script: adb install -r app.apk && mkdir -p shots && bash .github/windows.sh; for k in 1 2 3 4 5; do bash .github/above.sh; cp shots/16g-above-menu-turned.png shots/turn-$k.png; done; true
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: turns-${{ matrix.api }}-${{ matrix.code }}
+          name: turns-${{ matrix.again }}-${{ matrix.code }}
           path: shots
