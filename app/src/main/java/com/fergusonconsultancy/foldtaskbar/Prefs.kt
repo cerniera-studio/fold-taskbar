@@ -299,6 +299,11 @@ object Prefs {
     fun cucituraShown(c: Context) = seen(c).getInt("shown", 0)
     fun countCucituraShown(c: Context) = seen(c).edit().putInt("shown", cucituraShown(c) + 1).apply()
 
+    /** Isola (1 Jan 2027, a trial): calls, directions and music round the cover screen's camera. */
+    fun isola(c: Context) = of(c).getBoolean(ISOLA, true)
+    fun setIsola(c: Context, v: Boolean) = of(c).edit().putBoolean(ISOLA, v).apply()
+    const val ISOLA = "isola"
+
     /** Dittico (18 Nov 2026): a slow unfold offers the other half of a saved pair beside the app on screen. */
     fun dittico(c: Context) = of(c).getBoolean("dittico", true)
     fun setDittico(c: Context, v: Boolean) = of(c).edit().putBoolean("dittico", v).apply()

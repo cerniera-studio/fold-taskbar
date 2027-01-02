@@ -209,6 +209,7 @@ class TaskbarService : AccessibilityService(), CapsuleActions, DragListener, Gri
         }
         liveCheck()
         Spia.watch(spiaChanged)
+        IsolaNews.watch(isolaChanged)
         meter = Meter(this, { Meter.using(onScreen, noRecents - Meter.SETTINGS, locked()) }) { isMainScreen() }
         meter.start()
         drawer = AppDrawer(this, wm, apps, onOpenApp = { pkg, v -> fromGrid(pkg, v) }, onHoldApp = { pkg, v -> openMenu(pkg, v) }, drag = this, look = ::scheduleScan)
@@ -307,6 +308,7 @@ class TaskbarService : AccessibilityService(), CapsuleActions, DragListener, Gri
         runCatching { unregisterReceiver(lockReceiver) }
         runCatching { android.service.quicksettings.TileService.requestListeningState(this, android.content.ComponentName(this, TaskbarTile::class.java)) }
         cucitura?.drop(); testSession?.release()
+        IsolaNews.unwatch(isolaChanged); isola?.drop()
         removeBar()
         removeTab()
         closePanels()
@@ -350,6 +352,8 @@ class TaskbarService : AccessibilityService(), CapsuleActions, DragListener, Gri
         override fun onDisplayChanged(displayId: Int) {
             seeFold()
             if (::wm.isInitialized && !isMainScreen()) vanish()
+            // Opening: the island is the cover's, and leaves with it
+            if (displayIsMain()) leaveCover()
             settleScans()
         }
     }
@@ -359,6 +363,7 @@ class TaskbarService : AccessibilityService(), CapsuleActions, DragListener, Gri
         if (key == "live_music") main.post { liveCheck(); fluidoCheck() }
         if (key == Prefs.BUIO) main.post { liveCheck(); if (!Prefs.buio(this)) buioSince = 0L }
         if (key == Prefs.CUCITURA) main.post { liveCheck() }
+        if (key == Prefs.ISOLA) main.post { liveCheck(); Spia.listener?.relight() }
         if (key == Prefs.FLUIDO) main.post { fluidoCheck(); liveCheck() }
         if (key != null && key.startsWith("spia")) main.post { liveCheck(); Spia.listener?.relight() }
         if (key == "riserva_meter" && ::meter.isInitialized) main.post { meter.start() }
@@ -778,7 +783,7 @@ class TaskbarService : AccessibilityService(), CapsuleActions, DragListener, Gri
     private val lockReceiver = object : android.content.BroadcastReceiver() {
         override fun onReceive(c: android.content.Context?, i: Intent?) {
             when (i?.action) {
-                Intent.ACTION_SCREEN_OFF -> if (::wm.isInitialized) vanish()
+                Intent.ACTION_SCREEN_OFF -> { if (::wm.isInitialized) vanish(); isola?.drop() }
                 Intent.ACTION_SCREEN_ON -> { if (::wm.isInitialized && locked()) vanish(); refreshHinge(); settleScans() }
                 Intent.ACTION_USER_PRESENT -> { refreshHinge(); settleScans(); liveCheck() }
             }
@@ -804,6 +809,7 @@ class TaskbarService : AccessibilityService(), CapsuleActions, DragListener, Gri
         recordRecents()
         reportOpenTime()
         sampleSoon()
+        checkIsola()
 
         if (!isMainScreen() || locked()) {
             vanish()
@@ -972,6 +978,8 @@ class TaskbarService : AccessibilityService(), CapsuleActions, DragListener, Gri
                 // Tests: the open menu's lines and the Undo plaque, where they stand
                 if (i?.getStringExtra("menu") == "stand") android.util.Log.i("FoldTaskbar", "menu ${menuStand()}")
                 i?.getStringExtra("cucitura")?.let(::testCucitura)
+                if (i?.getStringExtra("isola") == "stand") android.util.Log.i("Isola", "stand ${isola?.stand() ?: "{}"}")
+                if (i?.getStringExtra("isola") == "stand") android.util.Log.i("Isola", "sees locked=${locked()} system=$systemInFront ($systemTitle) screen=$onScreen status=$statusVisible")
                 // Emulator showcase only: a still of a Solco style as the home wallpaper. The permission is
                 // added to the emulator's build alone (launch.yml), so on the phone this does nothing.
                 if (i?.getStringExtra("wallpaper") == "set") bg.post {
@@ -1062,9 +1070,9 @@ class TaskbarService : AccessibilityService(), CapsuleActions, DragListener, Gri
         if (!::nowPlaying.isInitialized) return
         // Lume's listening reads the music too, even with now playing off the bar
         // Buio in sala reads the playing state too, to know when a video is playing (5 Dec 2026)
-        if ((Prefs.liveMusic(this) || Prefs.fluido(this) || Prefs.buio(this) || Prefs.cucitura(this)) && MediaListener.granted(this)) nowPlaying.start() else nowPlaying.stop()
+        if ((Prefs.liveMusic(this) || Prefs.fluido(this) || Prefs.buio(this) || Prefs.cucitura(this) || Prefs.isola(this)) && MediaListener.granted(this)) nowPlaying.start() else nowPlaying.stop()
         // One UI can let the listener go to save battery; the bar is always running, so it asks back
-        if (Prefs.spia(this)) MediaListener.rebind(this)
+        if (Prefs.spia(this) || Prefs.isola(this)) MediaListener.rebind(this)
     }
 
     // ---- Spia (16 Nov 2026): tell-tale lamps in the trim --------------------------------------
@@ -1216,6 +1224,35 @@ class TaskbarService : AccessibilityService(), CapsuleActions, DragListener, Gri
         if (volume == null && scrub == null) { seam.lay(null); return }
         seam.lay(Cucitura.Place(upright, crease, volume, scrub, filmPlaying() || testFilm, Rect(s)))
     }
+
+    // ---- Isola (1 Jan 2027, a trial): the cover screen's island ---------------------------------
+    // The bar never goes to the cover. What is under way there (a call, directions, music) is shown
+    // round its camera instead (Isola.kt), from the two accesses this app already has.
+
+    private var isola: Isola? = null
+    private val isolaChanged: () -> Unit = { main.removeCallbacks(applyNow); main.post(applyNow) }
+    /** Since when the cover has been the screen in use, so Fold Motion's close has it to itself first. */
+    private var coverSince = 0L
+    private fun leaveCover() { coverSince = 0L; isola?.drop() }
+
+    private fun checkIsola() {
+        if (!Prefs.isola(this) || displayIsMain()) { leaveCover(); return }
+        // Mid-change a display can say nothing of its size: no reason to leave, and none to come
+        if (!displayIsCover()) return
+        val now = SystemClock.uptimeMillis()
+        if (coverSince == 0L) coverSince = now
+        if (now - coverSince < COVER_SETTLE_MS) { main.postDelayed(isolaSoon, COVER_SETTLE_MS - (now - coverSince) + 10); return }
+        if (locked()) { if (isola?.here == true) android.util.Log.i("Isola", "pull back: locked"); isola?.drop(); return }
+        val isle = isola ?: Isola(this, wm).also { s ->
+            s.track = { if (::nowPlaying.isInitialized) nowPlaying.track else null }
+            s.player = { if (::nowPlaying.isInitialized) nowPlaying.controller else null }
+            s.openPlayer = { if (::nowPlaying.isInitialized) nowPlaying.open() }
+            isola = s
+        }
+        val front = onScreen.firstOrNull()
+        isle.look(ok = !systemInFront && front != null, front = front, fullScreen = statusReadable && !statusVisible && front !in homes)
+    }
+    private val isolaSoon = Runnable { main.removeCallbacks(applyNow); main.post(applyNow) }
 
     /** Tests: "music" or "film" plays a silent session of our own, "stop" ends it. */
     private fun testCucitura(what: String) {
@@ -4110,6 +4147,8 @@ class TaskbarService : AccessibilityService(), CapsuleActions, DragListener, Gri
         private const val ABOVE_LOOKS = 4
         /** How long after the last scroll a receded bar waits before returning. */
         const val RECEDE_HOLD_MS = 700L
+        /** How long the cover has to itself after a fold, before Isola comes to it. */
+        const val COVER_SETTLE_MS = 700L
         /** While the bar is hidden on the unfolded, unlocked main screen, how often it looks again. */
         const val WATCH_MS = 350L
         const val KEYBOARD_LOOKS = 4

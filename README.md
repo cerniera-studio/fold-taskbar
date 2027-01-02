@@ -55,6 +55,18 @@ The crease is a control the hand can feel. While music or a video plays on the o
 - Seen as a champagne saddle stitch along the fold and a small plate with the figure, only while a finger is on it, and for the first five times something starts playing.
 - With nothing playing the strips do not exist. Main screen only: the cover keeps One UI's back gesture.
 
+## Isola (1 Jan 2027, a trial, Job 39)
+
+*An island.* On the cover screen, where the bar never goes, a call, directions or music hang round the camera as one sheet of black glass with a wave of broken tile along its foot. Closed: a mark, a word and the gauge. Open: the picture (touch it for the app), the words and one action. Nothing live, and it isn't there.
+
+- **The tile is the gauge:** lit pieces are the part of the track heard, or how near the next turn is. A call has no end to measure, so its tile only catches the light. Open, slide along the tile to move through a track.
+- **Hands:** tap or pull down to open (it follows the finger), tap or push up to close, push up when closed to put it away until there is something new, sideways or the round mark to change between two. An open one pulled further gives way to the notification shade.
+- **A ringing call opens by itself.** Answer and decline are the call notification's own buttons; a button the notification doesn't carry isn't drawn.
+- It steps aside for the app it speaks of, for anything of Android's in front, when locked, and (music only) when an app is full screen.
+- Two windows: the glass takes no touch and never resizes; the touch window is only as big as the glass. Uses the accessibility and notification access the bar already has; nothing is kept or sent. Files: `Isola.kt`, `IsolaView.kt`, `IsolaNews.kt`, `IsolaRules.kt` (`IsolaRulesTest`), `.github/isola.sh`.
+
+Known limits: Samsung's own call pop-up and Now Bar can't be removed by an app; the gauge for directions needs a distance in the map's notification.
+
 ## Stallo (21 Dec 2026)
 
 *A stall; a seat kept for someone.* Move the bar, collapse it or change In apps while one app is in front, and a small plaque in the bar's finish appears beside it for six seconds: **Only in WhatsApp** (the app's icon, its name, and a champagne hairline draining while the offer lasts). Tap it and that place, tab and In apps choice are kept for that app. The bar goes back there every time the app comes forward, and to your usual place everywhere else. Changes made in that app afterwards stay its own. Holding the grid button offers **Only in …** or **Back to usual place in …** at any time; Taskbar settings lists the apps under Showing the bar → Only in this app. The home screen and the settings always use the usual place.
