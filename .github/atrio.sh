@@ -5,12 +5,13 @@ set +e
 source .github/emu.sh
 PKG=com.fergusonconsultancy.foldtaskbar; fails=0; mkdir -p shots
 say() { adb shell am broadcast -a $PKG.SHOWCASE -p $PKG --es atrio $1 >/dev/null; }
-stand() { adb logcat -b main -c; say tell; sleep 1; adb logcat -d -s Atrio:I | tr -d '\r' | python3 -c "
+# The last telling only; the log itself is kept, so what an app says of itself is still there to read
+stand() { say tell; sleep 1; adb logcat -d -s Atrio:I | tr -d '\r' | python3 -c "
 import sys,re
 t=''
 for l in sys.stdin:
     m=re.search(r'Atrio\s*: (\d+|end|none) ?(.*)',l)
-    if m and m.group(1).isdigit(): t+=m.group(2)
+    if m and m.group(1).isdigit(): t=('' if m.group(1)=='0' else t)+m.group(2)
 print(t)"; }
 shot() { alive "$1"; adb exec-out screencap -p > "shots/$1.png"; }
 ok() { if [ -n "$2" ]; then echo "::notice::Atrio: $1"; else echo "::error::Atrio: $1: no. $(stand | cut -c1-900)"; fails=$((fails+1)); adb exec-out screencap -p > "shots/x-failed-$fails.png"; front; adb logcat -d -b crash | grep -A14 "Process: $PKG" | tail -18; fi; }
@@ -61,7 +62,7 @@ print('; '.join(bad) or 'full')" 2>&1 | tail -1; }
 filled() { local w t0=$SECONDS; while :; do w=$(full); [ "$w" = full ] && break; [ $((SECONDS-t0)) -gt 24 ] && break; sleep 2; done
   [ "$w" = full ] && { ok "$1: every widget fills its place, after $((SECONDS-t0)) s" yes; return; }
   echo "::error::Atrio: $1: $w"; fails=$((fails+1)); }
-late() { echo "== what it holds"; say tell; sleep 2; adb logcat -d -v time -s AtrioBlank | tail -30; echo "== Fold Widgets' own log"; adb logcat -d -v time --pid $(adb shell pidof com.fergusonconsultancy.foldwidgets | tr -d '\r') | tail -120; echo "== crashes"; adb logcat -b crash -d -v time | tail -60; adb logcat -b events -d -v time | grep -E "am_(crash|kill|proc_died|proc_start|anr|low_memory).*" | grep -i fold | tail -30; adb shell dumpsys activity exit-info com.fergusonconsultancy.foldwidgets | tr -d "\r" | head -60; echo "== Android's"; adb shell dumpsys appwidget | tr -d '\r' | grep -A12 "MomentoWidget" | tail -30; adb logcat -d -v time | grep -iE "RemoteViews|AppWidgetHost|AppWidgetManager" | tail -40; echo "== end"; }
+late() { echo "== what it holds"; say tell; sleep 2; adb logcat -d -v time -s AtrioBlank | tail -30; echo "== Fold Widgets' own log"; adb logcat -d -v time | grep -E "\( *$(adb shell pidof com.fergusonconsultancy.foldwidgets | tr -d '\r ')\)|/Cerniera|FoldWidgets" | tail -120; echo "== crashes"; adb logcat -b crash -d -v time | tail -60; adb logcat -b events -d -v time | grep -E "am_(crash|kill|proc_died|proc_start|anr|low_memory).*" | grep -i fold | tail -30; adb shell dumpsys activity exit-info com.fergusonconsultancy.foldwidgets | tr -d "\r" | head -60; echo "== Android's"; adb shell dumpsys appwidget | tr -d '\r' | grep -A12 "MomentoWidget" | tail -30; adb logcat -d -v time | grep -iE "RemoteViews|AppWidgetHost|AppWidgetManager" | tail -40; echo "== end"; }
 check() { local w; for t in 1 2 3 4 5; do w=$(whole); [ "$w" = whole ] && break; sleep 2; done; [ "$w" = whole ] || echo "  $1: $w"; ok "$1: everything in its place" "$([ "$w" = whole ] && echo yes)"; filled "$1"; }
 
 adb wait-for-device; adb install -r app.apk >/dev/null
@@ -82,7 +83,7 @@ home 6; ok "the home gesture opens it" "$(is "s['room'][3]>0")"; shot 01-cover-f
 adb shell appwidget grantbind --package $PKG --user 0; adb logcat -G 16M; say bring; sleep 14
 echo "widgets: $(stand | python3 -c "import sys,json; print({k:v['full'] for k,v in json.loads(sys.stdin.read())['slots'].items()})")"
 ok "the family's widgets stand in their places" "$(is "sum(v['full'] for v in s['slots'].values())>=3")"; sleep 3; shot 02-cover
-check "cover"; late; ok "the cover has its own dock" "$(is "s['dock']")"
+check "cover"; [ $fails -gt 0 ] && { late; exit 1; }; ok "the cover has its own dock" "$(is "s['dock']")"
 
 # The main screen, with the bar
 size 1503x1568 280; sleep 8; shot 03-main; check "main screen"; ok "the bar's own place, no second dock" "$(is "not s['dock'] and s['room'][3]<1568-90")"
