@@ -108,12 +108,13 @@ object HomeRules {
             "samsungpay", "klarna", "amex", "americanexpress", "chase", "ebay", "amazon", "shopping", "vinted", "etsy", "tesco", "sainsburys", "asda", "argos", "asos"),
         "Out and about" to listOf("maps", "waze", "uber", "ubercab", "ubereats", "deliveroo", "justeat", "trainline", "nationalrail", "lner", "citymapper", "booking", "airbnb", "skyscanner",
             "easyjet", "ryanair", "britishairways", "parking", "ringgo", "paybyphone", "weather", "tripadvisor", "strava"),
-        "Media" to listOf("camera", "gallery", "gallery3d", "photos", "spotify", "music", "youtube", "netflix", "primevideo", "amazonvideo", "avod", "disneyplus", "disney", "iplayer", "bbciplayer", "sounds", "audible", "sonos",
+        "Everyday" to listOf("sbrowser", "chrome", "browser", "firefox", "opera", "edge"),
+        "Media" to listOf("camera", "camera2", "gallery", "gallery3d", "photos", "spotify", "music", "youtube", "netflix", "primevideo", "amazonvideo", "avod", "disneyplus", "disney", "iplayer", "bbciplayer", "sounds", "audible", "sonos",
             "sonosone", "sonoscontroller", "plex", "vlc", "poweramp", "podcasts", "itv", "all4", "nowtv", "skygo", "soundcloud", "shazam", "tidal", "deezer", "maxmpz"),
         "Work" to listOf("teams", "slack", "word", "excel", "powerpoint", "office", "officehubrow", "onenote", "skydrive", "onedrive", "docs", "sheets", "slides", "drive", "notion", "notes", "todos", "trello", "asana",
             "github", "powerbi", "powerbim", "tableau", "adobe", "scanner", "anthropic", "claude", "chatgpt", "openai", "bard", "gemini", "copilot", "calendar"),
         "Reading" to listOf("news", "bbc", "guardian", "ft", "medium", "theathletic", "athletic", "kindle", "books", "economist", "pocket", "flipboard", "skysports", "sport", "sports", "onefootball"),
-        "Phone" to listOf("settings", "myfiles", "documentsui", "voicerecorder", "recorder", "authenticator", "vending", "galaxyapps", "samsungapps", "sbrowser", "tips", "oneconnect", "wearable", "watchmanager", "lool",
+        "Phone" to listOf("settings", "myfiles", "documentsui", "voicerecorder", "recorder", "authenticator", "vending", "galaxyapps", "samsungapps", "tips", "oneconnect", "wearable", "watchmanager", "lool",
             "smartthings", "mobileservice", "members", "voc", "knox", "securefolder", "clockpackage", "deskclock", "calculator", "popupcalculator"),
     )
 

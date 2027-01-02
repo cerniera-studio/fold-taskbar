@@ -170,13 +170,16 @@ fun glass(c: Context, radius: Float, lit: Boolean = false) = GradientDrawable(Gr
     cornerRadius = c.dp(radius).toFloat(); setStroke(c.dp(if (lit) 2 else 1), if (lit) Kit.Fixed.CHAMPAGNE else 0x1FFFFFFF)
 }
 
+/** What a menu is made of: nothing shows through the words. */
+fun solid(c: Context) = GradientDrawable().apply { cornerRadius = c.dp(22).toFloat(); setColor(0xFF1A211E.toInt()); setStroke(c.dp(1), 0x2BFFFFFF) }
+
 /**
  * The home's own dock, where there is no bar over it: the cover screen, or the bar switched off. The page's foot
  * swells to hold the pinned apps, under a champagne line.
  */
 @SuppressLint("ViewConstructor")
 class Dock(context: Context, private val onAll: () -> Unit) : FrameLayout(context) {
-    private val row = LinearLayout(context).apply { gravity = Gravity.CENTER }
+    private val row = LinearLayout(context).apply { gravity = Gravity.CENTER; isBaselineAligned = false }
     private val fill = Paint(Paint.ANTI_ALIAS_FLAG); private val line = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; color = withAlpha(Kit.Fixed.CHAMPAGNE, 0.85f); strokeWidth = context.dp(1.3f).toFloat() }
     private val path = Path(); private val edge = Path()
     /** Android's own strip beneath, which the glass runs on under. */

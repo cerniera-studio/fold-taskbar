@@ -177,9 +177,9 @@ class HomeActivity : Activity() {
         fun View.at(b: HomeRules.Box) { layoutParams = FrameLayout.LayoutParams((b.w * d).toInt(), (b.h * d).toInt()).apply { leftMargin = r.left + (b.x * d).toInt(); topMargin = r.top + (b.y * d).toInt() } }
         clock.at(p.clock)
         // The figures as large as their place allows, the date in its own line beneath
-        val big = min(p.clock.h * 0.70f, p.clock.w / 2.5f); time.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, big * d); date.textSize = if (p.clock.h > 110) 19f else 15.5f
+        val big = min(p.clock.h * 0.60f, p.clock.w / 2.5f); time.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, big * d); date.textSize = if (p.clock.h > 110) 19f else 15.5f
         for ((s, f) in places) { val b = p.slots[s]; f.visibility = if (b == null) View.GONE else View.VISIBLE
-            if (b != null) { f.at(b); if (HomeStore.addSize(this, s, "${b.w.toInt()}x${b.h.toInt()}")) measureWidget(s) } }
+            if (b != null) { f.at(b); measureWidget(s) } }
         grid.cols = p.cols; grid.rows = p.rows; grid.at(p.icons)
         dock.visibility = if (p.dock != null) View.VISIBLE else View.GONE
         p.dock?.let { dock.at(it); dock.under = root.height - r.bottom; dock.layoutParams = (dock.layoutParams as FrameLayout.LayoutParams).apply { leftMargin = 0; width = root.width; height += dock.under }; fillDock() }
@@ -214,7 +214,7 @@ class HomeActivity : Activity() {
         val all = apps.all(); if (all.isEmpty()) return emptyList(); val pinned = Prefs.pinned(this)
         fun named(vararg l: String) = l.mapNotNull { n -> all.firstOrNull { it.label.equals(n, true) }?.pkg }
         return (named("Camera", "Gallery", "Photos", "Calendar", "Maps", "Schedario", "Dorso", "Nastro", "Sveglia", "Abaco", "Officina", "Cielo", "Nodo", "Riserva", "Indagine", "Spotify", "Settings") + all.filter { HomeRules.category(it.pkg, -1) == "Cerniera" }.map { it.pkg })
-            .distinct().filter { it !in pinned }.take(12).ifEmpty { all.take(8).map { it.pkg } }
+            .distinct().filter { it !in pinned }.take(16).ifEmpty { all.take(8).map { it.pkg } }
     }
 
     private fun fillIcons() {
@@ -223,7 +223,7 @@ class HomeActivity : Activity() {
         val show = home().filter { it !in hidden }.mapNotNull { apps.entry(it) }.take(p.seats)
         val was = (0 until grid.childCount).associate { (grid.getChildAt(it) as AppIcon).app.pkg to grid.getChildAt(it) as AppIcon }
         val cell = p.icons.w / p.cols; val size = if (cell < 72 || p.icons.h / p.rows < 84) 50 else 58
-        val key = "$size|$ink|${apps.hashCode()}"; val fresh = key != iconKey; iconKey = key
+        val key = "$size|$ink|${apps.hashCode()}|${resources.displayMetrics.densityDpi}|${resources.configuration.fontScale}"; val fresh = key != iconKey; iconKey = key
         grid.removeAllViews()
         for (a in show) grid.addView(was[a.pkg]?.takeIf { !fresh && it.app == a && it.hasPicture } ?: icon(a, size, ink))
         fillDock()
@@ -313,7 +313,7 @@ class HomeActivity : Activity() {
 
     private fun showMenu(title: String, rows: List<Pair<CharSequence, () -> Unit>>, v: View, after: List<Pair<CharSequence, () -> Unit>> = emptyList()) {
         closeMenu()
-        val menu = ScrollView(this).apply { isVerticalScrollBarEnabled = false; isClickable = true; clipToPadding = false; addView(ActionMenu(this@HomeActivity, Prefs.finish(this@HomeActivity).let { if (it == Finish.SMOKE) it else it }, title, rows, after = after).apply { elevation = 0f }) }
+        val menu = ScrollView(this).apply { isVerticalScrollBarEnabled = false; isClickable = true; clipToPadding = false; addView(ActionMenu(this@HomeActivity, Finish.SMOKE, title, rows, after = after).apply { elevation = 0f; background = solid(this@HomeActivity) }) }
         val tall = room.height() - dp(16)
         menu.measure(View.MeasureSpec.makeMeasureSpec(root.width - dp(24), View.MeasureSpec.AT_MOST), View.MeasureSpec.makeMeasureSpec(tall, View.MeasureSpec.AT_MOST))
         val at = IntArray(2); v.getLocationInWindow(at); val mw = menu.measuredWidth; val mh = menu.measuredHeight
@@ -350,16 +350,20 @@ class HomeActivity : Activity() {
 
     private fun slotOf(w: HomeWidget) = places.entries.firstOrNull { it.value.widget === w }?.key
 
-    /** Told every size its place has had on either screen, so it is drawn for both before the phone is opened. */
-    private fun measureWidget(s: Slot) { val w = places[s]?.widget ?: return
-        val sizes = HomeStore.sizes(this, s).mapNotNull { v -> v.split('x').let { p -> if (p.size == 2) SizeF(p[0].toFloat(), p[1].toFloat()) else null } }
-        if (sizes.isNotEmpty()) runCatching { w.updateAppWidgetSize(Bundle(), sizes) } }
+    /**
+     * Told the one size it has now, and again when the phone is opened or turned. Told both screens' sizes at once (the
+     * first round), the family's widgets took them for one place seen two ways and drew one too small for it.
+     */
+    private fun sizeOf(s: Slot): SizeF? = plan?.slots?.get(s)?.let { SizeF(it.w.toInt().toFloat(), it.h.toInt().toFloat()) }
+    private val told = HashMap<Int, SizeF>()
+    private fun measureWidget(s: Slot) { val w = places[s]?.widget ?: return; val z = sizeOf(s) ?: return
+        if (told[w.appWidgetId] == z) return
+        runCatching { w.updateAppWidgetSize(Bundle(), listOf(z)) }.onSuccess { told[w.appWidgetId] = z } }
 
-    private fun options(s: Slot) = Bundle().apply { val sizes = HomeStore.sizes(this@HomeActivity, s).mapNotNull { v -> v.split('x').let { p -> if (p.size == 2) SizeF(p[0].toFloat(), p[1].toFloat()) else null } }
-        if (sizes.isEmpty()) return@apply
-        putParcelableArrayList(AppWidgetManager.OPTION_APPWIDGET_SIZES, ArrayList(sizes))
-        putInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, sizes.minOf { it.width }.toInt()); putInt(AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH, sizes.maxOf { it.width }.toInt())
-        putInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, sizes.minOf { it.height }.toInt()); putInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, sizes.maxOf { it.height }.toInt()) }
+    private fun options(s: Slot) = Bundle().apply { val z = sizeOf(s) ?: return@apply
+        putParcelableArrayList(AppWidgetManager.OPTION_APPWIDGET_SIZES, arrayListOf(z))
+        putInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, z.width.toInt()); putInt(AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH, z.width.toInt())
+        putInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, z.height.toInt()); putInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, z.height.toInt()) }
 
     /** The family's own, each in the place made for it. Momento has the large one: it is the widget that changes with the hour. */
     private fun bringIn() {

@@ -35,6 +35,7 @@ PY
 ); [ -n "$b" ] && { adb shell input tap $b; return 0; }; echo "  nothing says '$1'"; return 1; }
 home() { adb shell input keyevent KEYCODE_HOME; sleep ${1:-2}; }
 size() { adb shell wm density $2; adb shell wm size $1; sleep 6; home 3; }
+# Each widget fills its place: what is drawn is as large as the room it has
 # Nothing over anything else, nothing off the screen, and the page stops where the bar begins
 whole() { stand | python3 -c "
 import sys,json
@@ -95,7 +96,8 @@ if [ "$(is "s['slots'].get('A',{}).get('full')" 1)" = yes ]; then read X Y <<< "
 # An app opens from the home, and home comes back with the bar in full
 read X Y <<< "$(at "list(s['icons'].values())[0]")"; adb shell input tap $X $Y; sleep 4; front; ok "an app opens from the home" "$(front | grep -v $PKG/)"; home 4; ok "and home comes back" "$(front | grep HomeActivity)"; shot 13-home-again
 # Search
-adb shell input swipe 1100 1150 1100 500 250; sleep 2; text "Search apps"; sleep 2; adb shell input text sett; sleep 2; shot 14-search; adb shell input keyevent KEYCODE_ENTER; sleep 3; ok "search opens the first it finds" "$(front | grep -i settings | grep -v $PKG)"; home 3
+adb shell input swipe 1100 1150 1100 500 250; sleep 2; ok "a slide up brings all apps again" "$(is "s['tray']")"; text "Search apps"; sleep 3; ok "and they stay while he types" "$(is "s['tray']")"; adb shell input text sett; sleep 2; shot 14-search; adb shell input keyevent KEYCODE_ENTER; sleep 3; ok "search opens the first it finds" "$(front | grep -i settings | grep -v $PKG)"; home 3
+adb shell am start -W --activity-clear-top -n $PKG/.MainActivity >/dev/null; sleep 2; for i in 1 2 3; do adb shell input swipe 750 1300 750 500 500; sleep 1; done; shot 14b-settings; home 3
 size 823x1920 320; adb shell input swipe 400 1300 400 500 250; sleep 2; shot 15-cover-tray; home 2; shot 16-cover-again; check "the cover again"
 
 if adb logcat -d -b crash | grep -q "Process: $PKG"; then echo "::error::Atrio: it crashed. $(adb logcat -d -b crash | grep -A8 "Process: $PKG" | head -10 | cut -c1-160)"; adb logcat -d -b crash | head -60; fails=$((fails+1)); fi

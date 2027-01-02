@@ -49,7 +49,7 @@ Hold an app and choose it: the app opens in a window that stops 6 dp short of th
 - **The bar** is the one you have. The page stops where the bar begins, wherever it stands. The cover, which has no bar, gets a dock with the same pinned apps.
 - **All apps:** slide up, or the four squares. In categories or A to Z, with one search that puts what you open most first. Hold an app to move it, hide it or reach its own shortcuts; or hold and carry it. Hidden apps leave the home, the bar, its grid and search.
 - **Hands:** slide down for the notifications, home to put everything away, hold an empty part of the page for the wallpaper and the way back.
-- **Safe to try:** if it fails to last three times running, it withdraws and Android returns to the home app before it.
+- **Safe to try:** if it fails to last three times running, it withdraws, and Android offers the home app you had.
 - Everything it remembers stays on the phone (`HomeStore.kt`). Places and categories are in `HomeRules.kt` (`HomeRulesTest`), the walk in `.github/atrio.sh`.
 
 Known limits: Android asks once before a home app may show widgets; cards open with the bar's own motion, not out of the card itself; nothing is carried between apps yet; Recents and the home gesture's animation stay Samsung's.

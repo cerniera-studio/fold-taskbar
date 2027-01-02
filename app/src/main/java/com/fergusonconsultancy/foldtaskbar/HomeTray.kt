@@ -22,8 +22,10 @@ class HomeTray(private val home: HomeActivity) : LinearLayout(home) {
     private class Panel(val category: String, val view: View)
 
     private val body = LinearLayout(home).apply { orientation = HORIZONTAL }
-    val scroll = ScrollView(home).apply { isVerticalScrollBarEnabled = false; isFillViewport = false; clipToPadding = false; addView(body, FrameLayout.LayoutParams(-1, -2)) }
-    private val rail = Rail(home) { l -> firstOf(l)?.let { v -> var y = 0; var p: View = v; while (p !== body) { y += p.top; p = p.parent as View }; scroll.smoothScrollTo(0, (y - home.dp(20)).coerceAtLeast(0)) } }
+    val scroll = ScrollView(home).apply { isVerticalScrollBarEnabled = false; isFillViewport = true; clipToPadding = false
+        // A short list rests at the foot, by the thumb
+        addView(LinearLayout(home).apply { gravity = Gravity.BOTTOM; addView(body, LayoutParams(-1, -2)) }, FrameLayout.LayoutParams(-1, -2)) }
+    private val rail = Rail(home) { l -> firstOf(l)?.let { v -> var y = 0; var p: View = v; while (p !== scroll) { y += p.top; p = p.parent as View }; scroll.smoothScrollTo(0, (y - home.dp(20)).coerceAtLeast(0)) } }
     private val middle = LinearLayout(home).apply { addView(scroll, LayoutParams(0, -1, 1f)); addView(rail, LayoutParams(home.dp(40), -1)) }
     private val byCategory = tab("Categories") { letters(false) }
     private val byLetter = tab("A to Z") { letters(true) }

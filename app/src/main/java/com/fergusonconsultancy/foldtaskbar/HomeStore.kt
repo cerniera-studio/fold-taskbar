@@ -23,12 +23,6 @@ object HomeStore {
     // ---- The widgets: the slot, and the number Android knows the widget by
     fun widget(c: Context, s: HomeRules.Slot): Int? = of(c).getInt("widget_${s.name}", 0).takeIf { it != 0 }
     fun setWidget(c: Context, s: HomeRules.Slot, id: Int?) = of(c).edit().putInt("widget_${s.name}", id ?: 0).apply()
-    /** Every size a slot has had, in dp, so a widget can be ready for both screens at once. The newest eight. */
-    fun sizes(c: Context, s: HomeRules.Slot): List<String> = list(c, "sizes_${s.name}") ?: emptyList()
-    fun addSize(c: Context, s: HomeRules.Slot, v: String): Boolean {
-        val now = sizes(c, s); if (v in now) return false
-        put(c, "sizes_${s.name}", (now + v).takeLast(8)); return true
-    }
 
     // ---- Categories and hidden apps
     fun hidden(c: Context): Set<String> = list(c, "hidden")?.toSet() ?: emptySet()
@@ -44,7 +38,7 @@ object HomeStore {
     fun categoryOf(c: Context, pkg: String, filed: Map<String, String> = filed(c)): String = filed[pkg] ?: HomeRules.category(pkg,
         runCatching { c.packageManager.getApplicationInfo(pkg, 0).category }.getOrDefault(-1))
 
-    var byLetter: (Context) -> Boolean = { of(it).getBoolean("letters", false) }
+    fun byLetter(c: Context) = of(c).getBoolean("letters", false)
     fun setByLetter(c: Context, v: Boolean) = of(c).edit().putBoolean("letters", v).apply()
 
     // ---- What he opens most, so search puts it first

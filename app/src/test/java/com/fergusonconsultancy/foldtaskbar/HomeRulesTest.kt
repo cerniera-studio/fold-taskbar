@@ -51,6 +51,7 @@ class HomeRulesTest {
         assertEquals("Media", c("com.spotify.music", 1)); assertEquals("Media", c("com.sec.android.app.camera")); assertEquals("Media", c("com.google.android.youtube", 2))
         assertEquals("Work", c("com.microsoft.teams", 7)); assertEquals("Work", c("com.anthropic.claude"))
         assertEquals("Out and about", c("com.google.android.apps.maps", 6)); assertEquals("Phone", c("com.android.settings"))
+        assertEquals("Everyday", c("com.android.chrome", 7)); assertEquals("Media", c("com.android.camera2"))
         assertEquals("Games", c("com.king.candycrushsaga", 0)); assertEquals("Reading", c("bbc.mobile.news.ww", 5)); assertEquals("Everyday", c("org.example.thing"))
         // A word must be a whole part of the name: "maps" inside another word is not Maps
         assertEquals("Everyday", c("org.example.roadmapsapp"))
