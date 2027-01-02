@@ -62,7 +62,8 @@ class HomeTray(private val home: HomeActivity) : LinearLayout(home) {
         fill()
     }
 
-    fun opened() { showHidden = false; query = ""; if (field.edit.text.isNotEmpty()) field.edit.setText("") else fill(); scroll.scrollTo(0, 0) }
+    /** Made ready beforehand (Root's slide must never wait for it), so opening only clears what was left from last time. */
+    fun opened() { val left = showHidden || query.isNotEmpty(); showHidden = false; query = ""; if (field.edit.text.isNotEmpty()) field.edit.setText("") else if (left || body.childCount == 0) fill(); scroll.scrollTo(0, 0) }
     fun closed() { field.edit.clearFocus(); home.getSystemService(InputMethodManager::class.java).hideSoftInputFromWindow(windowToken, 0) }
 
     fun fill() {

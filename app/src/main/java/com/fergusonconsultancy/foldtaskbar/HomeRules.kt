@@ -1,6 +1,7 @@
 package com.fergusonconsultancy.foldtaskbar
 
 import kotlin.math.ceil
+import kotlin.math.abs
 import kotlin.math.floor
 import kotlin.math.max
 import kotlin.math.min
@@ -138,6 +139,18 @@ object HomeRules {
     /** Which seat of the grid [x],[y] (from its corner) is over, in cells of [cw] x [ch]. */
     fun seatAt(x: Float, y: Float, cw: Float, ch: Float, cols: Int, count: Int): Int =
         (floor(max(0f, y) / ch).toInt() * cols + floor(x / cw).toInt().coerceIn(0, cols - 1)).coerceIn(0, max(0, count - 1))
+
+    /**
+     * Whether all apps end open when the finger leaves. [at]: how far up they are, 0 to 1; [opening]: the slide began
+     * with them away; [last]: the finger's speed as it left, [whole]: over the whole slide, both dp a millisecond,
+     * up is minus. Android calls the last speed nought when the finger's final moves arrive late, as they do when the
+     * phone is busy, so a quick slide is also known by its whole.
+     */
+    fun opens(at: Float, opening: Boolean, last: Float, whole: Float): Boolean = when {
+        abs(last) > 0.5f -> last < 0
+        abs(whole) > 0.5f -> whole < 0
+        else -> at > if (opening) 0.22f else 0.78f
+    }
 
     /**
      * The home must always open. [failed]: how many times running it was started and didn't last. At three it stands

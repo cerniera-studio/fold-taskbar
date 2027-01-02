@@ -439,7 +439,7 @@ class HomeActivity : Activity() {
         trayRun = android.animation.ValueAnimator.ofFloat(trayAt, to).apply { duration = (Kit.GLIDE * (0.45f + 0.55f * abs(to - trayAt)) / (1f + min(1f, abs(speed) / 4f))).toLong(); interpolator = Kit.ease
             addUpdateListener { trayAt = it.animatedValue as Float; showTray() }; start() }
     }
-    private fun showTray() { tray.visibility = if (trayAt <= 0.001f) View.GONE else View.VISIBLE
+    private fun showTray() { tray.visibility = if (trayAt <= 0.001f) View.INVISIBLE else View.VISIBLE
         tray.translationY = (1 - trayAt) * root.height; tray.alpha = min(1f, trayAt * 2.5f); page.alpha = 1 - min(1f, trayAt * 1.5f); page.scaleX = 1 - 0.05f * trayAt; page.scaleY = page.scaleX
         page.visibility = if (trayAt > 0.98f) View.INVISIBLE else View.VISIBLE }
 
@@ -534,6 +534,8 @@ class HomeActivity : Activity() {
             return false
         }
 
+        private fun follow(y: Float) { trayAt = (at0 - (y - y0 + (if (way == 1) slop * 1.8f else -slop * 1.8f)) / (height * 0.7f)).coerceIn(0f, 1f); showTray() }
+
         /** Whether this finger has become a slide of ours. */
         private fun turn(e: MotionEvent): Boolean { if (way != 0) return way < 9
             val dx = e.x - x0; val dy = e.y - y0; if (abs(dy) < slop * 1.8f || abs(dy) < abs(dx) * 1.2f) return false
@@ -549,10 +551,13 @@ class HomeActivity : Activity() {
                 MotionEvent.ACTION_DOWN -> if (trayAt == 0f) postDelayed(long, HomeWidget.HOLD_MS + 60)
                 MotionEvent.ACTION_MOVE -> { if (far(e.x, e.y, x0, y0) > slop * 1.5f) removeCallbacks(long)
                     if (way == 0) turn(e)
-                    if (way == 1 || way == 2) { trayAt = (at0 - (e.y - y0 + (if (way == 1) slop * 1.8f else -slop * 1.8f)) / (height * 0.7f)).coerceIn(0f, 1f); showTray() } }
-                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> { removeCallbacks(long); speed?.computeCurrentVelocity(1000); val v = (speed?.yVelocity ?: 0f) / resources.displayMetrics.density / 1000f
-                    when (way) { 1, 2 -> setTray(if (abs(v) > 0.5f) v < 0 else trayAt > (if (way == 1) 0.22f else 0.78f), speed = v)
-                        3 -> if (e.y - y0 > dp(44)) TaskbarService.instance?.shade() }
+                    if (way == 1 || way == 2) follow(e.y) }
+                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> { removeCallbacks(long); speed?.computeCurrentVelocity(1000); val d = resources.displayMetrics.density
+                    val last = (speed?.yVelocity ?: 0f) / d / 1000f; val whole = (e.y - y0) / d / max(1L, e.eventTime - e.downTime)
+                    // A slide taken away by Android goes back to where it began
+                    val stopped = e.actionMasked == MotionEvent.ACTION_CANCEL
+                    when (way) { 1, 2 -> { if (!stopped) follow(e.y); setTray(if (stopped) way == 2 else HomeRules.opens(trayAt, way == 1, last, whole), speed = last) }
+                        3 -> if (!stopped && e.y - y0 > dp(44)) TaskbarService.instance?.shade() }
                     way = 0 }
             }
             return true

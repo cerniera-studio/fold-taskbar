@@ -67,4 +67,13 @@ class HomeRulesTest {
     @Test fun aHomeThatKeepsFailingStandsAside() {
         assertTrue(!HomeRules.standAside(2)); assertTrue(HomeRules.standAside(3))
     }
+
+    @Test fun aQuickSlideOpensAllAppsEvenWhenItsLastMovesComeLate() {
+        // As measured on the emulator: 650 px in 250 ms at 280 dpi, the last speed read as nought
+        assertTrue(HomeRules.opens(0.1f, true, 0f, -1.48f)); assertTrue(HomeRules.opens(0.1f, true, -0.9f, -0.2f))
+        // Turned back at the end, it stays away; a slow slide goes by how far it came
+        assertTrue(!HomeRules.opens(0.6f, true, 0.8f, -0.6f)); assertTrue(HomeRules.opens(0.3f, true, 0f, -0.2f)); assertTrue(!HomeRules.opens(0.1f, true, 0f, -0.1f))
+        // And down again
+        assertTrue(!HomeRules.opens(0.9f, false, 0f, 1.1f)); assertTrue(HomeRules.opens(0.9f, false, 0f, 0.1f))
+    }
 }
