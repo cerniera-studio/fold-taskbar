@@ -408,7 +408,7 @@ class AppDrawer(
         })
         // The keyboard coming or going is known to the window typed into before anyone else
         panelHost?.setOnApplyWindowInsetsListener { v, i -> if (searching) v.post { edgeByInsets()?.let { keyboard(it) }; look() }; i }
-        adapter?.submit(apps.all())
+        adapter?.submit(shown())
         return true
     }
 
@@ -421,7 +421,9 @@ class AppDrawer(
         key = ""
     }
 
-    fun refreshApps() = adapter?.submit(apps.all())
+    /** Every app but those he has hidden on Atrio (Job 52). */
+    private fun shown(): List<AppEntry> { val hidden = HomeStore.hidden(context); return if (hidden.isEmpty()) apps.all() else apps.all().filter { it.pkg !in hidden } }
+    fun refreshApps() = adapter?.submit(shown())
 
     // ---- Search (Job 9, 27 Dec 2026) ----------------------------------------------------
     //

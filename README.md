@@ -41,6 +41,19 @@ Known limits: a web page's fixed buttons can't be told from the page that scroll
 
 Hold an app and choose it: the app opens in a window that stops 6 dp short of the bar, over the home screen, and the bar stays in full beside it whatever In apps says. The words follow the bar (above, below, beside). One UI has the last word on where a window lands, so the log records what was asked for and what came. Only Android's own bar may reserve screen space (`DisplayPolicy`), so this is the app giving way, not the bar moving beneath it. Rules in `AboveRules.kt`.
 
+## Atrio (2 Jan 2027, a trial, Job 52)
+
+*An entrance hall.* A home screen of our own, in this same app, so there is one bar at home and inside apps. Under **Home screen** in the settings: **Try it** makes it the home app once Android has asked; **Look without switching** only opens it. It isn't offered to Android until one of them is tapped, and Smart Launcher stays installed.
+
+- **The page:** glance on the left of the crease, act on the right; on the cover, glance above and act below. One large place, four small ones and the weather's, each holding a real widget. **Bring in** fills them with Momento, Nodo, Riserva, Dorso, Music and Cielo; hold a widget to put it in the large place, choose any other app's, or take it away. Momento is what changes with the hour.
+- **The bar** is the one you have. The page stops where the bar begins, wherever it stands. The cover, which has no bar, gets a dock with the same pinned apps.
+- **All apps:** slide up, or the four squares. In categories or A to Z, with one search that puts what you open most first. Hold an app to move it, hide it or reach its own shortcuts; or hold and carry it. Hidden apps leave the home, the bar, its grid and search.
+- **Hands:** slide down for the notifications, home to put everything away, hold an empty part of the page for the wallpaper and the way back.
+- **Safe to try:** if it fails to last three times running, it withdraws and Android returns to the home app before it.
+- Everything it remembers stays on the phone (`HomeStore.kt`). Places and categories are in `HomeRules.kt` (`HomeRulesTest`), the walk in `.github/atrio.sh`.
+
+Known limits: Android asks once before a home app may show widgets; cards open with the bar's own motion, not out of the card itself; nothing is carried between apps yet; Recents and the home gesture's animation stay Samsung's.
+
 ## Buio in sala (5 Dec 2026)
 
 When an app plays a video full screen (it has hidden the status bar, fills the screen and its media session is playing), the bar sinks into its line of trim and the trim dims slowly, as the lights go down for the film. Pause the video and it comes back at once. Swipe up where it sits, or touch the trim, and it wakes; untouched for a few seconds while the film plays on, it sinks again. A swipe that brings back Android's own bars lifts it too, until they hide again. A tab dims with it. Hide already keeps the bar out of the picture, so the dark applies to Always, Recede and Trim. It uses the notification access that now playing and Spia use, and can be switched off under Showing the bar.

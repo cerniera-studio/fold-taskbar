@@ -63,6 +63,30 @@
             </intent-filter>
         </activity>
 
+        <!-- Atrio (Job 52, 2 Jan 2027): a home screen, as a trial. Off until he tries it in the settings, so an update
+             never makes Android ask which home app to use -->
+        <activity
+            android:name=".HomeActivity"
+            android:enabled="false"
+            android:exported="true"
+            android:label="@string/atrio"
+            android:launchMode="singleTask"
+            android:clearTaskOnLaunch="true"
+            android:stateNotNeeded="true"
+            android:excludeFromRecents="true"
+            android:resumeWhilePausing="true"
+            android:taskAffinity="com.fergusonconsultancy.foldtaskbar.atrio"
+            android:windowSoftInputMode="adjustResize|stateHidden"
+            android:resizeableActivity="true"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|density|fontScale|keyboard|keyboardHidden|navigation|uiMode|locale|layoutDirection"
+            android:theme="@style/Atrio">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.HOME" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
+
         <!-- Advanced tuning: the bar's show and hide animation, spring, and how it is called and held -->
         <activity
             android:name=".TuningActivity"
