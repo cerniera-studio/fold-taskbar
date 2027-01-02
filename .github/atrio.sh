@@ -5,7 +5,7 @@ set +e
 source .github/emu.sh
 PKG=com.fergusonconsultancy.foldtaskbar; fails=0; mkdir -p shots
 say() { adb shell am broadcast -a $PKG.SHOWCASE -p $PKG --es atrio $1 >/dev/null; }
-stand() { adb logcat -c; say tell; sleep 1; adb logcat -d -s Atrio:I | tr -d '\r' | python3 -c "
+stand() { adb logcat -b main -c; say tell; sleep 1; adb logcat -d -s Atrio:I | tr -d '\r' | python3 -c "
 import sys,re
 t=''
 for l in sys.stdin:
@@ -13,7 +13,7 @@ for l in sys.stdin:
     if m and m.group(1).isdigit(): t+=m.group(2)
 print(t)"; }
 shot() { alive "$1"; adb exec-out screencap -p > "shots/$1.png"; }
-ok() { if [ -n "$2" ]; then echo "::notice::Atrio: $1"; else echo "::error::Atrio: $1: no. $(stand | cut -c1-900)"; fails=$((fails+1)); adb exec-out screencap -p > "shots/x-failed-$fails.png"; fi; }
+ok() { if [ -n "$2" ]; then echo "::notice::Atrio: $1"; else echo "::error::Atrio: $1: no. $(stand | cut -c1-900)"; fails=$((fails+1)); adb exec-out screencap -p > "shots/x-failed-$fails.png"; front; adb logcat -d -b crash | grep -A14 "Process: $PKG" | tail -18; fi; }
 is() { local t o; for t in $(seq 1 ${2:-6}); do o=$(stand); [ "$(echo "$o" | python3 -c "
 import sys,json
 try: s=json.loads(sys.stdin.read())
@@ -64,6 +64,7 @@ adb shell am start -W --activity-clear-top -n $PKG/.MainActivity --es atrio offe
 adb shell cmd role add-role-holder android.app.role.HOME $PKG 0; sleep 2
 ok "Android takes it as the home app" "$(adb shell cmd role get-role-holders android.app.role.HOME | grep $PKG)"
 home 6; ok "the home gesture opens it" "$(is "s['room'][3]>0")"; shot 01-cover-first
+[ $fails -gt 0 ] && { echo "::error::Atrio never opened"; exit 1; }
 adb shell appwidget grantbind --package $PKG --user 0; say bring; sleep 14
 echo "widgets: $(stand | python3 -c "import sys,json; print({k:v['full'] for k,v in json.loads(sys.stdin.read())['slots'].items()})")"
 ok "the family's widgets stand in their places" "$(is "sum(v['full'] for v in s['slots'].values())>=3")"; sleep 3; shot 02-cover
@@ -97,8 +98,7 @@ read X Y <<< "$(at "list(s['icons'].values())[0]")"; adb shell input tap $X $Y; 
 adb shell input swipe 1100 1150 1100 500 250; sleep 2; text "Search apps"; sleep 2; adb shell input text sett; sleep 2; shot 14-search; adb shell input keyevent KEYCODE_ENTER; sleep 3; ok "search opens the first it finds" "$(front | grep -i settings | grep -v $PKG)"; home 3
 size 823x1920 320; adb shell input swipe 400 1300 400 500 250; sleep 2; shot 15-cover-tray; home 2; shot 16-cover-again; check "the cover again"
 
-if adb logcat -d | grep -A 2 "FATAL EXCEPTION" | grep -q "Process: $PKG"; then echo "::error::Atrio: it crashed"; adb logcat -d | grep -A30 "FATAL EXCEPTION" | head -45; fails=$((fails+1)); fi
-adb logcat -d -b crash | grep -A30 "Process: $PKG" | head -50
+if adb logcat -d -b crash | grep -q "Process: $PKG"; then echo "::error::Atrio: it crashed. $(adb logcat -d -b crash | grep -A8 "Process: $PKG" | head -10 | cut -c1-160)"; adb logcat -d -b crash | head -60; fails=$((fails+1)); fi
 # If it keeps failing it stands aside, and the phone still has a home
 for i in 1 2 3; do adb shell am crash $PKG; sleep 4; home 2; done; sleep 3; home 4; front
 ok "failing three times running, it stands aside for the home app there was" "$(front | grep -v $PKG | grep -iE 'launcher|resolver|home')"; shot 17-stood-aside

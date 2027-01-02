@@ -106,7 +106,7 @@ class HomeActivity : Activity() {
         val colors = c ?: runCatching { WallpaperManager.getInstance(this).getWallpaperColors(WallpaperManager.FLAG_SYSTEM) }.getOrNull()
         val pale = (colors?.colorHints ?: 0) and WallpaperColors.HINT_SUPPORTS_DARK_TEXT != 0
         ink = if (pale) 0xFF1D1B19.toInt() else Kit.Fixed.IVORY
-        window.insetsController?.setSystemBarsAppearance(if (pale) BARS else 0, BARS)
+        window.decorView.windowInsetsController?.setSystemBarsAppearance(if (pale) BARS else 0, BARS)
     }
 
     private fun load() { Thread {
