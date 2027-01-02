@@ -49,7 +49,18 @@ for i in range(len(b)):
         p,q=b[i][1],b[j][1]
         if p[0]<q[2] and q[0]<p[2] and p[1]<q[3] and q[1]<p[3]: bad.append(b[i][0]+' over '+b[j][0])
 print('; '.join(bad) if bad else 'whole' if len(s['icons'])>=4 else 'only %d icons'%len(s['icons']))" 2>&1 | tail -1; }
-check() { local w; for t in 1 2 3 4 5; do w=$(whole); [ "$w" = whole ] && break; sleep 2; done; [ "$w" = whole ] || echo "  $1: $w"; ok "$1: everything in its place" "$([ "$w" = whole ] && echo yes)"; }
+# Each widget is drawn as large as its place, give or take 4 px: none shrunk in it, none blank
+full() { stand | python3 -c "
+import sys,json
+s=json.loads(sys.stdin.read()); bad=[]
+for k,v in s['slots'].items():
+    if not v['full']: continue
+    w,h=v['at'][2]-v['at'][0],v['at'][3]-v['at'][1]; a,b=v['drawn']
+    if a<w-4 or b<h-4: bad.append('%s %dx%d in %dx%d'%(k,a,b,w,h))
+print('; '.join(bad) or 'full')" 2>&1 | tail -1; }
+filled() { local w; for t in 1 2 3 4 5 6; do w=$(full); [ "$w" = full ] && break; sleep 2; done; [ "$w" = full ] && { ok "$1: every widget fills its place" yes; return; }
+  echo "::error::Atrio: $1: $w"; fails=$((fails+1)); adb shell dumpsys appwidget | tr -d '\r' | grep -iE "foldtaskbar|options|sizes|MomentoWidget" | head -40; adb logcat -d | grep -iE "AppWidget|Cerniera|foldwidgets" | grep -E " [EW] |Momento|refused|Bitmap" | tail -30; }
+check() { local w; for t in 1 2 3 4 5; do w=$(whole); [ "$w" = whole ] && break; sleep 2; done; [ "$w" = whole ] || echo "  $1: $w"; ok "$1: everything in its place" "$([ "$w" = whole ] && echo yes)"; filled "$1"; }
 
 adb wait-for-device; adb install -r app.apk >/dev/null
 for a in family/*.apk; do [ -f "$a" ] && { adb install -r -g "$a" >/dev/null 2>&1 && echo "installed $a" || echo "::warning::Atrio: $a would not install"; }; done

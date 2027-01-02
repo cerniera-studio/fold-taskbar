@@ -358,7 +358,8 @@ class HomeActivity : Activity() {
     private val told = HashMap<Int, SizeF>()
     private fun measureWidget(s: Slot) { val w = places[s]?.widget ?: return; val z = sizeOf(s) ?: return
         if (told[w.appWidgetId] == z) return
-        runCatching { w.updateAppWidgetSize(Bundle(), listOf(z)) }.onSuccess { told[w.appWidgetId] = z } }
+        // Straight to Android, not through the view, which would take off a margin the places here don't have
+        runCatching { widgets.updateAppWidgetOptions(w.appWidgetId, options(s)) }.onSuccess { told[w.appWidgetId] = z } }
 
     private fun options(s: Slot) = Bundle().apply { val z = sizeOf(s) ?: return@apply
         putParcelableArrayList(AppWidgetManager.OPTION_APPWIDGET_SIZES, arrayListOf(z))
@@ -560,9 +561,16 @@ class HomeActivity : Activity() {
 
     // ---- Tests, debug builds only ---------------------------------------------------------------------
 
+    /** The largest picture in a place, in pixels: [width, height] as it is shown. */
+    private fun drawn(p: Place): String { var w = 0; var h = 0
+        fun see(v: View) { if (v.visibility != View.VISIBLE) return
+            if (v is ImageView && v.drawable != null && v.width > 0) { val k = min(v.width / max(1f, v.drawable.intrinsicWidth.toFloat()), v.height / max(1f, v.drawable.intrinsicHeight.toFloat())); val a = (v.drawable.intrinsicWidth * k).toInt(); val b = (v.drawable.intrinsicHeight * k).toInt(); if (a * b > w * h) { w = a; h = b } }
+            if (v is android.view.ViewGroup) for (i in 0 until v.childCount) see(v.getChildAt(i)) }
+        p.widget?.let { see(it) }; return "[$w,$h]" }
+
     /** Where everything stands, for the emulator's walk to read and check. */
     private fun tell() { fun box(v: View): String { val l = IntArray(2); v.getLocationOnScreen(l); return "[${l[0]},${l[1]},${l[0] + v.width},${l[1] + v.height}]" }
-        val j = "{\"room\":[${room.left},${room.top},${room.right},${room.bottom}],\"clock\":${box(clock)},\"slots\":{${places.filter { it.value.visibility == View.VISIBLE }.map { "\"${it.key}\":{\"at\":${box(it.value)},\"full\":${it.value.widget != null}}" }.joinToString(",")}}," +
+        val j = "{\"room\":[${room.left},${room.top},${room.right},${room.bottom}],\"clock\":${box(clock)},\"slots\":{${places.filter { it.value.visibility == View.VISIBLE }.map { "\"${it.key}\":{\"at\":${box(it.value)},\"full\":${it.value.widget != null},\"drawn\":${drawn(it.value)}}" }.joinToString(",")}}," +
             "\"icons\":{${(0 until grid.childCount).joinToString(",") { "\"${(grid.getChildAt(it) as AppIcon).app.pkg}\":${box(grid.getChildAt(it))}" }}},\"dock\":${if (dock.visibility == View.VISIBLE) box(dock) else "null"},\"tray\":$trayOpen," +
             "\"panels\":[${tray.names().joinToString(",") { "\"$it\"" }}],\"hidden\":[${HomeStore.hidden(this).joinToString(",") { "\"$it\"" }}],\"menu\":${menus.childCount}}"
         j.chunked(3000).forEachIndexed { n, part -> android.util.Log.i("Atrio", "$n $part") }; android.util.Log.i("Atrio", "end") }
