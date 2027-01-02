@@ -83,7 +83,7 @@ home 6; ok "the home gesture opens it" "$(is "s['room'][3]>0")"; shot 01-cover-f
 adb shell appwidget grantbind --package $PKG --user 0; adb logcat -G 16M; say bring; sleep 14
 echo "widgets: $(stand | python3 -c "import sys,json; print({k:v['full'] for k,v in json.loads(sys.stdin.read())['slots'].items()})")"
 ok "the family's widgets stand in their places" "$(is "sum(v['full'] for v in s['slots'].values())>=3")"; sleep 3; shot 02-cover
-check "cover"; [ $fails -gt 0 ] && { late; exit 1; }; ok "the cover has its own dock" "$(is "s['dock']")"
+check "cover"; [ $fails -gt 0 ] && late; ok "the cover has its own dock" "$(is "s['dock']")"
 
 # The main screen, with the bar
 size 1503x1568 280; sleep 8; shot 03-main; check "main screen"; ok "the bar's own place, no second dock" "$(is "not s['dock'] and s['room'][3]<1568-90")"

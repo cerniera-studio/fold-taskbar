@@ -45,6 +45,8 @@ class AppIcon(context: Context, val app: AppEntry, icon: Drawable?, sizeDp: Int,
         icon?.setBounds(0, 0, size, size)
         setCompoundDrawables(null, icon, null, null)
         if (named) { text = app.label; compoundDrawablePadding = context.dp(6) }
+        // No empty line kept beneath a picture without a name, which set it above the middle of its dock
+        else height = size
         isClickable = true; isFocusable = true
         includeFontPadding = false
     }
