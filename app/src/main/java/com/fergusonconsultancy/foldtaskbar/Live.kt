@@ -48,6 +48,7 @@ class MediaListener : NotificationListenerService() {
     fun relight() {
         val shown = runCatching { activeNotifications }.getOrNull()
         Spia.recompute(this, shown)
+        Dots.see(shown)
         // Isola (1 Jan 2027): a call or directions under way, for the cover screen
         runCatching { IsolaNews.recompute(this, shown) }.onFailure { EventLog.add(this, "Isola: recovered from ${it.javaClass.simpleName} while reading a notification") }
     }

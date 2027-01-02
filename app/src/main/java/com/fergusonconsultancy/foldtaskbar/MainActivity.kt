@@ -65,6 +65,36 @@ class MainActivity : Activity() {
     private lateinit var cucituraRow: Row
     private lateinit var isolaRow: Row
     private lateinit var versionText: TextView
+    private lateinit var homeRow: Row
+    private lateinit var homeEnd: TextView
+    private lateinit var backRow: Row
+
+    /** Offered to Android only now, and then Android asks him. It looks up its home apps a moment after one is added. */
+    private fun tryAtrio() {
+        if (HomeStore.isHome(this)) { startActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); return }
+        HomeStore.starting(this, 0); HomeStore.offer(this, true); EventLog.add(this, "Atrio offered to Android as a home app")
+        screen.root.postDelayed({
+            val roles = getSystemService(android.app.role.RoleManager::class.java)
+            runCatching { startActivityForResult(roles.createRequestRoleIntent(android.app.role.RoleManager.ROLE_HOME), HOME_REQUEST) }
+                .onFailure { runCatching { startActivity(Intent(Settings.ACTION_HOME_SETTINGS)) } }
+        }, 600)
+    }
+    private fun lookAtAtrio() {
+        HomeStore.starting(this, 0); HomeStore.offer(this, true)
+        screen.root.postDelayed({ runCatching { startActivity(Intent(this, HomeActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } }, 400)
+    }
+    private fun paintHome() { if (!::homeRow.isInitialized) return
+        val on = HomeStore.isHome(this)
+        homeRow.subView.text = if (on) "It is your home screen now. Hold any empty part of it for its own menu"
+            else "A home screen made of the family: your widgets with one large place, your icons, all apps in categories, and this bar beneath. Android asks before it changes anything, and Smart Launcher stays installed"
+        homeRow.subView.visibility = View.VISIBLE
+        homeEnd.text = if (on) "Go to it  ›" else "Try it  ›"; backRow.visibility = if (on) View.VISIBLE else View.GONE
+    }
+    @Deprecated("Deprecated in Java") override fun onActivityResult(request: Int, result: Int, data: Intent?) {
+        super.onActivityResult(request, result, data)
+        if (request == HOME_REQUEST) { paintHome(); EventLog.add(this, "Atrio as the home app: ${if (HomeStore.isHome(this)) "yes" else "not chosen"}"); TaskbarService.instance?.homeMoved()
+            if (HomeStore.isHome(this)) startActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+    }
 
     /** Tests: show Dittico's leaf over whatever was in front (the emulator cannot fold). */
     private fun previewDittico(i: Intent?): Boolean {
@@ -97,6 +127,8 @@ class MainActivity : Activity() {
             intent?.getStringExtra("presence")?.let { n -> Presence.entries.find { it.name == n }?.let { Prefs.setPresence(this, it) } }
             intent?.getStringExtra("pairs")?.let { v -> Prefs.pairs(this).forEach { Prefs.removePair(this, it.first, it.second) }
                 v.split(',').map { it.split('|') }.filter { it.size == 2 }.forEach { Prefs.addPair(this, it[0], it[1]) } }
+            // Atrio (Job 52): offered to Android without the asking, which the emulator's shell then answers itself
+            if (intent?.getStringExtra("atrio") == "offer") { HomeStore.starting(this, 0); HomeStore.offer(this, true) }
             intent?.getStringExtra("pinned")?.let { Prefs.setPinnedForTest(this, it.split(',').filter { p -> p.isNotBlank() }) }
         }
         window.statusBarColor = Kit.GROUND
@@ -161,6 +193,19 @@ class MainActivity : Activity() {
             Triple(name, detail, motionSwatch(m))
         }, motions.indexOf(Prefs.motion(this))) { Prefs.setMotion(this, motions[it]); refresh() })
 
+
+        // ---- Atrio (Job 52, 2 Jan 2027): the home screen, a trial. Android itself asks before any app becomes the home
+        screen.section("Home screen", Tier.APP)
+        homeEnd = endValue("", Kit.CHAMPAGNE)
+        homeRow = Row(this, "Atrio, a trial", "", homeEnd) { tryAtrio() }
+        backRow = Row(this, "Go back to your usual home screen", "Opens Android's list of home apps. Choose Smart Launcher there and everything is as it was", endValue("Open  ›", Kit.CHAMPAGNE)) {
+            runCatching { startActivity(Intent(Settings.ACTION_HOME_SETTINGS)) }
+        }
+        screen.add(Card(this).apply {
+            row(homeRow)
+            row(Row(this@MainActivity, "Look without switching", "Opens Atrio once. Your home gesture still goes to the home app you have", endValue("Look  ›", Kit.CHAMPAGNE)) { lookAtAtrio() })
+            row(backRow)
+        })
 
         // ---- How the bar rests. One choice for apps, the same words as the bar's own menu
         // (1 Nov 2026), then the home screen's exception beneath it
@@ -503,6 +548,7 @@ class MainActivity : Activity() {
     }
 
     private fun refresh() {
+        paintHome()
         val enabled = serviceEnabled()
         when {
             enabled && TaskbarService.running -> screen.status.set("On", Kit.GOOD)
@@ -784,6 +830,7 @@ class MainActivity : Activity() {
 
     companion object {
         const val CALENDAR_REQUEST = 41
+        const val HOME_REQUEST = 52
         val DOCTRINE_NOTES = listOf(
             "One surface" to "The bar is one surface. Lift an app out and its neighbours are drawn towards the gap, nearest most, while the glass swells where it left, then springs back. A tap still ripples outwards. Membrana switching treats the arriving app as a skin whose edges bow against their own speed.",
             "While you drag" to "While an app is carried out of the bar, everything else on the bar steps back. Drag fast and the drop guide sheds its outline, crease line and words, leaving the app and the place it will land. Fling the grid and its labels fall away, returning as it slows.",
@@ -825,6 +872,7 @@ class MainActivity : Activity() {
             "Moving the bar" to "Hold the grid button or the grip and slide. Let go near an edge and it docks, upright on the sides. Near the crease it centres on it. Throw it mostly off the screen to collapse it to a tab.",
             "Undo" to "Unpin an app, or take a recent app or a pair off the bar, and a small plaque beside the bar offers Undo for a few seconds. Tap it and it goes back exactly where it was.",
             "Finding an app" to "Tap the grid button, then Search apps. The first letters of any word will do, or initials, and a slip of the finger is forgiven. Enter opens the first one.",
+            "Atrio, the home screen" to "A trial, under Home screen below. Slide up for all apps and down for your notifications. Hold an app to hide it, move it to another category or reach its shortcuts, or hold and carry it where you want it. Hold a widget to put it in the large place or choose another. Hold an empty part of the page for the wallpaper and the way back to your usual home.",
             "Split screen and pop-ups" to "Press an app and slide it out of the bar for a split screen, or to the centre for a pop-up. In the grid, hold, then slide.",
             "Above the bar" to "Hold an app and choose Open above the bar: it opens in a window that stops just short of the bar, so nothing sits under it, and the bar stays in full while you are there. With the bar at the top or a side, the menu says below or beside. Some apps may refuse and fill the screen as usual.",
             "Only in this app" to "Move the bar, collapse it or change In apps while an app is in front, and a small plaque beside the bar offers Only in that app for a few seconds. Tap it and that place and choice are kept for that app: the bar goes back there each time it comes forward, and everywhere else it is where it usually is. Changes made in that app afterwards stay its own. Hold the grid button for Only in this app at any time, or Back to usual place. The home screen always has the usual place.",

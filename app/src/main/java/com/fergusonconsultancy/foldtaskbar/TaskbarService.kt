@@ -109,9 +109,12 @@ class TaskbarService : AccessibilityService(), CapsuleActions, DragListener, Gri
     @Volatile private var homes: Set<String> = emptySet()
     private var lastHideWhy: String? = null
     private var hubFront: String? = null
+    private var hubWas = false
 
     /** On the home screen with the hub rule on: the bar is in full, and nothing sends it away. */
-    private fun hubInFull() = Prefs.homeInFull(this) && onScreen.firstOrNull() in homes
+    private fun hubInFull() = Prefs.homeInFull(this) && atHome(onScreen.firstOrNull())
+    /** Whether [pkg], in front, is a home screen. Atrio (Job 52) lives in this same app, as its settings do: only Atrio itself counts. */
+    private fun atHome(pkg: String?) = pkg in homes || (pkg == packageName && HomeActivity.inFront)
     /** Where nothing lies beneath the bar, it has no reason to step back: at home, and by an app opened clear of it (Job 29). */
     private fun inFull() = hubInFull() || besideApp()
     private var noRecents: Set<String> = emptySet()
@@ -210,14 +213,13 @@ class TaskbarService : AccessibilityService(), CapsuleActions, DragListener, Gri
         liveCheck()
         Spia.watch(spiaChanged)
         IsolaNews.watch(isolaChanged)
-        meter = Meter(this, { Meter.using(onScreen, noRecents - Meter.SETTINGS, locked()) }) { isMainScreen() }
+        meter = Meter(this, { Meter.using(onScreen, noRecents - Meter.SETTINGS + (if (HomeActivity.inFront) setOf(packageName) else emptySet()), locked()) }) { isMainScreen() }
         meter.start()
         drawer = AppDrawer(this, wm, apps, onOpenApp = { pkg, v -> fromGrid(pkg, v) }, onHoldApp = { pkg, v -> openMenu(pkg, v) }, drag = this, look = ::scheduleScan)
         // The bar now stays on the home screen too; only system surfaces such as the
         // notification shade push it aside.
         hidePackages = setOf("com.android.systemui")
-        homes = linkedSetOf<String>().apply { apps.homePackage()?.let(::add); addAll(homePackages()) }
-        noRecents = homes + hidePackages
+        readHomes()
         fluidoCheck()
         Prefs.of(this).registerOnSharedPreferenceChangeListener(this)
         Stallo.offer = { pkg -> main.removeCallbacks(showOffer); offerPkg = pkg; main.postDelayed(showOffer, OFFER_AFTER_MS) }
@@ -636,6 +638,25 @@ class TaskbarService : AccessibilityService(), CapsuleActions, DragListener, Gri
         }
     }
 
+    /** The phone's home apps, read again when Atrio is first offered. This app's own name is never among them: see [atHome]. */
+    private fun readHomes() {
+        homes = linkedSetOf<String>().apply { apps.homePackage()?.let(::add); addAll(homePackages()); remove(packageName); remove("android") }
+        noRecents = homes + hidePackages
+    }
+
+    // ---- Atrio, the home screen (Job 52) ------------------------------------------------------
+    internal val homeApps get() = apps
+
+    /** What of the screen the home may use: all that is clear of the bar. Null while the bar is away, when it may use all. */
+    internal fun homeRoom(): Rect? = if (!::wm.isInitialized || !barOn || Prefs.collapsed(this) != null || !isMainScreen()) null else
+        aboveSeat()?.box?.let { Rect(it.l, it.t, it.r, it.b) }
+    /** Atrio has come forward, or wants the bar looked at again. */
+    internal fun homeMoved() { main.post { readHomes(); scheduleScan() } }
+    /** An app was hidden or shown again there: the grid and the recents follow. */
+    internal fun homeHid() { main.post { drawer.refreshApps(); layoutKey = ""; apply() } }
+    internal fun openFromHome(pkg: String, view: View?): Boolean { if (!barOn) return false; launch(pkg, view); return true }
+    internal fun shade() { performGlobalAction(GLOBAL_ACTION_NOTIFICATIONS) }
+
     private fun homePackages(): Set<String> =
         packageManager.queryIntentActivities(
             Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME), PackageManager.MATCH_ALL
@@ -804,6 +825,7 @@ class TaskbarService : AccessibilityService(), CapsuleActions, DragListener, Gri
         if (!::wm.isInitialized) return
         followFront()
         onScreen.firstOrNull()?.let { senso?.front(it); nodoCues.front(it) }
+        HomeActivity.up?.takeIf { it.front }?.arrange()
         if (::meter.isInitialized) meter.follow()
         statusPx = statusInset()
         recordRecents()
@@ -846,8 +868,8 @@ class TaskbarService : AccessibilityService(), CapsuleActions, DragListener, Gri
         // The hub: arriving home, the bar is there in full, whatever it was doing in the app
         val front = onScreen.firstOrNull()
         if (front != hubFront) {
-            val wasHub = hubFront in homes
-            hubFront = front
+            val wasHub = hubWas
+            hubFront = front; hubWas = atHome(front)
             if (hubInFull()) {
                 if (receded) returnFromRecede(gentle = true)
                 capsules.forEach { if (it.resting) it.setResting(false) }
@@ -969,6 +991,7 @@ class TaskbarService : AccessibilityService(), CapsuleActions, DragListener, Gri
     }
     private val showcaseReceiver = object : android.content.BroadcastReceiver() {
         override fun onReceive(c: android.content.Context?, i: Intent?) {
+            when (i?.getStringExtra("atrio")) { "tell" -> { HomeActivity.up?.tellForTest() ?: android.util.Log.i("Atrio", "none"); return }; "bring" -> { HomeActivity.up?.bringForTest(); return } }
             main.post {
                 when (i?.getStringExtra("drawer")) {
                     "open" -> if (!drawer.isOpen) { closeMenu(); attachDrawer(); readDrawerBackdrop(); drawer.open(null) }
@@ -1000,7 +1023,7 @@ class TaskbarService : AccessibilityService(), CapsuleActions, DragListener, Gri
         val pkg = onScreen.firstOrNull() ?: return
         runCatching {
             sendBroadcast(Intent("com.cerniera.FRONT_APP").setPackage("com.fergusonconsultancy.foldmotion")
-                .putExtra("package", pkg).putExtra("home", pkg in homes))
+                .putExtra("package", pkg).putExtra("home", atHome(pkg)))
         }
     }
 
@@ -1133,7 +1156,7 @@ class TaskbarService : AccessibilityService(), CapsuleActions, DragListener, Gri
     /** Whether the bar should carry the time and battery now, with the status bar's absence held to [STATUS_HOLD_MS]. */
     private fun wantStatus(): Boolean {
         val hidden = Prefs.fullScreenStatus(this) && statusReadable && !statusVisible && !hubInFull() &&
-            onScreen.firstOrNull() !in homes
+            !atHome(onScreen.firstOrNull())
         val now = SystemClock.uptimeMillis()
         main.removeCallbacks(statusRecheck)
         val want = when {
@@ -1171,7 +1194,7 @@ class TaskbarService : AccessibilityService(), CapsuleActions, DragListener, Gri
     private fun filmPlaying(): Boolean {
         if (!::nowPlaying.isInitialized) return false
         val front = onScreen.firstOrNull() ?: return false
-        if (front in homes || hubInFull()) return false
+        if (atHome(front) || hubInFull()) return false
         // The status bar is what says full screen; a split or a pop-up never hides it
         if (!statusReadable || statusVisible) return false
         val b = onScreenBounds[front] ?: return false
@@ -1250,7 +1273,7 @@ class TaskbarService : AccessibilityService(), CapsuleActions, DragListener, Gri
             isola = s
         }
         val front = onScreen.firstOrNull()
-        isle.look(ok = !systemInFront && front != null, front = front, fullScreen = statusReadable && !statusVisible && front !in homes)
+        isle.look(ok = !systemInFront && front != null, front = front, fullScreen = statusReadable && !statusVisible && !atHome(front))
     }
     private val isolaSoon = Runnable { main.removeCallbacks(applyNow); main.post(applyNow) }
 
@@ -2212,7 +2235,7 @@ class TaskbarService : AccessibilityService(), CapsuleActions, DragListener, Gri
 
     private fun cortesiaApplies(): Boolean {
         val front = onScreen.firstOrNull() ?: return false
-        return Prefs.cortesia(this) && !Prefs.autoHide(this) && Prefs.collapsed(this) == null && front !in homes &&
+        return Prefs.cortesia(this) && !Prefs.autoHide(this) && Prefs.collapsed(this) == null && !atHome(front) &&
             front !in hidePackages && !besideApp() && unsure < UNSURE_MOST && isMainScreen() && !locked()
     }
 
@@ -3008,13 +3031,14 @@ class TaskbarService : AccessibilityService(), CapsuleActions, DragListener, Gri
     private var letGo: String? = null
 
     private fun recordRecents() {
-        val eligible = { p: String -> p !in noRecents && p != packageName && p !in Prefs.pinned(this) && apps.isLaunchable(p) }
+        val hidden = HomeStore.hidden(this)
+        val eligible = { p: String -> p !in noRecents && p != packageName && p !in hidden && p !in Prefs.pinned(this) && apps.isLaunchable(p) }
         val front = onScreen.firstOrNull() ?: return
         // Taken off the recents while in front (Job 30): it stays off until he has been elsewhere. Noted afresh at
         // every look, it used to be back before the menu had closed
         if (front == letGo) return
         letGo = null
-        if (front in noRecents || front == packageName || !apps.isLaunchable(front)) return
+        if (front in noRecents || front == packageName || front in hidden || !apps.isLaunchable(front)) return
         Prefs.pushRecent(this, front)
         if (front !in Prefs.pinned(this)) Prefs.trayAdd(this, front, Prefs.recentCount(this), eligible)
     }
@@ -3303,6 +3327,8 @@ class TaskbarService : AccessibilityService(), CapsuleActions, DragListener, Gri
 
     override fun onAllApps(view: View) {
         closeMenu()
+        // On Atrio the four squares open its own page of all apps (Job 52)
+        HomeActivity.up?.takeIf { it.front && !drawer.isOpen && pairingFirst == null }?.let { it.toggleTray(); onBarTouched(); return }
         pairingFirst = null
         if (drawer.isOpen) drawer.close() else { attachDrawer(); readDrawerBackdrop(); drawer.open(view as? GlyphView) }
         onBarTouched()
@@ -3892,7 +3918,7 @@ class TaskbarService : AccessibilityService(), CapsuleActions, DragListener, Gri
         val seat = aboveSeat()
         if (seat == null) { hint("Move the bar nearer an edge first, to make room for $label", null); return }
         // Home first: what shows beneath the bar is then the home screen, not a strip of the last app
-        val fromHome = onScreen.firstOrNull() in homes
+        val fromHome = atHome(onScreen.firstOrNull())
         if (!fromHome) performGlobalAction(GLOBAL_ACTION_HOME)
         main.postDelayed({
             abovePkg = pkg; markUsed()
@@ -4023,6 +4049,7 @@ class TaskbarService : AccessibilityService(), CapsuleActions, DragListener, Gri
             val summary = apps.iconSummary()
             main.post {
                 drawer.refreshApps()
+                HomeActivity.up?.packagesChanged()
                 if (summary != lastIconSummary) {
                     // A pack arrived or left: redraw the bar with the new icons
                     if (lastIconSummary != null) { layoutKey = ""; main.removeCallbacks(applyNow); main.post(applyNow) }
