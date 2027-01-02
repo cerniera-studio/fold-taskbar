@@ -142,7 +142,7 @@ class HomeActivity : Activity() {
         for (s in Slot.entries) { val p = Place(this, s) { if (s == Slot.BIG && places.values.all { it.widget == null }) bringIn() else pick(s) }; places[s] = p; page.addView(p) }
         grid = Cells(this, 4, 3); page.addView(grid)
         dock = Dock(this) { toggleTray() }; page.addView(dock)
-        tray = HomeTray(this).apply { visibility = View.GONE }
+        tray = HomeTray(this).apply { visibility = View.INVISIBLE }
         menus = FrameLayout(this).apply { visibility = View.GONE; setOnClickListener { closeMenu() }; importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO }
         ghost = ImageView(this).apply { visibility = View.GONE; elevation = dp(20).toFloat() }
         plaque = Plaque(this)
@@ -578,6 +578,11 @@ class HomeActivity : Activity() {
         val j = "{\"room\":[${room.left},${room.top},${room.right},${room.bottom}],\"clock\":${box(clock)},\"slots\":{${places.filter { it.value.visibility == View.VISIBLE }.map { "\"${it.key}\":{\"at\":${box(it.value)},\"full\":${it.value.widget != null},\"drawn\":${drawn(it.value)}}" }.joinToString(",")}}," +
             "\"icons\":{${(0 until grid.childCount).joinToString(",") { "\"${(grid.getChildAt(it) as AppIcon).app.pkg}\":${box(grid.getChildAt(it))}" }}},\"dock\":${if (dock.visibility == View.VISIBLE) box(dock) else "null"},\"tray\":$trayOpen," +
             "\"panels\":[${tray.names().joinToString(",") { "\"$it\"" }}],\"hidden\":[${HomeStore.hidden(this).joinToString(",") { "\"$it\"" }}],\"menu\":${menus.childCount}}"
+        // A widget that shows nothing is described, so its log says what Android was given
+        places.filter { it.value.visibility == View.VISIBLE && it.value.widget != null && drawn(it.value) == "[0,0]" }.forEach { (k, p) ->
+            fun tree(v: View, n: Int) { android.util.Log.i("AtrioBlank", "$k ${"  ".repeat(n)}${v.javaClass.simpleName} ${v.width}x${v.height} vis=${v.visibility} a=${v.alpha}" + if (v is ImageView) " d=${v.drawable?.let { d -> "${d.intrinsicWidth}x${d.intrinsicHeight}" }}" else if (v is android.widget.TextView) " '${v.text}'" else "")
+                if (v is android.view.ViewGroup) for (i in 0 until v.childCount) if (v.getChildAt(i).let { it !is FrameLayout || it.childCount > 0 }) tree(v.getChildAt(i), n + 1) }
+            tree(p.widget!!, 0) }
         j.chunked(3000).forEachIndexed { n, part -> android.util.Log.i("Atrio", "$n $part") }; android.util.Log.i("Atrio", "end") }
     fun tellForTest() { if (ready) tell() }
     fun bringForTest() { if (ready) bringIn() }

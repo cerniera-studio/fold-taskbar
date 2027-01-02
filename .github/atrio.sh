@@ -58,10 +58,10 @@ for k,v in s['slots'].items():
     w,h=v['at'][2]-v['at'][0],v['at'][3]-v['at'][1]; a,b=v['drawn']
     if a<w-4 or b<h-4: bad.append('%s %dx%d in %dx%d'%(k,a,b,w,h))
 print('; '.join(bad) or 'full')" 2>&1 | tail -1; }
-filled() { local w t0=$SECONDS; while :; do w=$(full); [ "$w" = full ] && break; [ $((SECONDS-t0)) -gt 90 ] && break; sleep 2; done
+filled() { local w t0=$SECONDS; while :; do w=$(full); [ "$w" = full ] && break; [ $((SECONDS-t0)) -gt 24 ] && break; sleep 2; done
   [ "$w" = full ] && { ok "$1: every widget fills its place, after $((SECONDS-t0)) s" yes; return; }
   echo "::error::Atrio: $1: $w"; fails=$((fails+1)); }
-late() { echo "== Fold Widgets' own log"; adb logcat -d -v time --uid $(adb shell pm list packages -U com.fergusonconsultancy.foldwidgets | tr -d '\r' | sed 's/.*uid://') | tail -150; echo "== broadcasts"; adb shell dumpsys activity broadcasts | tr -d '\r' | grep -iE "foldwidgets" -B2 -A6 | head -80; }
+late() { echo "== what it holds"; say tell; sleep 2; adb logcat -d -v time -s AtrioBlank | tail -30; echo "== Fold Widgets' own log"; adb logcat -d -v time --pid $(adb shell pidof com.fergusonconsultancy.foldwidgets | tr -d '\r') | tail -120; echo "== Android's"; adb shell dumpsys appwidget | tr -d '\r' | grep -A12 "MomentoWidget" | tail -30; adb logcat -d -v time | grep -iE "RemoteViews|AppWidgetHost|AppWidgetManager" | tail -40; echo "== end"; }
 check() { local w; for t in 1 2 3 4 5; do w=$(whole); [ "$w" = whole ] && break; sleep 2; done; [ "$w" = whole ] || echo "  $1: $w"; ok "$1: everything in its place" "$([ "$w" = whole ] && echo yes)"; filled "$1"; }
 
 adb wait-for-device; adb install -r app.apk >/dev/null
@@ -79,7 +79,7 @@ adb shell cmd role add-role-holder android.app.role.HOME $PKG 0; sleep 2
 ok "Android takes it as the home app" "$(adb shell cmd role get-role-holders android.app.role.HOME | grep $PKG)"
 home 6; ok "the home gesture opens it" "$(is "s['room'][3]>0")"; shot 01-cover-first
 [ $fails -gt 0 ] && { echo "::error::Atrio never opened"; exit 1; }
-adb shell appwidget grantbind --package $PKG --user 0; say bring; sleep 14
+adb shell appwidget grantbind --package $PKG --user 0; adb logcat -G 16M; say bring; sleep 14
 echo "widgets: $(stand | python3 -c "import sys,json; print({k:v['full'] for k,v in json.loads(sys.stdin.read())['slots'].items()})")"
 ok "the family's widgets stand in their places" "$(is "sum(v['full'] for v in s['slots'].values())>=3")"; sleep 3; shot 02-cover
 check "cover"; late; ok "the cover has its own dock" "$(is "s['dock']")"
