@@ -133,6 +133,8 @@ class HomeTray(private val home: HomeActivity) : LinearLayout(home) {
     fun atTop() = scroll.scrollY == 0
     val typing get() = field.edit.isFocused
     /** Tests: where the panels stand. */
+    val search: View get() = field.edit
+    val asking get() = query
     fun names() = panels.map { it.category }
 }
 

@@ -230,13 +230,18 @@ class Dock(context: Context, private val onAll: () -> Unit) : FrameLayout(contex
 class Plaque(context: Context) : LinearLayout(context) {
     private val said = TextView(context).apply { typeface = Kit.sans(context, 450); textSize = 15f; setTextColor(Kit.Fixed.IVORY); maxLines = 2 }
     private val undo = TextView(context).apply { text = "Undo"; typeface = Kit.sans(context, 600); textSize = 15f; setTextColor(Kit.Fixed.CHAMPAGNE); gravity = Gravity.CENTER; minWidth = context.dp(64); minHeight = context.dp(48) }
+    /** The way back, while it is offered. */
+    val offered: View? get() = undo.takeIf { visibility == VISIBLE && it.visibility == VISIBLE }
     private val go = Runnable { animate().alpha(0f).setDuration(Kit.QUICK).withEndAction { visibility = GONE }.start() }
     init { gravity = Gravity.CENTER_VERTICAL; background = glass(context, 26f); setPadding(context.dp(18), 0, context.dp(6), 0); minimumHeight = context.dp(52); visibility = GONE
         addView(said, LayoutParams(-2, -2)); addView(undo) }
     fun say(words: String, back: (() -> Unit)? = null) {
         said.text = words; undo.visibility = if (back == null) GONE else VISIBLE; setPadding(context.dp(18), 0, context.dp(if (back == null) 18 else 6), 0)
         undo.setOnClickListener { it.tick(); removeCallbacks(go); go.run(); back?.invoke() }
-        animate().cancel(); alpha = 1f; visibility = VISIBLE; removeCallbacks(go); postDelayed(go, if (back == null) 3200 else 6000)
+        animate().cancel(); alpha = 1f; visibility = VISIBLE; removeCallbacks(go); postDelayed(go,
+            // As long as he has asked Android to give him for reading and for acting
+            context.getSystemService(android.view.accessibility.AccessibilityManager::class.java).getRecommendedTimeoutMillis(if (back == null) 3200 else 7000,
+                android.view.accessibility.AccessibilityManager.FLAG_CONTENT_TEXT or if (back == null) 0 else android.view.accessibility.AccessibilityManager.FLAG_CONTENT_CONTROLS).toLong())
         announceForAccessibility(words)
     }
 }

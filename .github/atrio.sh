@@ -24,6 +24,8 @@ at() { stand | python3 -c "
 import sys,json
 s=json.loads(sys.stdin.read()); b=$1
 print((b[0]+b[2])//2,(b[1]+b[3])//2)" 2>/dev/null; }
+# By position, as a finger does. Reading the whole screen (text, below) restarts the bar's service and takes seconds
+press() { local X Y; read X Y <<< "$(at "$1")"; [ -n "$X" ] && adb shell input tap $X $Y || echo "  nothing at $1"; }
 text() { # tap the first thing on screen whose words are $1
   for try in 1 2 3; do adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1 && adb pull /sdcard/ui.xml ui.xml >/dev/null 2>&1 && break; sleep 2; done
   local b; b=$(python3 - "$1" <<'PY'
@@ -98,8 +100,8 @@ adb shell input swipe 1100 1150 1100 500 250; sleep 2; ok "a slide up brings all
 home 2; ok "home puts it away" "$(is "not s['tray']")"
 read X Y <<< "$(at "list(s['icons'].values())[0]")"; FIRST=$(stand | python3 -c "import sys,json; print(list(json.loads(sys.stdin.read())['icons'])[0])")
 adb shell input swipe $X $Y $X $Y 900; sleep 1; ok "holding an app opens its menu" "$(is "s['menu']==1")"; shot 08-menu
-text "Hide"; sleep 1; ok "Hide takes it off the home" "$(is "'$FIRST' in s['hidden'] and '$FIRST' not in s['icons']")"; shot 09-hidden
-text "Undo"; sleep 1; ok "Undo puts it back in its place" "$(is "'$FIRST' not in s['hidden'] and list(s['icons'])[0]=='$FIRST'")"
+text "Hide"; adb exec-out screencap -p > shots/09-hidden.png & sleep 1; ok "Hide takes it off the home" "$(is "'$FIRST' in s['hidden'] and '$FIRST' not in s['icons']")"
+press "s['undo']"; sleep 1; ok "Undo puts it back in its place" "$(is "'$FIRST' not in s['hidden'] and list(s['icons'])[0]=='$FIRST'")"
 # Held and carried to the third seat
 read X2 Y2 <<< "$(at "list(s['icons'].values())[2]")"
 adb shell "input motionevent DOWN $X $Y; sleep 0.9; for i in 1 2 3 4 5 6 7 8 9 10 11 12; do input motionevent MOVE \$(($X+($X2-$X)*i/12)) \$(($Y+($Y2-$Y)*i/12)); done; sleep 0.5; input motionevent MOVE $X2 $Y2"; shot 10-carried; adb shell "input motionevent UP $X2 $Y2"; sleep 1
@@ -110,7 +112,7 @@ if [ "$(is "s['slots'].get('A',{}).get('full')" 1)" = yes ]; then read X Y <<< "
 # An app opens from the home, and home comes back with the bar in full
 read X Y <<< "$(at "list(s['icons'].values())[0]")"; adb shell input tap $X $Y; sleep 4; front; ok "an app opens from the home" "$(front | grep -v $PKG/)"; home 4; ok "and home comes back" "$(front | grep HomeActivity)"; shot 13-home-again
 # Search
-adb shell input swipe 1100 1150 1100 500 250; sleep 2; ok "a slide up brings all apps again" "$(is "s['tray']")"; text "Search apps"; sleep 3; ok "and they stay while he types" "$(is "s['tray']")"; adb shell input text sett; sleep 2; shot 14-search; adb shell input keyevent KEYCODE_ENTER; sleep 3; ok "search opens the first it finds" "$(front | grep -i settings | grep -v $PKG)"; home 3
+adb shell input swipe 1100 1150 1100 500 250; sleep 2; ok "a slide up brings all apps again" "$(is "s['tray']")"; press "s['search']"; sleep 3; ok "the search takes the keyboard" "$(is "s['focus']=='EditText'")"; ok "and they stay while he types" "$(is "s['tray']")"; adb shell input text sett; sleep 2; ok "it looks for what he types" "$(is "s['asking']=='sett'")"; shot 14-search; adb shell input keyevent KEYCODE_ENTER; sleep 3; ok "search opens the first it finds" "$(front | grep -i settings | grep -v $PKG)"; home 3
 adb shell am start -W --activity-clear-top -n $PKG/.MainActivity >/dev/null; sleep 2; for i in 1 2 3; do adb shell input swipe 750 1300 750 500 500; sleep 1; done; shot 14b-settings; home 3
 size 823x1920 320; adb shell input swipe 400 1300 400 500 250; sleep 2; shot 15-cover-tray; home 2; shot 16-cover-again; check "the cover again"
 
